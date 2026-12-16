@@ -1,13 +1,23 @@
 # 运行时产物（含个人数据，不入库）
 decks/
 memory/
+memory/.studio-config.json
+memory/studio.sqlite3*
+.env
 
-# 依赖
+# 依赖与前端构建产物
 node_modules/
+frontend/node_modules/
+frontend/dist/
+.venv/
+dist/
 
 # 构建与渲染中间物
 render/
 *.log
+__pycache__/
+.verification/
+.test-*/
 
 # 系统
 .DS_Store

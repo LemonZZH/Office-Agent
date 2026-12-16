@@ -1,0 +1,9 @@
+# Office-Agent Chatroom Studio - Backend Web Runtime Dependencies
+# Core document engine deps (python-pptx, python-docx, openpyxl, Pillow, lxml, defusedxml)
+# live in the root requirements.txt to keep the standalone skill manifest clean.
+
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+httpx>=0.27.0
+python-multipart>=0.0.9
+pydantic>=2.7.0
