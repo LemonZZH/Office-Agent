@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -11,14 +11,21 @@ import {
   FileCode2,
   Layers,
   Loader2,
+  PauseCircle,
+  Play,
+  Plus,
   ScanEye,
   Sparkles,
+  Trash2,
   Wrench,
+  X,
   XCircle,
 } from 'lucide-react';
 import type {
+  ApprovalRequiredEvent,
   ArtifactProgress,
   ContextCompactedEvent,
+  OutlineItem,
   OutlinePreview,
   PlanStep,
   StructuredAnchor,
@@ -66,6 +73,266 @@ const STAGE_STEPS = [
   { key: 'rendering', label: '高清渲染' },
 ];
 
+interface EditableOutlineRow extends OutlineItem {
+  _uid: string;
+}
+
+function toEditableRows(items: OutlineItem[]): EditableOutlineRow[] {
+  return items.map((item, idx) => ({
+    ...item,
+    index: idx + 1,
+    summary: item.summary ?? '',
+    _uid: `${idx}-${item.title}-${Math.random().toString(36).slice(2, 7)}`,
+  }));
+}
+
+interface OutlineApprovalCardProps {
+  approval: ApprovalRequiredEvent;
+  status: 'pending' | 'submitting' | 'approved' | 'cancelled';
+  onResume: (
+    runId: string,
+    approved: boolean,
+    editedOutline?: OutlinePreview,
+    feedback?: string,
+  ) => void;
+}
+
+const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
+  approval,
+  status,
+  onResume,
+}) => {
+  const [title, setTitle] = useState(approval.outline.title || '内容大纲');
+  const [rows, setRows] = useState<EditableOutlineRow[]>(() =>
+    toEditableRows(approval.outline.items ?? []),
+  );
+  const [feedback, setFeedback] = useState('');
+
+  useEffect(() => {
+    setTitle(approval.outline.title || '内容大纲');
+    setRows(toEditableRows(approval.outline.items ?? []));
+    setFeedback('');
+  }, [approval.run_id, approval.checkpoint_id]);
+
+  if (status === 'approved') {
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-[#C7DDD8] bg-[#EBF3F1]/60 px-3 py-2 text-xs text-[#1F4E48]">
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          <CheckCircle2 className="h-3.5 w-3.5 text-[#255E57]" />
+          大纲已确认（HITL 审核通过），已继续编译生成最终文档
+        </span>
+        <span className="font-mono text-[10.5px] text-[#255E57]">
+          {rows.length || approval.outline.items.length} 项
+        </span>
+      </div>
+    );
+  }
+
+  if (status === 'cancelled') {
+    return (
+      <div className="flex items-center gap-1.5 rounded-xl border border-[#E7E5E0] bg-[#FAF9F6] px-3 py-2 text-xs text-[#6B7280]">
+        <XCircle className="h-3.5 w-3.5 text-[#9CA3AF]" />
+        <span>已取消本次大纲确认，生成任务已中止。</span>
+      </div>
+    );
+  }
+
+  const isSubmitting = status === 'submitting';
+
+  const handleUpdateRow = (uid: string, patch: Partial<Pick<EditableOutlineRow, 'title' | 'summary'>>) => {
+    setRows((prev) => prev.map((r) => (r._uid === uid ? { ...r, ...patch } : r)));
+  };
+
+  const handleDeleteRow = (uid: string) => {
+    setRows((prev) =>
+      prev.length <= 1
+        ? prev
+        : prev
+            .filter((r) => r._uid !== uid)
+            .map((r, idx) => ({ ...r, index: idx + 1 })),
+    );
+  };
+
+  const handleAddRow = () => {
+    setRows((prev) => [
+      ...prev,
+      {
+        _uid: `new-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        index: prev.length + 1,
+        title: '',
+        summary: '',
+      },
+    ]);
+  };
+
+  const buildEditedOutline = (): OutlinePreview => {
+    const cleanedItems: OutlineItem[] = rows.map((r, idx) => ({
+      index: idx + 1,
+      title: r.title.trim() || `第 ${idx + 1} 节`,
+      summary: r.summary?.trim() ?? '',
+      ...(r.layout ? { layout: r.layout } : {}),
+      ...(r.points && r.points.length > 0 ? { points: r.points } : {}),
+    }));
+    return {
+      title: title.trim() || approval.outline.title || '内容大纲',
+      artifact_type: approval.outline.artifact_type || approval.artifact_type,
+      template_name: approval.outline.template_name,
+      items: cleanedItems,
+    };
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#E7C2AE] bg-[#FEFDFB] shadow-[0_2px_10px_rgba(194,107,63,0.08)]">
+      {/* Amber/Teal Editorial Banner */}
+      <div className="border-b border-[#E7C2AE]/70 bg-gradient-to-r from-[#FEF7EC] via-[#FBF1EB]/80 to-[#EBF3F1]/75 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#C26B3F] px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-2xs">
+              <PauseCircle className="h-3 w-3" />
+              等待大纲确认（HITL 断点暂停）
+            </span>
+            <ArtifactBadge type={approval.artifact_type || approval.outline.artifact_type} />
+            {approval.outline.template_name && (
+              <span className="hidden rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-[#52525B] ring-1 ring-[#E7E5E0] sm:inline">
+                {approval.outline.template_name}
+              </span>
+            )}
+          </div>
+          <span className="font-mono text-[10.5px] font-medium text-[#255E57]">
+            共 {rows.length} 项可编辑
+          </span>
+        </div>
+        <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#52525B]">
+          {approval.message ||
+            '请审阅并直接修改下方大纲条目（可增删页/节或填写补充说明），确认后 Agent 将基于修订大纲继续编译与渲染。'}
+        </p>
+      </div>
+
+      {/* Editable Outline Body */}
+      <div className="space-y-3 p-3.5">
+        {/* Document / Deck Title */}
+        <div className="flex items-center gap-2">
+          <label className="shrink-0 text-[11px] font-semibold text-[#52525B]">
+            文档标题
+          </label>
+          <input
+            type="text"
+            value={title}
+            disabled={isSubmitting}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="输入文档或演示文稿总标题..."
+            className="min-w-0 flex-1 rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#18181B] outline-none transition focus:border-[#255E57] focus:ring-2 focus:ring-[#255E57]/15 disabled:bg-[#FAF9F6]"
+          />
+        </div>
+
+        {/* Editable Items List */}
+        <div className="space-y-2">
+          {rows.map((row, idx) => (
+            <div
+              key={row._uid}
+              className="group rounded-lg border border-[#E7E5E0] bg-white p-2.5 transition-colors focus-within:border-[#255E57]/60 focus-within:bg-[#FAF9F6]/40"
+            >
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#255E57] font-mono text-[10px] font-semibold text-white">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <input
+                  type="text"
+                  value={row.title}
+                  disabled={isSubmitting}
+                  onChange={(e) => handleUpdateRow(row._uid, { title: e.target.value })}
+                  placeholder={`第 ${idx + 1} 页/节标题...`}
+                  className="min-w-0 flex-1 rounded-md border border-transparent bg-[#FAF9F6] px-2 py-1 text-xs font-semibold text-[#18181B] outline-none transition hover:border-[#E7E5E0] focus:border-[#255E57] focus:bg-white disabled:opacity-60"
+                />
+                {row.layout && (
+                  <span className="hidden shrink-0 rounded bg-[#FAF9F6] px-1.5 py-0.5 font-mono text-[9.5px] text-[#6B7280] ring-1 ring-[#E7E5E0] sm:inline">
+                    {row.layout}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  disabled={isSubmitting || rows.length <= 1}
+                  onClick={() => handleDeleteRow(row._uid)}
+                  title={rows.length <= 1 ? '至少保留 1 项' : '删除此条目'}
+                  className="rounded-md p-1 text-[#9CA3AF] transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="mt-1.5 pl-7">
+                <textarea
+                  rows={2}
+                  value={row.summary ?? ''}
+                  disabled={isSubmitting}
+                  onChange={(e) => handleUpdateRow(row._uid, { summary: e.target.value })}
+                  placeholder="输入本页/本节核心内容摘要、关键数据或排版要点..."
+                  className="w-full resize-none rounded-md border border-transparent bg-[#FAF9F6]/70 px-2 py-1 text-[11.5px] leading-relaxed text-[#3F3F46] outline-none transition hover:border-[#E7E5E0] focus:border-[#255E57] focus:bg-white disabled:opacity-60"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Add Item Row */}
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={handleAddRow}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#C7DDD8] bg-[#EBF3F1]/35 px-3 py-1.5 text-xs font-medium text-[#255E57] transition hover:border-[#255E57] hover:bg-[#EBF3F1]/75 disabled:opacity-50"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          新增一页/一节
+        </button>
+
+        {/* Optional Revision Note */}
+        <div>
+          <input
+            type="text"
+            value={feedback}
+            disabled={isSubmitting}
+            onChange={(e) => setFeedback(e.target.value)}
+            placeholder="补充修改备注（可选），例如：第 3 页增加竞品对比数据、整体风格更精简..."
+            className="w-full rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-[#27272A] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#255E57] focus:bg-white disabled:opacity-60"
+          />
+        </div>
+
+        {/* Confirm / Cancel Buttons */}
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E7E5E0]/80 pt-2.5">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => onResume(approval.run_id, false, undefined, feedback.trim() || undefined)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-medium text-[#52525B] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+          >
+            <X className="h-3.5 w-3.5" />
+            取消
+          </button>
+          <button
+            type="button"
+            disabled={isSubmitting || rows.length === 0}
+            onClick={() =>
+              onResume(approval.run_id, true, buildEditedOutline(), feedback.trim() || undefined)
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#255E57] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4B45] disabled:opacity-60"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                正在提交并恢复生成...
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5 fill-current" />
+                确认大纲并继续生成
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 interface ProcessTimelineProps {
   streaming?: boolean;
   model?: string;
@@ -76,6 +343,14 @@ interface ProcessTimelineProps {
   plan?: PlanStep[];
   tools?: ToolCallTrace[];
   outline?: OutlinePreview | null;
+  approvalRequired?: ApprovalRequiredEvent | null;
+  approvalStatus?: 'pending' | 'submitting' | 'approved' | 'cancelled';
+  onResumeApproval?: (
+    runId: string,
+    approved: boolean,
+    editedOutline?: OutlinePreview,
+    feedback?: string,
+  ) => void;
   progress?: ArtifactProgress | null;
   visualReview?: VisualReviewEvent | null;
   durationMs?: number;
@@ -91,6 +366,9 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
   plan,
   tools,
   outline,
+  approvalRequired,
+  approvalStatus,
+  onResumeApproval,
   progress,
   visualReview,
   durationMs,
@@ -101,6 +379,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
     (plan && plan.length > 0) ||
     (tools && tools.length > 0) ||
     Boolean(outline) ||
+    Boolean(approvalRequired) ||
     Boolean(progress) ||
     Boolean(visualReview) ||
     (memoryApplied && memoryApplied.length > 0);
@@ -122,6 +401,8 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
     (s) => s.status === 'done' || s.status === 'completed',
   ).length;
   const totalTools = tools?.length ?? 0;
+  const effectiveApprovalStatus = approvalStatus ?? (approvalRequired ? 'pending' : undefined);
+  const isAwaitingApproval = Boolean(approvalRequired && effectiveApprovalStatus === 'pending');
 
   return (
     <div className="mb-3 overflow-hidden rounded-xl border border-[#E7E5E0] bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)] animate-studio-in">
@@ -132,7 +413,12 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
         className="flex w-full items-center justify-between gap-3 bg-[#FAF9F6]/80 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F4F2EC]/70"
       >
         <div className="flex min-w-0 items-center gap-2">
-          {streaming ? (
+          {isAwaitingApproval ? (
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C26B3F]/60" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#C26B3F]" />
+            </span>
+          ) : streaming ? (
             <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#255E57]/60" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#255E57]" />
@@ -141,7 +427,11 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#255E57]" />
           )}
           <span className="truncate text-xs font-semibold text-[#18181B]">
-            {streaming ? 'Agent 执行工作流中...' : 'Agent 执行过程与工具追踪'}
+            {isAwaitingApproval
+              ? '等待大纲确认（HITL 断点暂停）'
+              : streaming
+                ? 'Agent 执行工作流中...'
+                : 'Agent 执行过程与工具追踪'}
           </span>
           {plan && plan.length > 0 && (
             <span className="rounded-full bg-[#EBF3F1] px-2 py-0.5 font-mono text-[10px] font-medium text-[#255E57]">
@@ -523,8 +813,23 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
             </div>
           )}
 
-          {/* Live Outline Preview Blueprint */}
-          {outline && outline.items && outline.items.length > 0 && (
+          {/* Inline HITL Outline Approval Card */}
+          {approvalRequired && effectiveApprovalStatus && onResumeApproval && (
+            <OutlineApprovalCard
+              approval={approvalRequired}
+              status={effectiveApprovalStatus}
+              onResume={onResumeApproval}
+            />
+          )}
+
+          {/* Live Outline Preview Blueprint (hidden while actively editing inline in HITL card) */}
+          {outline &&
+            outline.items &&
+            outline.items.length > 0 &&
+            !(
+              approvalRequired &&
+              (effectiveApprovalStatus === 'pending' || effectiveApprovalStatus === 'submitting')
+            ) && (
             <div className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-[#FAF9F6]/70">
               <button
                 type="button"

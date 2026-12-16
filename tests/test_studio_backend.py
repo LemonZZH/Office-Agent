@@ -27,12 +27,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import backend.agent.run_manager as run_manager_mod
 import backend.agent.tools as agent_tools
 import backend.api.routes as api_routes
 import backend.config as studio_config
 import backend.memory.store as memory_store
 import backend.templates.registry as template_registry
-from backend.agent.engine import _summarize_tool_result_for_llm, run_agent_turn
+from backend.agent.engine import _summarize_tool_result_for_llm, resume_agent_turn, run_agent_turn
+from backend.agent.run_manager import RunManager
 from backend.agent.tools import ToolContext, ToolRegistry
 from backend.ingestion.file_reader import (
     format_file_for_prompt,
@@ -139,6 +141,7 @@ class _IsolatedStudioMixin:
             patch.object(memory_store, "_DEFAULT_STORE", store),
             patch.object(api_routes, "WORKSPACES_ROOT", workspaces_root),
             patch.object(agent_tools, "MEMORY_ROOT", memory_root),
+            patch.object(run_manager_mod, "_DEFAULT_RUN_MANAGER", RunManager()),
         ]
         for p in self._patches:
             p.start()
@@ -2525,6 +2528,381 @@ class TestStudioEvalRunner(unittest.TestCase):
         md = eval_runner.render_markdown_report(suite_res)
         self.assertIn("DEMO BASELINE", md)
         self.assertIn("long_doc_rag_retrieval", md)
+
+
+def _parse_sse_with_ids(raw_text: str) -> list[tuple[int | None, str, dict[str, Any]]]:
+    """Parse SSE text preserving optional ``id: <seq>`` numbers."""
+    events: list[tuple[int | None, str, dict[str, Any]]] = []
+    event_id: int | None = None
+    event_name = "message"
+    data_lines: list[str] = []
+
+    for line in raw_text.splitlines():
+        if line == "":
+            if data_lines:
+                raw_data = "\n".join(data_lines)
+                try:
+                    parsed = json.loads(raw_data)
+                except json.JSONDecodeError:
+                    parsed = {"raw": raw_data}
+                events.append((event_id, event_name, parsed))
+            event_id = None
+            event_name = "message"
+            data_lines = []
+        elif line.startswith("id:"):
+            raw_id = line[3:].strip()
+            event_id = int(raw_id) if raw_id.isdigit() else None
+        elif line.startswith("event:"):
+            event_name = line[6:].strip()
+        elif line.startswith("data:"):
+            data_lines.append(line[5:].strip())
+
+    if data_lines:
+        raw_data = "\n".join(data_lines)
+        try:
+            parsed = json.loads(raw_data)
+        except json.JSONDecodeError:
+            parsed = {"raw": raw_data}
+        events.append((event_id, event_name, parsed))
+    return events
+
+
+# ---------------------------------------------------------------------------
+# 13. Workspace Artifact Versioning, Semantic Diff & 1-Click Rollback Tests
+# ---------------------------------------------------------------------------
+
+
+class TestVersioningAndRollback(unittest.TestCase, _IsolatedStudioMixin):
+    def setUp(self) -> None:
+        self.tmp_root, self.store = self.enter_isolated_env()
+
+    def test_pptx_versions_semantic_diff_and_rollback_e2e(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sess = client.post("/api/sessions", json={"title": "版本回滚测试", "artifact_type": "pptx"}).json()
+            sid = sess["id"]
+            ws_dir = Path(sess["workspace_path"])
+
+            # 1. Build v1 via chat
+            r1 = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={"message": "帮我做一份智能制造升级方案 PPT", "artifact_type": "pptx"},
+            )
+            self.assertEqual(r1.status_code, 200)
+            v1_spec = json.loads((ws_dir / "deck-spec.json").read_text(encoding="utf-8"))
+            v1_slide2_title = v1_spec["slides"][1]["title"]
+
+            vers1 = client.get(f"/api/sessions/{sid}/versions").json()["versions"]
+            self.assertEqual(len(vers1), 1)
+            self.assertEqual(vers1[0]["version"], 1)
+            self.assertTrue(vers1[0]["is_current"])
+            self.assertEqual(vers1[0]["artifact_type"], "pptx")
+            self.assertTrue(vers1[0]["sha256"])
+
+            # Ensure .versions dot-directory does not leak into workspace file listing
+            ws_files = [f["name"] for f in client.get(f"/api/sessions/{sid}/workspace").json()["files"]]
+            self.assertFalse(any(name.startswith(".versions") for name in ws_files))
+
+            # 2. Surgical patch slide 2 -> builds v2
+            r2 = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={"message": "把第2页标题改成核心效益量化对比V2", "artifact_type": "pptx"},
+            )
+            self.assertEqual(r2.status_code, 200)
+            v2_spec = json.loads((ws_dir / "deck-spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(v2_spec["slides"][1]["title"], "核心效益量化对比V2")
+
+            vers2 = client.get(f"/api/sessions/{sid}/versions").json()["versions"]
+            self.assertEqual(len(vers2), 2)
+            self.assertEqual([v["version"] for v in vers2], [2, 1])
+            self.assertTrue(vers2[0]["is_current"])
+            self.assertFalse(vers2[1]["is_current"])
+
+            # 3. Structural diff detects exact slide 2 modification + unified diff
+            diff_resp = client.get(f"/api/sessions/{sid}/versions/diff", params={"from_v": 1, "to_v": 2})
+            self.assertEqual(diff_resp.status_code, 200)
+            diff_data = diff_resp.json()
+            self.assertEqual(diff_data["from_version"], 1)
+            self.assertEqual(diff_data["to_version"], 2)
+            self.assertEqual(diff_data["artifact_type"], "pptx")
+            self.assertTrue(
+                any(
+                    c["kind"] == "modified"
+                    and "第 2 页" in c["target"]
+                    and "核心效益量化对比V2" in c["detail"]
+                    for c in diff_data["changes"]
+                ),
+                diff_data,
+            )
+            self.assertIn("核心效益量化对比V2", diff_data["unified_diff"])
+
+            # 4. 1-Click Rollback to v1 -> restores v1 content, creates non-destructive v3, rebuilds cleanly
+            rb_resp = client.post(f"/api/sessions/{sid}/versions/1/rollback")
+            self.assertEqual(rb_resp.status_code, 200, rb_resp.text)
+            rb_data = rb_resp.json()
+            self.assertTrue(rb_data["ok"])
+            self.assertEqual(rb_data["restored_from"], 1)
+            self.assertEqual(rb_data["new_version"], 3)
+            self.assertEqual(rb_data["artifact"]["artifact_type"], "pptx")
+            self.assertEqual([v["version"] for v in rb_data["versions"]], [3, 2, 1])
+            self.assertIn("回滚至 v1", rb_data["versions"][0]["summary"])
+
+            # Confirm restored deck-spec.json AND built PPTX reverted slide 2 title to v1
+            v3_spec = json.loads((ws_dir / "deck-spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(v3_spec["slides"][1]["title"], v1_slide2_title)
+            built_pptx = ws_dir / rb_data["artifact"]["filename"]
+            self.assertTrue(built_pptx.is_file())
+            prs = Presentation(str(built_pptx))
+            slide2_texts = " ".join(
+                shape.text for shape in prs.slides[1].shapes if getattr(shape, "has_text_frame", False)
+            )
+            self.assertIn(v1_slide2_title, slide2_texts)
+
+    def test_docx_and_xlsx_semantic_structural_diff(self) -> None:
+        from backend.templates.versioning import create_version_snapshot, diff_versions
+
+        # DOCX diff: detect added heading + chart
+        ws_doc = self.tmp_root / "ver-docx"
+        compose_docx_workspace(
+            ws_doc,
+            {
+                "title": "年度架构方案",
+                "template_id": "docx-tech-spec",
+                "blocks": [
+                    {"kind": "heading", "level": 1, "text": "背景与目标"},
+                    {"kind": "paragraph", "text": "初始背景说明。"},
+                ],
+            },
+        )
+        create_version_snapshot(ws_doc, summary="DOCX 初稿")
+        patch_docx_section(
+            ws_doc,
+            {
+                "action": "add_chart",
+                "chart": {
+                    "chart_type": "bar",
+                    "title": "吞吐量对比",
+                    "categories": ["Q1", "Q2"],
+                    "series": [{"name": "QPS", "values": [120, 260]}],
+                },
+            },
+        )
+        create_version_snapshot(ws_doc, summary="新增图表")
+        doc_diff = diff_versions(ws_doc, 1, 2)
+        self.assertEqual(doc_diff["artifact_type"], "docx")
+        self.assertTrue(any(c["kind"] == "added" and "图表" in c["target"] for c in doc_diff["changes"]), doc_diff)
+
+        # XLSX diff: detect added sheet
+        ws_xls = self.tmp_root / "ver-xlsx"
+        compose_xlsx_workspace(
+            ws_xls,
+            {
+                "title": "季度经营模型",
+                "template_id": "xlsx-ops-kpi",
+                "sheets": [
+                    {"name": "总览", "rows": [["指标", "数值"], ["营收", 100]]},
+                ],
+            },
+        )
+        create_version_snapshot(ws_xls, summary="XLSX 初稿")
+        patch_xlsx_workbook(
+            ws_xls,
+            {
+                "action": "add_sheet",
+                "sheet": {"name": "敏感性分析", "rows": [["情景", "系数"], ["基准", 1.0]]},
+            },
+        )
+        create_version_snapshot(ws_xls, summary="新增敏感性分析表")
+        xls_diff = diff_versions(ws_xls, 1, 2)
+        self.assertEqual(xls_diff["artifact_type"], "xlsx")
+        self.assertTrue(
+            any(c["kind"] == "added" and "敏感性分析" in c["target"] for c in xls_diff["changes"]),
+            xls_diff,
+        )
+
+
+# ---------------------------------------------------------------------------
+# 14. HITL Outline Approval Checkpoint (Interrupt & Resume) Tests
+# ---------------------------------------------------------------------------
+
+
+class TestHITLOutlineApprovalAndResume(unittest.TestCase, _IsolatedStudioMixin):
+    def setUp(self) -> None:
+        self.tmp_root, self.store = self.enter_isolated_env()
+
+    def test_hitl_pause_restart_recovery_and_edited_outline_resume(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sess = client.post("/api/sessions", json={"title": "HITL大纲审批测试", "artifact_type": "pptx"}).json()
+            sid = sess["id"]
+            ws_dir = Path(sess["workspace_path"])
+
+            # 1. Start chat with require_outline_approval=True -> pauses cleanly at approval_required
+            r_pause = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={
+                    "message": "帮我做一份云原生可观测性平台方案 PPT",
+                    "artifact_type": "pptx",
+                    "require_outline_approval": True,
+                },
+            )
+            self.assertEqual(r_pause.status_code, 200)
+            pause_events = _parse_sse_stream(r_pause.text)
+            pause_types = [t for t, _ in pause_events]
+
+            self.assertIn("outline_preview", pause_types)
+            self.assertIn("approval_required", pause_types)
+            self.assertNotIn("artifact_ready", pause_types)
+            self.assertNotIn("run_complete", pause_types)
+
+            approval_ev = next(d for t, d in pause_events if t == "approval_required")
+            run_id = approval_ev["run_id"]
+            self.assertEqual(approval_ev["checkpoint_type"], "outline_approval")
+            self.assertTrue(approval_ev["checkpoint_id"])
+            orig_outline = approval_ev["outline"]
+            self.assertGreaterEqual(len(orig_outline["items"]), 3)
+
+            # 2. GET /active-run reports awaiting_approval
+            active_resp = client.get(f"/api/sessions/{sid}/active-run")
+            self.assertEqual(active_resp.status_code, 200)
+            active_run = active_resp.json()["active_run"]
+            self.assertIsNotNone(active_run)
+            self.assertEqual(active_run["run_id"], run_id)
+            self.assertEqual(active_run["status"], "awaiting_approval")
+            self.assertEqual(active_run["checkpoint"]["checkpoint_type"], "outline_approval")
+
+            # 3. Simulate server restart by clearing in-memory RunManager -> SQLite fallback recovers checkpoint!
+            run_manager_mod._DEFAULT_RUN_MANAGER = RunManager()
+            active_after_restart = client.get(f"/api/sessions/{sid}/active-run").json()["active_run"]
+            self.assertIsNotNone(active_after_restart)
+            self.assertEqual(active_after_restart["run_id"], run_id)
+            self.assertEqual(active_after_restart["status"], "awaiting_approval")
+            self.assertEqual(active_after_restart["checkpoint"]["outline"]["title"], orig_outline["title"])
+
+            # 4. Resume with edited outline title & edited slide 2 title
+            edited_items = [dict(it) for it in orig_outline["items"]]
+            edited_items[0]["title"] = "定制版可观测性战略蓝图"
+            edited_items[1]["title"] = "核心 SLA 与降本指标"
+            edited_outline = {
+                **orig_outline,
+                "title": "定制版可观测性战略蓝图",
+                "items": edited_items,
+            }
+
+            r_resume = client.post(
+                f"/api/sessions/{sid}/runs/{run_id}/resume",
+                json={
+                    "approved": True,
+                    "edited_outline": edited_outline,
+                    "feedback": "请突出降本指标与试点计划",
+                },
+            )
+            self.assertEqual(r_resume.status_code, 200, r_resume.text)
+            resume_events = _parse_sse_stream(r_resume.text)
+            resume_types = [t for t, _ in resume_events]
+            self.assertIn("outline_preview", resume_types)
+            self.assertIn("artifact_ready", resume_types)
+            self.assertIn("run_complete", resume_types)
+
+            # Verify edited titles reflected in outline.md, deck-spec.json, and compiled PPTX!
+            self.assertIn("定制版可观测性战略蓝图", (ws_dir / "outline.md").read_text(encoding="utf-8"))
+            final_spec = json.loads((ws_dir / "deck-spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(final_spec["title"], "定制版可观测性战略蓝图")
+            self.assertEqual(final_spec["slides"][0]["title"], "定制版可观测性战略蓝图")
+            self.assertEqual(final_spec["slides"][1]["title"], "核心 SLA 与降本指标")
+
+            art_ev = next(d for t, d in resume_events if t == "artifact_ready")
+            prs = Presentation(str(ws_dir / art_ev["filename"]))
+            cover_text = " ".join(
+                shape.text for shape in prs.slides[0].shapes if getattr(shape, "has_text_frame", False)
+            )
+            self.assertIn("定制版可观测性战略蓝图", cover_text)
+
+            # Active run is now cleared, and full message persisted cleanly
+            self.assertIsNone(client.get(f"/api/sessions/{sid}/active-run").json()["active_run"])
+            reloaded = client.get(f"/api/sessions/{sid}").json()
+            assistant_msgs = [m for m in reloaded["messages"] if m["role"] == "assistant"]
+            self.assertEqual(len(assistant_msgs), 1)
+            self.assertIsNotNone(assistant_msgs[0]["artifact"])
+
+    def test_hitl_cancel_resume_cleanly(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sess = client.post("/api/sessions", json={"title": "HITL取消测试", "artifact_type": "pptx"}).json()
+            sid = sess["id"]
+
+            r_pause = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={"message": "帮我做一份产品规划 PPT", "require_outline_approval": True},
+            )
+            pause_events = _parse_sse_stream(r_pause.text)
+            run_id = next(d["run_id"] for t, d in pause_events if t == "approval_required")
+
+            r_cancel = client.post(
+                f"/api/sessions/{sid}/runs/{run_id}/resume",
+                json={"approved": False},
+            )
+            self.assertEqual(r_cancel.status_code, 200)
+            cancel_events = _parse_sse_stream(r_cancel.text)
+            cancel_types = [t for t, _ in cancel_events]
+            self.assertIn("token", cancel_types)
+            self.assertIn("run_complete", cancel_types)
+            self.assertNotIn("artifact_ready", cancel_types)
+
+            chk = self.store.get_checkpoint(run_id)
+            self.assertIsNotNone(chk)
+            self.assertEqual(chk["status"], "cancelled")
+            self.assertIsNone(client.get(f"/api/sessions/{sid}/active-run").json()["active_run"])
+
+
+# ---------------------------------------------------------------------------
+# 15. Decoupled Background Run Manager & Resumable SSE Replay Tests
+# ---------------------------------------------------------------------------
+
+
+class TestResumableRunManager(unittest.TestCase, _IsolatedStudioMixin):
+    def setUp(self) -> None:
+        self.tmp_root, self.store = self.enter_isolated_env()
+
+    def test_sse_sequence_ids_and_after_seq_and_last_event_id_replay(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sess = client.post("/api/sessions", json={"title": "断线重连测试", "artifact_type": "pptx"}).json()
+            sid = sess["id"]
+
+            r_chat = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={"message": "帮我做一份季度复盘汇报 PPT", "artifact_type": "pptx"},
+            )
+            self.assertEqual(r_chat.status_code, 200)
+            full_events = _parse_sse_with_ids(r_chat.text)
+            self.assertGreaterEqual(len(full_events), 6)
+
+            # Every SSE event must carry a contiguous 1-based monotonic id
+            seqs = [seq for seq, _, _ in full_events]
+            self.assertEqual(seqs, list(range(1, len(full_events) + 1)))
+
+            run_id = next(d["run_id"] for _, t, d in full_events if t == "run_start")
+
+            # 1. Replay via query param ?after_seq=2
+            r_replay = client.get(f"/api/runs/{run_id}/events", params={"after_seq": 2})
+            self.assertEqual(r_replay.status_code, 200)
+            replayed = _parse_sse_with_ids(r_replay.text)
+            self.assertEqual([seq for seq, _, _ in replayed], list(range(3, len(full_events) + 1)))
+            self.assertEqual(replayed[-1][1], "run_complete")
+
+            # 2. Replay via standard SSE Last-Event-ID header
+            r_header = client.get(
+                f"/api/runs/{run_id}/events",
+                headers={"Last-Event-ID": "3"},
+            )
+            self.assertEqual(r_header.status_code, 200)
+            replayed_hdr = _parse_sse_with_ids(r_header.text)
+            self.assertEqual([seq for seq, _, _ in replayed_hdr], list(range(4, len(full_events) + 1)))
+            self.assertEqual(replayed_hdr[-1][1], "run_complete")
+
+            # 3. Unknown run_id returns 404
+            self.assertEqual(client.get("/api/runs/run-nonexistent/events").status_code, 404)
 
 
 if __name__ == "__main__":

@@ -302,6 +302,60 @@ export interface VisualReviewEvent {
   issues: VisualReviewIssue[];
 }
 
+export interface ApprovalRequiredEvent {
+  run_id: string;
+  checkpoint_id?: string;
+  checkpoint_type: 'outline_approval';
+  artifact_type: string;
+  outline: OutlinePreview;
+  message?: string;
+}
+
+export interface ActiveRunInfo {
+  run_id: string;
+  status: 'running' | 'awaiting_approval' | 'completed' | 'error';
+  last_seq: number;
+  checkpoint?: ApprovalRequiredEvent | null;
+}
+
+export interface ActiveRunResponse {
+  active_run: ActiveRunInfo | null;
+}
+
+export interface ArtifactVersionSummary {
+  version: number;
+  created_at: string;
+  artifact_type: string;
+  title: string;
+  template_id?: string | null;
+  summary: string;
+  qa_status?: string;
+  sha256?: string;
+  is_current?: boolean;
+}
+
+export interface VersionDiffChange {
+  kind: 'added' | 'removed' | 'modified';
+  target: string;
+  detail: string;
+}
+
+export interface ArtifactVersionDiff {
+  from_version: number;
+  to_version: number;
+  artifact_type: string;
+  changes: VersionDiffChange[];
+  unified_diff: string;
+}
+
+export interface ArtifactRollbackResponse {
+  ok: boolean;
+  restored_from: number;
+  new_version: number;
+  artifact: ArtifactPayload;
+  versions: ArtifactVersionSummary[];
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -313,6 +367,7 @@ export interface ChatMessage {
   template_name?: string | null;
   attached_files?: Array<{ filename: string; kind?: string; summary?: string }>;
   // Assistant rich live state
+  run_id?: string;
   streaming?: boolean;
   model?: string;
   provider?: string;
@@ -322,6 +377,8 @@ export interface ChatMessage {
   plan?: PlanStep[];
   tools?: ToolCallTrace[];
   outline?: OutlinePreview | null;
+  approval_required?: ApprovalRequiredEvent | null;
+  approval_status?: 'pending' | 'submitting' | 'approved' | 'cancelled';
   progress?: ArtifactProgress | null;
   visual_review?: VisualReviewEvent | null;
   artifact?: ArtifactPayload | null;
@@ -411,6 +468,7 @@ export type SSEEventType =
   | 'tool_start'
   | 'tool_result'
   | 'outline_preview'
+  | 'approval_required'
   | 'artifact_progress'
   | 'artifact_ready'
   | 'visual_review'

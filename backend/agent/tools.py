@@ -45,6 +45,7 @@ from backend.templates.registry import (
     list_templates as registry_list_templates,
     save_template_from_workspace,
 )
+from backend.templates.versioning import create_version_snapshot
 
 
 TOOL_LABELS: dict[str, str] = {
@@ -1284,8 +1285,6 @@ class ToolRegistry:
             pass
 
         ctx.last_artifact = payload
-        await ctx.emit("artifact_progress", {"stage": "ready", "label": "交付物已就绪", "percent": 100})
-        await ctx.emit("artifact_ready", payload)
 
         # If validation found formula/structure issues, surface them cleanly so LLM can self-repair!
         validation = payload.get("validation") or {}
@@ -1305,6 +1304,8 @@ class ToolRegistry:
             qa_metrics["formula_errors"] = formula_errors
 
         if payload.get("qa_status") == "failed" or issues or formula_errors:
+            await ctx.emit("artifact_progress", {"stage": "ready", "label": "交付物已生成（存在待修复项）", "percent": 100})
+            await ctx.emit("artifact_ready", payload)
             err_parts = [str(i) for i in issues]
             if not err_parts and formula_errors:
                 err_parts = [str(fe) for fe in formula_errors]
@@ -1316,6 +1317,21 @@ class ToolRegistry:
                 **qa_metrics,
                 **payload,
             }
+
+        # Auto-create immutable workspace version snapshot after successful build & QA
+        if bool(args.get("create_snapshot", True)):
+            try:
+                snap = create_version_snapshot(
+                    ctx.workspace_dir,
+                    summary=str(args.get("snapshot_summary") or ""),
+                    qa_status=str(payload.get("qa_status") or "passed"),
+                )
+                payload["version"] = snap["version"]
+            except Exception:
+                pass
+
+        await ctx.emit("artifact_progress", {"stage": "ready", "label": "交付物已就绪", "percent": 100})
+        await ctx.emit("artifact_ready", payload)
 
         extra_bits: list[str] = []
         if atype == "docx" and (charts_count or diagrams_count):

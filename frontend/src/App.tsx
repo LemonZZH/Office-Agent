@@ -5,20 +5,27 @@ import {
   createSession,
   deleteSession,
   deleteTemplate,
+  getActiveRun,
   getHealth,
   getMemoryOverview,
   getModelSettings,
   getSession,
+  getSessionVersions,
   getSessionWorkspace,
   listSessions,
   listTemplates,
+  normalizeApprovalRequired,
   normalizeArtifact,
   normalizeContextCompacted,
   normalizeContextStats,
+  normalizeOutlinePreview,
   normalizeVisualReview,
+  resumeRun,
   retractMemoryEvent,
+  rollbackVersion,
   saveTemplateFromSession,
   streamChat,
+  subscribeRunEvents,
   testModelConnection,
   updateModelSettings,
   uploadSessionFile,
@@ -26,6 +33,7 @@ import {
 import type {
   ArtifactPayload,
   ArtifactType,
+  ArtifactVersionSummary,
   ChatMessage,
   ContextStats,
   DoctorStatus,
@@ -78,9 +86,11 @@ export const App: React.FC = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [useReasoner, setUseReasoner] = useState<boolean>(false);
   const [enableVisualCritic, setEnableVisualCritic] = useState<boolean>(false);
+  const [requireOutlineApproval, setRequireOutlineApproval] = useState<boolean>(false);
   const visionDefaultInitializedRef = useRef<boolean>(false);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const abortRef = useRef<AbortController | null>(null);
+  const sessionLoadTokenRef = useRef<number>(0);
 
   // Right Workbench Inspector
   const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(false);
@@ -88,6 +98,8 @@ export const App: React.FC = () => {
   const [activeArtifact, setActiveArtifact] = useState<ArtifactPayload | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceOverview | null>(null);
   const [loadingWorkspace, setLoadingWorkspace] = useState<boolean>(false);
+  const [versions, setVersions] = useState<ArtifactVersionSummary[]>([]);
+  const [loadingVersions, setLoadingVersions] = useState<boolean>(false);
 
   // Modals & Drawers
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -174,10 +186,281 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const refreshVersions = useCallback(async (sessionId: string) => {
+    setLoadingVersions(true);
+    try {
+      const list = await getSessionVersions(sessionId);
+      setVersions(list);
+    } catch {
+      // Versions endpoint may return empty or 404 before first artifact
+      setVersions([]);
+    } finally {
+      setLoadingVersions(false);
+    }
+  }, []);
+
+  const createStreamEventHandler = useCallback(
+    (
+      sid: string,
+      assistantMsgId: string,
+      fallbackArtifactType: string,
+      onRunState?: { onApprovalRequired?: () => void },
+    ) => {
+      const patchAssistant = (updater: (msg: ChatMessage) => ChatMessage) => {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantMsgId ? updater(m) : m)),
+        );
+      };
+
+      return (ev: SSEEvent) => {
+        const d = ev.data;
+        switch (ev.type) {
+          case 'run_start': {
+            patchAssistant((m) => ({
+              ...m,
+              run_id: typeof d.run_id === 'string' ? d.run_id : m.run_id,
+              model: typeof d.model === 'string' ? d.model : m.model,
+              provider: typeof d.provider === 'string' ? d.provider : m.provider,
+              memory_applied: Array.isArray(d.memory_applied)
+                ? d.memory_applied.map(String)
+                : m.memory_applied,
+            }));
+            break;
+          }
+          case 'context_compacted': {
+            const compacted = normalizeContextCompacted(d);
+            if (compacted) {
+              patchAssistant((m) => ({
+                ...m,
+                context_compacted: compacted,
+              }));
+              setContextStats((prev) => ({
+                ...(prev ?? {
+                  message_count: 1,
+                  estimated_tokens: compacted.tokens_after,
+                }),
+                estimated_tokens: compacted.tokens_after || prev?.estimated_tokens || 0,
+                watermark_zone: compacted.zone,
+                has_summary: true,
+                anchor: compacted.anchor ?? prev?.anchor ?? null,
+              }));
+              if (compacted.trigger === 'auto') {
+                showToast(
+                  `已自动压缩上下文：归档 ${compacted.compacted_count} 条旧消息，释放 ${compacted.tokens_saved.toLocaleString()} tokens`,
+                  'info',
+                );
+              }
+            }
+            break;
+          }
+          case 'thinking': {
+            const delta = String(d.delta ?? '');
+            if (delta) {
+              patchAssistant((m) => ({
+                ...m,
+                thinking: (m.thinking ?? '') + delta,
+              }));
+            }
+            break;
+          }
+          case 'plan': {
+            if (Array.isArray(d.steps)) {
+              patchAssistant((m) => ({
+                ...m,
+                plan: d.steps as PlanStep[],
+              }));
+            }
+            break;
+          }
+          case 'tool_start': {
+            const id = String(d.tool_call_id ?? `tool-${Date.now()}`);
+            const entry: ToolCallTrace = {
+              tool_call_id: id,
+              name: String(d.name ?? 'tool'),
+              label: typeof d.label === 'string' ? d.label : undefined,
+              arguments: (d.arguments as Record<string, unknown>) ?? {},
+              status: 'running',
+            };
+            patchAssistant((m) => {
+              const existing = m.tools ?? [];
+              const idx = existing.findIndex((t) => t.tool_call_id === id);
+              if (idx >= 0) {
+                const next = [...existing];
+                next[idx] = { ...next[idx], ...entry };
+                return { ...m, tools: next };
+              }
+              return { ...m, tools: [...existing, entry] };
+            });
+            break;
+          }
+          case 'tool_result': {
+            const id = String(d.tool_call_id ?? '');
+            patchAssistant((m) => {
+              const existing = m.tools ?? [];
+              const idx = existing.findIndex((t) => t.tool_call_id === id);
+              const updated: ToolCallTrace = {
+                ...(idx >= 0
+                  ? existing[idx]
+                  : { tool_call_id: id || `tool-${existing.length}`, name: String(d.name ?? 'tool') }),
+                status: d.ok === false ? 'error' : 'done',
+                ok: d.ok !== false,
+                summary: typeof d.summary === 'string' ? d.summary : undefined,
+                duration_ms: typeof d.duration_ms === 'number' ? d.duration_ms : undefined,
+                output: d.output,
+              };
+              if (idx >= 0) {
+                const next = [...existing];
+                next[idx] = updated;
+                return { ...m, tools: next };
+              }
+              return { ...m, tools: [...existing, updated] };
+            });
+            break;
+          }
+          case 'outline_preview': {
+            const parsedOutline = normalizeOutlinePreview(d) ?? {
+              title: String(d.title ?? '内容大纲'),
+              artifact_type: String(d.artifact_type ?? fallbackArtifactType),
+              template_name: typeof d.template_name === 'string' ? d.template_name : undefined,
+              items: Array.isArray(d.items) ? (d.items as OutlinePreview['items']) : [],
+            };
+            patchAssistant((m) => ({ ...m, outline: parsedOutline }));
+            break;
+          }
+          case 'approval_required': {
+            const approval = normalizeApprovalRequired(d);
+            if (approval) {
+              patchAssistant((m) => ({
+                ...m,
+                streaming: false,
+                run_id: approval.run_id || m.run_id,
+                outline: approval.outline ?? m.outline,
+                approval_required: approval,
+                approval_status: 'pending',
+              }));
+              onRunState?.onApprovalRequired?.();
+              showToast('大纲已暂停等待审核，确认修改后可一键继续生成', 'info');
+            }
+            break;
+          }
+          case 'artifact_progress': {
+            patchAssistant((m) => ({
+              ...m,
+              progress: {
+                stage: String(d.stage ?? 'building'),
+                label: String(d.label ?? '处理中...'),
+                percent: Number(d.percent ?? 50),
+              },
+            }));
+            break;
+          }
+          case 'artifact_ready': {
+            const ready = normalizeArtifact(d);
+            if (ready) {
+              patchAssistant((m) => ({
+                ...m,
+                artifact: ready,
+                approval_status: m.approval_required ? 'approved' : m.approval_status,
+                progress: { stage: 'rendering', label: '构建与渲染完成', percent: 100 },
+              }));
+              setActiveArtifact(ready);
+              void refreshWorkspace(sid);
+              void refreshVersions(sid);
+            }
+            break;
+          }
+          case 'visual_review': {
+            const review = normalizeVisualReview(d);
+            if (review) {
+              patchAssistant((m) => ({
+                ...m,
+                visual_review: review,
+              }));
+            }
+            break;
+          }
+          case 'memory_suggestion': {
+            const sug: MemorySuggestion = {
+              id: String(d.id ?? crypto.randomUUID()),
+              key: String(d.key ?? 'style'),
+              value: String(d.value ?? ''),
+              label: String(d.label ?? `${d.key}: ${d.value}`),
+              reason: typeof d.reason === 'string' ? d.reason : undefined,
+              polarity: String(d.polarity ?? 'prefer'),
+              artifact_type: typeof d.artifact_type === 'string' ? d.artifact_type : undefined,
+              scenario: typeof d.scenario === 'string' ? d.scenario : undefined,
+              status: 'pending',
+            };
+            patchAssistant((m) => {
+              const cur = m.memory_suggestions ?? [];
+              if (cur.some((x) => x.id === sug.id)) return m;
+              return { ...m, memory_suggestions: [...cur, sug] };
+            });
+            break;
+          }
+          case 'token': {
+            const delta = String(d.delta ?? '');
+            if (delta) {
+              patchAssistant((m) => ({
+                ...m,
+                content: m.content + delta,
+              }));
+            }
+            break;
+          }
+          case 'run_complete': {
+            if (typeof d.session_title === 'string' && d.session_title.trim()) {
+              setSessionTitle(d.session_title);
+            }
+            if (d.context_stats && typeof d.context_stats === 'object') {
+              const normalizedStats = normalizeContextStats(d.context_stats);
+              if (normalizedStats) {
+                setContextStats(normalizedStats);
+                if (normalizedStats.compacted_summary) {
+                  setCompactedSummary(normalizedStats.compacted_summary);
+                }
+              }
+            }
+            patchAssistant((m) => ({
+              ...m,
+              streaming: false,
+              approval_status:
+                m.approval_status === 'submitting' ? 'approved' : m.approval_status,
+              duration_ms: typeof d.duration_ms === 'number' ? d.duration_ms : m.duration_ms,
+            }));
+            break;
+          }
+          case 'error': {
+            const msg = String(d.message ?? '生成过程中发生错误');
+            const detail = typeof d.detail === 'string' ? `\n${d.detail}` : '';
+            patchAssistant((m) => ({
+              ...m,
+              streaming: false,
+              error: `${msg}${detail}`,
+            }));
+            break;
+          }
+        }
+      };
+    },
+    [refreshVersions, refreshWorkspace, showToast],
+  );
+
   const loadSessionDetail = useCallback(
     async (sessionId: string) => {
+      // Cancel any in-flight stream from previous session
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+        setIsStreaming(false);
+      }
+
+      const loadToken = ++sessionLoadTokenRef.current;
+
       try {
         const detail = await getSession(sessionId);
+        if (sessionLoadTokenRef.current !== loadToken) return;
+
         setActiveSessionId(detail.id);
         setSessionTitle(detail.title || '未命名对话');
         setMessages(detail.messages);
@@ -198,14 +481,128 @@ export const App: React.FC = () => {
           null;
         setActiveArtifact(lastMsgArtifact);
         setWorkspace(null);
+        setVersions([]);
         if (lastMsgArtifact || detail.workspace_name) {
           void refreshWorkspace(detail.id);
+          void refreshVersions(detail.id);
+        }
+
+        // Silently check for an active or paused HITL run to reconnect/resume
+        const activeRunResp = await getActiveRun(detail.id).catch(() => ({ active_run: null }));
+        if (sessionLoadTokenRef.current !== loadToken) return;
+
+        const activeRun = activeRunResp.active_run;
+        if (!activeRun || !activeRun.run_id) return;
+
+        if (activeRun.status === 'awaiting_approval' && activeRun.checkpoint) {
+          const checkpoint = activeRun.checkpoint;
+          setMessages((prev) => {
+            const last = prev[prev.length - 1];
+            if (last && last.role === 'assistant') {
+              return prev.map((m, idx) =>
+                idx === prev.length - 1
+                  ? {
+                      ...m,
+                      run_id: activeRun.run_id,
+                      streaming: false,
+                      outline: checkpoint.outline ?? m.outline,
+                      approval_required: checkpoint,
+                      approval_status: 'pending',
+                    }
+                  : m,
+              );
+            }
+            const pendingMsg: ChatMessage = {
+              id: `hitl-${activeRun.run_id}`,
+              role: 'assistant',
+              content: '',
+              created_at: new Date().toISOString(),
+              run_id: activeRun.run_id,
+              streaming: false,
+              outline: checkpoint.outline,
+              approval_required: checkpoint,
+              approval_status: 'pending',
+            };
+            return [...prev, pendingMsg];
+          });
+        } else if (activeRun.status === 'running') {
+          const liveMsgId = `reconnect-${activeRun.run_id}`;
+          setMessages((prev) => {
+            const last = prev[prev.length - 1];
+            const shell: ChatMessage = {
+              id: liveMsgId,
+              role: 'assistant',
+              content: '',
+              created_at: last?.role === 'assistant' ? last.created_at : new Date().toISOString(),
+              run_id: activeRun.run_id,
+              streaming: true,
+              plan: [],
+              tools: [],
+              memory_suggestions: [],
+            };
+            // Replace trailing incomplete assistant placeholder if present, else append
+            if (last && last.role === 'assistant' && !last.duration_ms && !last.artifact) {
+              return [...prev.slice(0, -1), shell];
+            }
+            return [...prev, shell];
+          });
+
+          setIsStreaming(true);
+          const controller = new AbortController();
+          abortRef.current = controller;
+
+          const handleEvent = createStreamEventHandler(
+            detail.id,
+            liveMsgId,
+            detail.artifact_type || 'auto',
+          );
+
+          try {
+            await subscribeRunEvents(activeRun.run_id, 0, handleEvent, controller.signal);
+          } catch (err) {
+            if ((err as Error)?.name !== 'AbortError') {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === liveMsgId
+                    ? {
+                        ...m,
+                        streaming: false,
+                        error: err instanceof Error ? err.message : '断线重连流中断',
+                      }
+                    : m,
+                ),
+              );
+            }
+          } finally {
+            if (sessionLoadTokenRef.current === loadToken) {
+              setMessages((prev) =>
+                prev.map((m) => (m.id === liveMsgId ? { ...m, streaming: false } : m)),
+              );
+              setIsStreaming(false);
+              if (abortRef.current === controller) {
+                abortRef.current = null;
+              }
+              void refreshSessions();
+              void refreshMemory();
+              void refreshWorkspace(detail.id);
+              void refreshVersions(detail.id);
+            }
+          }
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : '加载会话失败', 'error');
+        if (sessionLoadTokenRef.current === loadToken) {
+          showToast(err instanceof Error ? err.message : '加载会话失败', 'error');
+        }
       }
     },
-    [refreshWorkspace, showToast],
+    [
+      createStreamEventHandler,
+      refreshMemory,
+      refreshSessions,
+      refreshVersions,
+      refreshWorkspace,
+      showToast,
+    ],
   );
 
   // Initial boot
@@ -240,6 +637,7 @@ export const App: React.FC = () => {
       setSelectedTemplateId(null);
       setActiveArtifact(null);
       setWorkspace(null);
+      setVersions([]);
       setWorkbenchOpen(false);
       await refreshSessions();
     } catch {
@@ -250,6 +648,7 @@ export const App: React.FC = () => {
       setFiles([]);
       setActiveArtifact(null);
       setWorkspace(null);
+      setVersions([]);
       setWorkbenchOpen(false);
     }
   }, [isStreaming, refreshSessions]);
@@ -269,6 +668,7 @@ export const App: React.FC = () => {
             setFiles([]);
             setActiveArtifact(null);
             setWorkspace(null);
+            setVersions([]);
             setWorkbenchOpen(false);
           }
         }
@@ -393,215 +793,7 @@ export const App: React.FC = () => {
         );
       };
 
-      const handleEvent = (ev: SSEEvent) => {
-        const d = ev.data;
-        switch (ev.type) {
-          case 'run_start': {
-            patchAssistant((m) => ({
-              ...m,
-              model: typeof d.model === 'string' ? d.model : m.model,
-              provider: typeof d.provider === 'string' ? d.provider : m.provider,
-              memory_applied: Array.isArray(d.memory_applied)
-                ? d.memory_applied.map(String)
-                : m.memory_applied,
-            }));
-            break;
-          }
-          case 'context_compacted': {
-            const compacted = normalizeContextCompacted(d);
-            if (compacted) {
-              patchAssistant((m) => ({
-                ...m,
-                context_compacted: compacted,
-              }));
-              setContextStats((prev) => ({
-                ...(prev ?? {
-                  message_count: messages.length + 1,
-                  estimated_tokens: compacted.tokens_after,
-                }),
-                estimated_tokens: compacted.tokens_after || prev?.estimated_tokens || 0,
-                watermark_zone: compacted.zone,
-                has_summary: true,
-                anchor: compacted.anchor ?? prev?.anchor ?? null,
-              }));
-              if (compacted.trigger === 'auto') {
-                showToast(
-                  `已自动压缩上下文：归档 ${compacted.compacted_count} 条旧消息，释放 ${compacted.tokens_saved.toLocaleString()} tokens`,
-                  'info',
-                );
-              }
-            }
-            break;
-          }
-          case 'thinking': {
-            const delta = String(d.delta ?? '');
-            if (delta) {
-              patchAssistant((m) => ({
-                ...m,
-                thinking: (m.thinking ?? '') + delta,
-              }));
-            }
-            break;
-          }
-          case 'plan': {
-            if (Array.isArray(d.steps)) {
-              patchAssistant((m) => ({
-                ...m,
-                plan: d.steps as PlanStep[],
-              }));
-            }
-            break;
-          }
-          case 'tool_start': {
-            const id = String(d.tool_call_id ?? `tool-${Date.now()}`);
-            const entry: ToolCallTrace = {
-              tool_call_id: id,
-              name: String(d.name ?? 'tool'),
-              label: typeof d.label === 'string' ? d.label : undefined,
-              arguments: (d.arguments as Record<string, unknown>) ?? {},
-              status: 'running',
-            };
-            patchAssistant((m) => {
-              const existing = m.tools ?? [];
-              const idx = existing.findIndex((t) => t.tool_call_id === id);
-              if (idx >= 0) {
-                const next = [...existing];
-                next[idx] = { ...next[idx], ...entry };
-                return { ...m, tools: next };
-              }
-              return { ...m, tools: [...existing, entry] };
-            });
-            break;
-          }
-          case 'tool_result': {
-            const id = String(d.tool_call_id ?? '');
-            patchAssistant((m) => {
-              const existing = m.tools ?? [];
-              const idx = existing.findIndex((t) => t.tool_call_id === id);
-              const updated: ToolCallTrace = {
-                ...(idx >= 0
-                  ? existing[idx]
-                  : { tool_call_id: id || `tool-${existing.length}`, name: String(d.name ?? 'tool') }),
-                status: d.ok === false ? 'error' : 'done',
-                ok: d.ok !== false,
-                summary: typeof d.summary === 'string' ? d.summary : undefined,
-                duration_ms: typeof d.duration_ms === 'number' ? d.duration_ms : undefined,
-                output: d.output,
-              };
-              if (idx >= 0) {
-                const next = [...existing];
-                next[idx] = updated;
-                return { ...m, tools: next };
-              }
-              return { ...m, tools: [...existing, updated] };
-            });
-            break;
-          }
-          case 'outline_preview': {
-            const outline: OutlinePreview = {
-              title: String(d.title ?? '内容大纲'),
-              artifact_type: String(d.artifact_type ?? effectiveType),
-              template_name: typeof d.template_name === 'string' ? d.template_name : undefined,
-              items: Array.isArray(d.items) ? (d.items as OutlinePreview['items']) : [],
-            };
-            patchAssistant((m) => ({ ...m, outline }));
-            break;
-          }
-          case 'artifact_progress': {
-            patchAssistant((m) => ({
-              ...m,
-              progress: {
-                stage: String(d.stage ?? 'building'),
-                label: String(d.label ?? '处理中...'),
-                percent: Number(d.percent ?? 50),
-              },
-            }));
-            break;
-          }
-          case 'artifact_ready': {
-            const ready = normalizeArtifact(d);
-            if (ready) {
-              patchAssistant((m) => ({
-                ...m,
-                artifact: ready,
-                progress: { stage: 'rendering', label: '构建与渲染完成', percent: 100 },
-              }));
-              setActiveArtifact(ready);
-              void refreshWorkspace(sid);
-            }
-            break;
-          }
-          case 'visual_review': {
-            const review = normalizeVisualReview(d);
-            if (review) {
-              patchAssistant((m) => ({
-                ...m,
-                visual_review: review,
-              }));
-            }
-            break;
-          }
-          case 'memory_suggestion': {
-            const sug: MemorySuggestion = {
-              id: String(d.id ?? crypto.randomUUID()),
-              key: String(d.key ?? 'style'),
-              value: String(d.value ?? ''),
-              label: String(d.label ?? `${d.key}: ${d.value}`),
-              reason: typeof d.reason === 'string' ? d.reason : undefined,
-              polarity: String(d.polarity ?? 'prefer'),
-              artifact_type: typeof d.artifact_type === 'string' ? d.artifact_type : undefined,
-              scenario: typeof d.scenario === 'string' ? d.scenario : undefined,
-              status: 'pending',
-            };
-            patchAssistant((m) => {
-              const cur = m.memory_suggestions ?? [];
-              if (cur.some((x) => x.id === sug.id)) return m;
-              return { ...m, memory_suggestions: [...cur, sug] };
-            });
-            break;
-          }
-          case 'token': {
-            const delta = String(d.delta ?? '');
-            if (delta) {
-              patchAssistant((m) => ({
-                ...m,
-                content: m.content + delta,
-              }));
-            }
-            break;
-          }
-          case 'run_complete': {
-            if (typeof d.session_title === 'string' && d.session_title.trim()) {
-              setSessionTitle(d.session_title);
-            }
-            if (d.context_stats && typeof d.context_stats === 'object') {
-              const normalizedStats = normalizeContextStats(d.context_stats);
-              if (normalizedStats) {
-                setContextStats(normalizedStats);
-                if (normalizedStats.compacted_summary) {
-                  setCompactedSummary(normalizedStats.compacted_summary);
-                }
-              }
-            }
-            patchAssistant((m) => ({
-              ...m,
-              streaming: false,
-              duration_ms: typeof d.duration_ms === 'number' ? d.duration_ms : m.duration_ms,
-            }));
-            break;
-          }
-          case 'error': {
-            const msg = String(d.message ?? '生成过程中发生错误');
-            const detail = typeof d.detail === 'string' ? `\n${d.detail}` : '';
-            patchAssistant((m) => ({
-              ...m,
-              streaming: false,
-              error: `${msg}${detail}`,
-            }));
-            break;
-          }
-        }
-      };
+      const handleEvent = createStreamEventHandler(sid, assistantMsgId, effectiveType);
 
       try {
         await streamChat(
@@ -612,6 +804,7 @@ export const App: React.FC = () => {
             template_id: effectiveTemplateId,
             use_reasoner: useReasoner,
             enable_visual_critic: enableVisualCritic,
+            require_outline_approval: requireOutlineApproval,
           },
           handleEvent,
           controller.signal,
@@ -637,6 +830,7 @@ export const App: React.FC = () => {
         void refreshSessions();
         void refreshMemory();
         void refreshWorkspace(sid);
+        void refreshVersions(sid);
       }
     },
     [
@@ -649,11 +843,143 @@ export const App: React.FC = () => {
       files,
       useReasoner,
       enableVisualCritic,
+      requireOutlineApproval,
+      createStreamEventHandler,
       refreshWorkspace,
+      refreshVersions,
       refreshSessions,
       refreshMemory,
       showToast,
     ],
+  );
+
+  const handleResumeApproval = useCallback(
+    async (
+      messageId: string,
+      runId: string,
+      approved: boolean,
+      editedOutline?: OutlinePreview,
+      feedback?: string,
+    ) => {
+      if (isStreaming || !activeSessionId) return;
+      const sid = activeSessionId;
+
+      const patchAssistant = (updater: (msg: ChatMessage) => ChatMessage) => {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === messageId ? updater(m) : m)),
+        );
+      };
+
+      patchAssistant((m) => ({
+        ...m,
+        streaming: true,
+        error: null,
+        outline: approved && editedOutline ? editedOutline : m.outline,
+        approval_status: 'submitting',
+      }));
+      setIsStreaming(true);
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      let rePausedForApproval = false;
+      const handleEvent = createStreamEventHandler(sid, messageId, artifactType, {
+        onApprovalRequired: () => {
+          rePausedForApproval = true;
+        },
+      });
+
+      let failed = false;
+      try {
+        await resumeRun(
+          sid,
+          runId,
+          {
+            approved,
+            edited_outline: approved ? editedOutline : undefined,
+            feedback: feedback?.trim() || undefined,
+          },
+          handleEvent,
+          controller.signal,
+        );
+      } catch (err) {
+        failed = true;
+        if ((err as Error)?.name === 'AbortError') {
+          patchAssistant((m) => ({
+            ...m,
+            streaming: false,
+            content: m.content || '已手动停止本次生成。',
+          }));
+        } else {
+          const errMsg = err instanceof Error ? err.message : '恢复执行失败';
+          patchAssistant((m) => ({
+            ...m,
+            streaming: false,
+            approval_status: 'pending',
+            error: errMsg,
+          }));
+          showToast(errMsg, 'error');
+        }
+      } finally {
+        if (!failed) {
+          patchAssistant((m) => ({
+            ...m,
+            streaming: false,
+            approval_status: rePausedForApproval
+              ? 'pending'
+              : approved
+                ? 'approved'
+                : 'cancelled',
+          }));
+        }
+        setIsStreaming(false);
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        void refreshSessions();
+        void refreshMemory();
+        void refreshWorkspace(sid);
+        void refreshVersions(sid);
+      }
+    },
+    [
+      isStreaming,
+      activeSessionId,
+      artifactType,
+      createStreamEventHandler,
+      refreshSessions,
+      refreshMemory,
+      refreshWorkspace,
+      refreshVersions,
+      showToast,
+    ],
+  );
+
+  const handleRefreshVersions = useCallback(() => {
+    if (activeSessionId) void refreshVersions(activeSessionId);
+  }, [activeSessionId, refreshVersions]);
+
+  const handleVersionRollback = useCallback(
+    async (version: number) => {
+      if (!activeSessionId) return;
+      try {
+        const res = await rollbackVersion(activeSessionId, version);
+        if (res.artifact) {
+          setActiveArtifact(res.artifact);
+        }
+        if (res.versions && res.versions.length > 0) {
+          setVersions(res.versions);
+        } else {
+          void refreshVersions(activeSessionId);
+        }
+        void refreshWorkspace(activeSessionId);
+        void refreshSessions();
+        showToast(`已回滚至 v${res.restored_from}（已生成新版本 v${res.new_version}）`, 'success');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '回滚版本失败', 'error');
+      }
+    },
+    [activeSessionId, refreshSessions, refreshVersions, refreshWorkspace, showToast],
   );
 
   const handleStopStreaming = useCallback(() => {
@@ -718,9 +1044,10 @@ export const App: React.FC = () => {
       setWorkbenchOpen(true);
       if (activeSessionId) {
         void refreshWorkspace(activeSessionId);
+        void refreshVersions(activeSessionId);
       }
     },
-    [activeSessionId, refreshWorkspace],
+    [activeSessionId, refreshVersions, refreshWorkspace],
   );
 
   const handleSelectTemplate = useCallback((tpl: StudioTemplate) => {
@@ -906,6 +1233,7 @@ export const App: React.FC = () => {
         selectedTemplate={selectedTemplate}
         useReasoner={useReasoner}
         enableVisualCritic={enableVisualCritic}
+        requireOutlineApproval={requireOutlineApproval}
         hasVlmConfigured={hasVlmConfigured}
         isStreaming={isStreaming}
         contextStats={contextStats}
@@ -920,6 +1248,10 @@ export const App: React.FC = () => {
         }}
         onToggleReasoner={() => setUseReasoner((v) => !v)}
         onToggleVisualCritic={() => setEnableVisualCritic((v) => !v)}
+        onToggleOutlineApproval={() => setRequireOutlineApproval((v) => !v)}
+        onResumeApproval={(msgId, runId, approved, editedOutline, feedback) =>
+          void handleResumeApproval(msgId, runId, approved, editedOutline, feedback)
+        }
         onSendMessage={(text, ov) => void handleSendMessage(text, ov)}
         onStopStreaming={handleStopStreaming}
         onUploadFiles={(fl) => void handleUploadFiles(fl)}
@@ -927,7 +1259,10 @@ export const App: React.FC = () => {
         onToggleWorkbench={() => {
           setWorkbenchOpen((v) => {
             const next = !v;
-            if (next && activeSessionId) void refreshWorkspace(activeSessionId);
+            if (next && activeSessionId) {
+              void refreshWorkspace(activeSessionId);
+              void refreshVersions(activeSessionId);
+            }
             return next;
           });
         }}
@@ -952,11 +1287,18 @@ export const App: React.FC = () => {
             artifact={activeArtifact}
             workspace={workspace}
             loadingWorkspace={loadingWorkspace}
+            versions={versions}
+            loadingVersions={loadingVersions}
             activeTab={workbenchTab}
             onTabChange={setWorkbenchTab}
             onRefreshWorkspace={() => {
-              if (activeSessionId) void refreshWorkspace(activeSessionId);
+              if (activeSessionId) {
+                void refreshWorkspace(activeSessionId);
+                void refreshVersions(activeSessionId);
+              }
             }}
+            onRefreshVersions={handleRefreshVersions}
+            onVersionRollback={handleVersionRollback}
             onSaveAsTemplate={() => {
               setTemplateModalMode('save');
               setTemplateModalOpen(true);

@@ -7,6 +7,7 @@ import {
   FileText,
   Layers,
   LayoutGrid,
+  ListChecks,
   Loader2,
   Menu,
   PanelRight,
@@ -24,6 +25,7 @@ import type {
   ChatMessage,
   ContextStats,
   MemorySuggestion,
+  OutlinePreview,
   StudioTemplate,
   UploadedFile,
 } from '../types/studio';
@@ -92,6 +94,7 @@ interface ChatPanelProps {
   selectedTemplate: StudioTemplate | null;
   useReasoner: boolean;
   enableVisualCritic: boolean;
+  requireOutlineApproval: boolean;
   hasVlmConfigured?: boolean;
   isStreaming: boolean;
   contextStats?: ContextStats;
@@ -103,6 +106,14 @@ interface ChatPanelProps {
   onOpenTemplates: () => void;
   onToggleReasoner: () => void;
   onToggleVisualCritic: () => void;
+  onToggleOutlineApproval: () => void;
+  onResumeApproval: (
+    messageId: string,
+    runId: string,
+    approved: boolean,
+    editedOutline?: OutlinePreview,
+    feedback?: string,
+  ) => void;
   onSendMessage: (
     text: string,
     overrides?: { artifactType?: ArtifactType; templateId?: string | null },
@@ -128,6 +139,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   selectedTemplate,
   useReasoner,
   enableVisualCritic,
+  requireOutlineApproval,
   hasVlmConfigured,
   isStreaming,
   contextStats,
@@ -139,6 +151,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onOpenTemplates,
   onToggleReasoner,
   onToggleVisualCritic,
+  onToggleOutlineApproval,
+  onResumeApproval,
   onSendMessage,
   onStopStreaming,
   onUploadFiles,
@@ -469,6 +483,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                         plan={msg.plan}
                         tools={msg.tools}
                         outline={msg.outline}
+                        approvalRequired={msg.approval_required}
+                        approvalStatus={msg.approval_status}
+                        onResumeApproval={(runId, approved, editedOutline, feedback) =>
+                          onResumeApproval(msg.id, runId, approved, editedOutline, feedback)
+                        }
                         progress={msg.progress}
                         visualReview={msg.visual_review}
                         durationMs={msg.duration_ms}
@@ -654,6 +673,20 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 >
                   <ScanEye className="h-3 w-3" />
                   视觉审片
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleOutlineApproval}
+                  title="开启后，生成大纲会先暂停等待你审核修改，再编译最终文档"
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                    requireOutlineApproval
+                      ? 'border-[#D97706]/45 bg-[#FEF7EC] text-[#92400E]'
+                      : 'border-[#E7E5E0] bg-white text-[#52525B] hover:border-[#D97706]/40 hover:text-[#92400E]'
+                  }`}
+                >
+                  <ListChecks className="h-3 w-3" />
+                  大纲先审
                 </button>
               </div>
             </div>

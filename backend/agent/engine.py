@@ -24,14 +24,14 @@ import time
 from typing import Any, AsyncIterator
 import uuid
 
-from backend.agent.tools import TOOL_LABELS, ToolContext, ToolRegistry
+from backend.agent.tools import TOOL_LABELS, ToolContext, ToolRegistry, _atomic_write
 from backend.agent.visual_critic import format_visual_feedback_for_agent, review_rendered_pages
 from backend.config import get_effective_api_key, get_effective_vision_config, get_runtime_model_config
 from backend.llm.prompts import (
     build_layered_messages,
     build_reasoner_planning_prompt,
 )
-from backend.llm.provider import create_provider
+from backend.llm.provider import BaseLLMProvider, StreamChunk, create_provider
 from backend.memory.context_engine import (
     DEFAULT_MAX_CONTEXT_TOKENS,
     auto_compact_if_needed,
@@ -41,11 +41,13 @@ from backend.memory.context_engine import (
     trim_older_assistant_prose,
 )
 from backend.memory.store import StudioStore, get_store
+from backend.templates.pptx_composer import SUPPORTED_LAYOUTS
 from backend.templates.registry import list_templates as registry_list_templates
 
 
 MAX_TOOL_ITERATIONS = 8
 DEFAULT_SESSION_TITLES = {"", "新对话", "新建对话", "未命名对话", "New Chat"}
+OUTLINE_APPROVAL_MESSAGE = "大纲已规划完成，可直接编辑条目后点击「确认大纲并继续生成」"
 
 
 def _now_iso() -> str:
@@ -188,6 +190,232 @@ def _has_cross_format_intent(user_message: str, locked_type: str | None) -> bool
     return False
 
 
+def _normalize_outline_payload(
+    outline: dict[str, Any],
+    *,
+    fallback_artifact_type: str = "pptx",
+    fallback_template_name: str = "默认模板",
+) -> dict[str, Any]:
+    """Normalize an outline payload into the canonical OutlinePreview shape."""
+    title = str(outline.get("title") or "文档大纲").strip() or "文档大纲"
+    atype = str(outline.get("artifact_type") or fallback_artifact_type or "pptx").strip().lower()
+    if atype not in {"pptx", "docx", "xlsx"}:
+        atype = fallback_artifact_type if fallback_artifact_type in {"pptx", "docx", "xlsx"} else "pptx"
+    template_name = str(outline.get("template_name") or fallback_template_name or "默认模板").strip()
+    raw_items = outline.get("items") or []
+    normalized_items: list[dict[str, Any]] = []
+    for idx, item in enumerate(raw_items, 1):
+        if not isinstance(item, dict):
+            item = {"index": idx, "title": str(item)}
+        item_title = str(item.get("title") or f"第 {idx} 节").strip()
+        item_summary = str(item.get("summary") or "").strip()
+        layout = str(item.get("layout") or "").strip() or None
+        points = [str(p).strip() for p in (item.get("points") or []) if str(p).strip()] or None
+        normalized_items.append(
+            {
+                "index": idx,
+                "title": item_title,
+                "summary": item_summary,
+                "layout": layout,
+                "points": points,
+            }
+        )
+    return {
+        "title": title,
+        "artifact_type": atype,
+        "template_name": template_name,
+        "items": normalized_items,
+    }
+
+
+def _write_outline_markdown(workspace_dir: Path, outline: dict[str, Any]) -> None:
+    """Persist normalized outline JSON to ``workspace_dir/outline.md`` atomically."""
+    title = str(outline.get("title") or "文档大纲")
+    atype = str(outline.get("artifact_type") or "pptx").upper()
+    template_name = str(outline.get("template_name") or "默认模板")
+    items = outline.get("items") or []
+    lines = [f"# {title}", "", f"> 类型：`{atype}` · 模板：`{template_name}` · 共 {len(items)} 项", ""]
+    for idx, item in enumerate(items, 1):
+        if not isinstance(item, dict):
+            continue
+        num = int(item.get("index") or idx)
+        item_title = str(item.get("title") or f"第 {num} 节")
+        item_summary = str(item.get("summary") or "")
+        layout = str(item.get("layout") or "")
+        points = [str(p) for p in (item.get("points") or []) if p]
+        lines.append(f"## {num}. {item_title}" + (f" (`{layout}`)" if layout else ""))
+        if item_summary:
+            lines.append(f"- {item_summary}")
+        for pt in points:
+            lines.append(f"  - {pt}")
+        lines.append("")
+    _atomic_write(workspace_dir / "outline.md", "\n".join(lines).rstrip() + "\n")
+
+
+def _apply_approved_outline_to_demo_spec(
+    tool_name: str,
+    spec: dict[str, Any],
+    approved_outline: dict[str, Any],
+    original_outline: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Patch DemoRuleProvider's generated project spec with user-edited outline fields."""
+    patched = dict(spec)
+    outline_title = str(approved_outline.get("title") or "").strip()
+    orig_title = str((original_outline or {}).get("title") or "").strip()
+    outline_items = [it for it in (approved_outline.get("items") or []) if isinstance(it, dict)]
+    orig_items = [it for it in ((original_outline or {}).get("items") or []) if isinstance(it, dict)]
+
+    if outline_title:
+        patched["title"] = outline_title
+
+    if tool_name == "generate_pptx_project":
+        slides = [dict(s) for s in (patched.get("slides") or []) if isinstance(s, dict)]
+        if outline_items:
+            new_slides: list[dict[str, Any]] = []
+            for idx, item in enumerate(outline_items):
+                item_title = str(item.get("title") or "").strip()
+                item_summary = str(item.get("summary") or "").strip()
+                item_layout = str(item.get("layout") or "").strip()
+                item_points = [str(p).strip() for p in (item.get("points") or []) if str(p).strip()]
+                orig_item_title = str(orig_items[idx].get("title") or "").strip() if idx < len(orig_items) else ""
+
+                if idx < len(slides):
+                    slide = dict(slides[idx])
+                    if idx == 0:
+                        if item_title and item_title != orig_item_title:
+                            slide["title"] = item_title
+                        elif outline_title and outline_title != orig_title:
+                            slide["title"] = outline_title
+                        elif item_title:
+                            slide["title"] = item_title
+                    elif item_title:
+                        slide["title"] = item_title
+                    if item_summary:
+                        slide["subtitle"] = item_summary
+                    new_slides.append(slide)
+                else:
+                    chosen_layout = (
+                        item_layout
+                        if item_layout in SUPPORTED_LAYOUTS and item_layout != "cover"
+                        else "cards"
+                    )
+                    pts = item_points or [item_summary or item_title or "核心执行要点", "阶段目标与量化验收标准"]
+                    new_slides.append(
+                        {
+                            "layout": "cards" if chosen_layout not in ("cards", "quote", "closing") else chosen_layout,
+                            "title": item_title or f"新增页面 {idx + 1}",
+                            "subtitle": item_summary or "按审核确认大纲新增内容",
+                            "cards": [{"title": pt[:24], "detail": pt} for pt in pts[:3]],
+                        }
+                    )
+            patched["slides"] = new_slides
+        elif outline_title and slides:
+            slides[0]["title"] = outline_title
+            patched["slides"] = slides
+
+    elif tool_name == "generate_docx_project":
+        blocks = [dict(b) for b in (patched.get("blocks") or []) if isinstance(b, dict)]
+        heading_indices = [i for i, b in enumerate(blocks) if b.get("kind") == "heading"]
+        for pos, b_idx in enumerate(heading_indices):
+            if pos < len(outline_items):
+                item_title = str(outline_items[pos].get("title") or "").strip()
+                if item_title:
+                    blocks[b_idx]["text"] = item_title
+        patched["blocks"] = blocks
+
+    return patched
+
+
+class _ResumedDemoProvider(BaseLLMProvider):
+    """Wraps DemoRuleProvider on HITL resume so it respects checkpoints & edited outlines."""
+
+    def __init__(
+        self,
+        inner: BaseLLMProvider,
+        *,
+        approved_outline: dict[str, Any],
+        original_outline: dict[str, Any] | None,
+        skip_msg_idx: int,
+    ) -> None:
+        self._inner = inner
+        self.provider_name = inner.provider_name
+        self.default_model = inner.default_model
+        self.reasoner_model = inner.reasoner_model
+        self._approved_outline = approved_outline
+        self._original_outline = original_outline
+        self._skip_msg_idx = skip_msg_idx
+
+    async def stream_chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        tools: list[dict[str, Any]] | None = None,
+        model: str | None = None,
+        temperature: float = 0.3,
+    ) -> AsyncIterator[StreamChunk]:
+        # Omit the synthetic confirmation user message so DemoRuleProvider sees
+        # all pre-checkpoint tool calls (including write_outline) as already completed.
+        filtered = [
+            m for idx, m in enumerate(messages)
+            if idx != self._skip_msg_idx
+        ]
+        orig_title = str((self._original_outline or {}).get("title") or "").strip()
+        new_title = str(self._approved_outline.get("title") or "").strip()
+
+        async for chunk in self._inner.stream_chat(
+            filtered,
+            tools=tools,
+            model=model,
+            temperature=temperature,
+        ):
+            if chunk.type == "tool_calls" and chunk.tool_calls:
+                patched_calls: list[dict[str, Any]] = []
+                for tc in chunk.tool_calls:
+                    fn = dict(tc.get("function") or {})
+                    fn_name = str(fn.get("name") or "")
+                    if fn_name in (
+                        "generate_pptx_project",
+                        "generate_docx_project",
+                        "generate_xlsx_project",
+                    ):
+                        args = _parse_tool_arguments(fn.get("arguments"))
+                        patched_args = _apply_approved_outline_to_demo_spec(
+                            fn_name,
+                            args,
+                            self._approved_outline,
+                            self._original_outline,
+                        )
+                        fn["arguments"] = json.dumps(patched_args, ensure_ascii=False)
+                        patched_calls.append({**tc, "function": fn})
+                    else:
+                        patched_calls.append(tc)
+                yield StreamChunk(
+                    type="tool_calls",
+                    tool_calls=patched_calls,
+                    finish_reason=chunk.finish_reason,
+                    usage=chunk.usage,
+                )
+            elif (
+                chunk.type == "content"
+                and chunk.delta
+                and orig_title
+                and new_title
+                and orig_title != new_title
+                and orig_title in chunk.delta
+            ):
+                yield StreamChunk(
+                    type="content",
+                    delta=chunk.delta.replace(orig_title, new_title),
+                    finish_reason=chunk.finish_reason,
+                    usage=chunk.usage,
+                )
+            else:
+                yield chunk
+
+    async def test_connection(self, model: str | None = None) -> dict[str, Any]:
+        return await self._inner.test_connection(model=model)
+
+
 async def run_agent_turn(
     *,
     session_id: str,
@@ -196,6 +424,8 @@ async def run_agent_turn(
     template_id: str | None = None,
     use_reasoner: bool = False,
     enable_visual_critic: bool | None = None,
+    require_outline_approval: bool = False,
+    run_id: str | None = None,
     store: StudioStore | None = None,
     max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
 ) -> AsyncIterator[tuple[str, dict[str, Any]]]:
@@ -206,7 +436,7 @@ async def run_agent_turn(
         yield ("error", {"message": f"会话不存在：{session_id}"})
         return
 
-    run_id = f"run-{uuid.uuid4().hex[:10]}"
+    run_id = run_id or f"run-{uuid.uuid4().hex[:10]}"
     started_at = _now_iso()
     t0 = time.perf_counter()
 
@@ -417,6 +647,7 @@ async def run_agent_turn(
     final_answer_parts: list[str] = []
     temperature = float(model_cfg.get("temperature", 0.3))
     visual_repair_count = 0
+    last_outline_preview: dict[str, Any] | None = None
 
     try:
         for iteration in range(MAX_TOOL_ITERATIONS):
@@ -464,7 +695,7 @@ async def run_agent_turn(
                 final_answer_parts.append(iter_content)
 
             # Execute each requested tool sequentially, draining side-channel SSE events live
-            for tc in iter_tool_calls:
+            for tc_idx, tc in enumerate(iter_tool_calls):
                 tc_id = str(tc.get("id") or f"call_{uuid.uuid4().hex[:10]}")
                 fn = tc.get("function") or {}
                 fn_name = str(fn.get("name") or "")
@@ -487,6 +718,8 @@ async def run_agent_turn(
                 while not exec_task.done():
                     try:
                         ev_type, ev_data = await asyncio.wait_for(side_queue.get(), timeout=0.08)
+                        if ev_type == "outline_preview" and isinstance(ev_data, dict):
+                            last_outline_preview = ev_data
                         yield record(ev_type, ev_data)
                     except asyncio.TimeoutError:
                         continue
@@ -495,6 +728,8 @@ async def run_agent_turn(
                 # Drain any remaining side-channel events queued right before completion
                 while not side_queue.empty():
                     ev_type, ev_data = side_queue.get_nowait()
+                    if ev_type == "outline_preview" and isinstance(ev_data, dict):
+                        last_outline_preview = ev_data
                     yield record(ev_type, ev_data)
 
                 duration_ms = int((time.perf_counter() - t_tool) * 1000)
@@ -570,6 +805,75 @@ async def run_agent_turn(
                         "content": _summarize_tool_result_for_llm(fn_name, output_for_llm),
                     }
                 )
+
+                # HITL Outline Approval Checkpoint — interrupt cleanly right after write_outline
+                if fn_name == "write_outline" and ok and require_outline_approval:
+                    # Ensure any remaining batched tool_call_ids have valid stub tool messages
+                    for skipped_tc in iter_tool_calls[tc_idx + 1 :]:
+                        skipped_id = str(skipped_tc.get("id") or "")
+                        if skipped_id:
+                            llm_messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": skipped_id,
+                                    "content": json.dumps(
+                                        {"ok": False, "paused": True, "reason": "Awaiting user outline approval"},
+                                        ensure_ascii=False,
+                                    ),
+                                }
+                            )
+
+                    outline_data = (
+                        last_outline_preview
+                        or (output.get("outline") if isinstance(output, dict) else None)
+                        or {}
+                    )
+                    resolved_atype = str(
+                        outline_data.get("artifact_type")
+                        or tool_ctx.artifact_type
+                        or effective_atype
+                        or "pptx"
+                    )
+                    checkpoint_state = {
+                        "loop_messages": llm_messages,
+                        "plan_steps": plan_steps,
+                        "outline_preview": outline_data,
+                        "artifact_type": resolved_atype,
+                        "template_id": tool_ctx.template_id or template_id or session.get("template_id"),
+                        "use_reasoner": use_reasoner,
+                        "enable_visual_critic": visual_critic_active,
+                        "recorded_events": recorded_events,
+                        "thinking_chunks": thinking_chunks,
+                        "session_title": session_title,
+                        "user_message": user_message,
+                        "active_model": active_model,
+                        "provider_name": provider.provider_name,
+                        "prompt_tokens_turn": turn_prompt_tokens,
+                        "completion_tokens_turn": turn_completion_tokens,
+                        "cache_hit_tokens_turn": turn_cache_hit_tokens,
+                        "cache_miss_tokens_turn": turn_cache_miss_tokens,
+                        "pruning_tokens_saved": turn_tokens_saved_pruning,
+                        "max_context_tokens": max_context_tokens,
+                        "started_at": started_at,
+                        "elapsed_ms_before_pause": int((time.perf_counter() - t0) * 1000),
+                        "approval_message": OUTLINE_APPROVAL_MESSAGE,
+                    }
+                    chk = store.save_checkpoint(
+                        run_id,
+                        session_id,
+                        "outline_approval",
+                        checkpoint_state,
+                    )
+                    approval_payload = {
+                        "run_id": run_id,
+                        "checkpoint_id": chk["id"],
+                        "checkpoint_type": "outline_approval",
+                        "artifact_type": resolved_atype,
+                        "outline": outline_data,
+                        "message": OUTLINE_APPROVAL_MESSAGE,
+                    }
+                    yield record("approval_required", approval_payload)
+                    return
         else:
             # Safety fallback if iteration cap reached without final text reply
             if not final_answer_parts:
@@ -645,6 +949,392 @@ async def run_agent_turn(
                 session_id,
                 "assistant",
                 f"执行中断：{err_text}",
+                events=recorded_events,
+                artifact=tool_ctx.last_artifact,
+            )
+        except Exception:
+            pass
+
+
+async def resume_agent_turn(
+    *,
+    session_id: str,
+    run_id: str,
+    approved: bool = True,
+    edited_outline: dict[str, Any] | None = None,
+    feedback: str = "",
+    store: StudioStore | None = None,
+) -> AsyncIterator[tuple[str, dict[str, Any]]]:
+    """Resume a paused HITL outline-approval checkpoint cleanly."""
+    store = store or get_store()
+    session = store.get_session(session_id, include_details=False)
+    if session is None:
+        yield ("error", {"message": f"会话不存在：{session_id}"})
+        return
+
+    chk = store.get_checkpoint(run_id)
+    if chk is None or chk.get("session_id") != session_id:
+        yield ("error", {"message": f"未找到可恢复的断点：{run_id}"})
+        return
+    if chk.get("status") != "awaiting_approval":
+        yield ("error", {"message": f"断点状态不可恢复（当前状态：{chk.get('status')}）"})
+        return
+
+    state = chk.get("payload") if isinstance(chk.get("payload"), dict) else {}
+    t_resume = time.perf_counter()
+    prior_elapsed_ms = int(state.get("elapsed_ms_before_pause") or 0)
+    max_context_tokens = int(state.get("max_context_tokens") or DEFAULT_MAX_CONTEXT_TOKENS)
+    session_title = str(state.get("session_title") or session.get("title") or "新对话")
+    recorded_events: list[dict[str, Any]] = list(state.get("recorded_events") or [])
+    thinking_chunks: list[str] = list(state.get("thinking_chunks") or [])
+
+    if not approved:
+        store.update_checkpoint_status(run_id, "cancelled")
+        cancel_text = "已取消本次生成，你可以调整需求后重新发起。"
+        yield ("token", {"delta": cancel_text})
+        total_ms = prior_elapsed_ms + int((time.perf_counter() - t_resume) * 1000)
+        persisted_events: list[dict[str, Any]] = []
+        if thinking_chunks:
+            persisted_events.append({"type": "thinking", "data": {"delta": "".join(thinking_chunks)}})
+        persisted_events.extend(recorded_events)
+        persisted_events.append({"type": "run_complete", "data": {"run_id": run_id, "duration_ms": total_ms, "cancelled": True}})
+        saved_msg = store.append_message(
+            session_id,
+            "assistant",
+            cancel_text,
+            events=persisted_events,
+            artifact=None,
+        )
+        updated_stats = store.get_context_stats(session_id, max_context_tokens=max_context_tokens)
+        yield (
+            "run_complete",
+            {
+                "run_id": run_id,
+                "message_id": saved_msg["id"],
+                "session_title": session_title,
+                "duration_ms": total_ms,
+                "cancelled": True,
+                "context_stats": updated_stats,
+            },
+        )
+        return
+
+    # Approved — transition checkpoint state and continue the ReAct loop
+    store.update_checkpoint_status(run_id, "resumed")
+
+    workspace_name = session["workspace_name"]
+    workspace_dir = Path(session["workspace_path"]).resolve()
+    workspace_dir.mkdir(parents=True, exist_ok=True)
+
+    llm_messages: list[dict[str, Any]] = list(state.get("loop_messages") or [])
+    plan_steps: list[dict[str, Any]] = list(state.get("plan_steps") or _make_initial_plan())
+    original_outline: dict[str, Any] = dict(state.get("outline_preview") or {})
+    resolved_atype = str(
+        state.get("artifact_type")
+        or original_outline.get("artifact_type")
+        or session.get("artifact_type")
+        or "pptx"
+    )
+    resolved_template_id = state.get("template_id") or session.get("template_id")
+    visual_critic_active = bool(state.get("enable_visual_critic", False))
+
+    turn_prompt_tokens = int(state.get("prompt_tokens_turn") or 0)
+    turn_completion_tokens = int(state.get("completion_tokens_turn") or 0)
+    turn_cache_hit_tokens = int(state.get("cache_hit_tokens_turn") or 0)
+    turn_cache_miss_tokens = int(state.get("cache_miss_tokens_turn") or 0)
+    turn_tokens_saved_pruning = int(state.get("pruning_tokens_saved") or 0)
+
+    def _accumulate_usage(usage: dict[str, Any] | None) -> None:
+        nonlocal turn_prompt_tokens, turn_completion_tokens, turn_cache_hit_tokens, turn_cache_miss_tokens
+        if not isinstance(usage, dict) or not usage:
+            return
+        turn_prompt_tokens += int(usage.get("prompt_tokens") or 0)
+        turn_completion_tokens += int(usage.get("completion_tokens") or 0)
+        turn_cache_hit_tokens += int(usage.get("prompt_cache_hit_tokens") or 0)
+        turn_cache_miss_tokens += int(usage.get("prompt_cache_miss_tokens") or 0)
+
+    def record(ev_type: str, data: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        if ev_type == "thinking":
+            thinking_chunks.append(str(data.get("delta") or ""))
+        elif ev_type not in ("token", "artifact_progress"):
+            recorded_events.append({"type": ev_type, "data": data})
+        return (ev_type, data)
+
+    # Apply edited outline if provided (rewrite outline.md + emit refreshed outline_preview)
+    final_outline = original_outline
+    if isinstance(edited_outline, dict) and edited_outline:
+        final_outline = _normalize_outline_payload(
+            edited_outline,
+            fallback_artifact_type=resolved_atype,
+            fallback_template_name=str(original_outline.get("template_name") or resolved_template_id or "默认模板"),
+        )
+        resolved_atype = final_outline["artifact_type"]
+        _write_outline_markdown(workspace_dir, final_outline)
+        yield record("outline_preview", final_outline)
+
+    # Append crisp user confirmation message to loop_messages for LLM adherence
+    confirm_msg_idx = len(llm_messages)
+    confirm_parts = [
+        "用户已审核并确认最终大纲，请严格按确认后的大纲生成源码并完成构建、QA 与渲染。"
+    ]
+    if final_outline:
+        confirm_parts.append(
+            "确认后的大纲 JSON：\n" + json.dumps(final_outline, ensure_ascii=False, indent=2)
+        )
+    if feedback and feedback.strip():
+        confirm_parts.append(f"用户补充意见：{feedback.strip()}")
+    llm_messages.append({"role": "user", "content": "\n\n".join(confirm_parts)})
+
+    # Re-instantiate provider (with DemoRuleProvider checkpoint adapter if in demo mode)
+    model_cfg = get_runtime_model_config(include_secret=False)
+    vision_cfg = get_effective_vision_config()
+    api_key = get_effective_api_key()
+    base_provider = create_provider(model_cfg, api_key=api_key)
+    provider: BaseLLMProvider = (
+        _ResumedDemoProvider(
+            base_provider,
+            approved_outline=final_outline,
+            original_outline=original_outline,
+            skip_msg_idx=confirm_msg_idx,
+        )
+        if base_provider.provider_name == "demo"
+        else base_provider
+    )
+
+    pinned_workspace_card = build_pinned_workspace_card(workspace_dir)
+    uploaded_files = store.list_files(session_id)
+    registry = ToolRegistry()
+    openai_tools = registry.get_openai_tools(
+        artifact_type=resolved_atype if resolved_atype in {"pptx", "docx", "xlsx"} else None,
+        has_existing_artifact=bool(pinned_workspace_card),
+        has_uploaded_files=bool(uploaded_files),
+    )
+    side_queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
+    tool_ctx = ToolContext(
+        session_id=session_id,
+        workspace_name=workspace_name,
+        workspace_dir=workspace_dir,
+        store=store,
+        event_queue=side_queue,
+        artifact_type=resolved_atype,
+        template_id=resolved_template_id,
+    )
+
+    final_answer_parts: list[str] = []
+    temperature = float(model_cfg.get("temperature", 0.3))
+    visual_repair_count = 0
+
+    try:
+        for iteration in range(MAX_TOOL_ITERATIONS):
+            if iteration > 0:
+                llm_messages, pruned_tokens = prune_tool_observations(
+                    llm_messages,
+                    keep_recent_tool_msgs=2,
+                )
+                turn_tokens_saved_pruning += pruned_tokens
+
+            iter_content_parts: list[str] = []
+            iter_tool_calls: list[dict[str, Any]] = []
+
+            async for chunk in provider.stream_chat(
+                llm_messages,
+                tools=openai_tools,
+                model=provider.default_model,
+                temperature=temperature,
+            ):
+                if chunk.type == "thinking" and chunk.delta:
+                    yield record("thinking", {"delta": chunk.delta})
+                elif chunk.type == "content" and chunk.delta:
+                    iter_content_parts.append(chunk.delta)
+                    yield ("token", {"delta": chunk.delta})
+                elif chunk.type == "tool_calls" and chunk.tool_calls:
+                    iter_tool_calls = chunk.tool_calls
+                elif chunk.type == "done" and chunk.usage:
+                    _accumulate_usage(chunk.usage)
+
+            iter_content = "".join(iter_content_parts)
+            if not iter_tool_calls:
+                final_answer_parts.append(iter_content)
+                break
+
+            llm_messages.append(
+                {
+                    "role": "assistant",
+                    "content": iter_content or "",
+                    "tool_calls": iter_tool_calls,
+                }
+            )
+            if iter_content.strip():
+                final_answer_parts.append(iter_content)
+
+            for tc in iter_tool_calls:
+                tc_id = str(tc.get("id") or f"call_{uuid.uuid4().hex[:10]}")
+                fn = tc.get("function") or {}
+                fn_name = str(fn.get("name") or "")
+                fn_args = _parse_tool_arguments(fn.get("arguments"))
+
+                yield record(
+                    "tool_start",
+                    {
+                        "tool_call_id": tc_id,
+                        "name": fn_name,
+                        "label": TOOL_LABELS.get(fn_name, fn_name),
+                        "arguments": fn_args,
+                    },
+                )
+
+                t_tool = time.perf_counter()
+                exec_task = asyncio.create_task(registry.execute(fn_name, fn_args, tool_ctx))
+
+                while not exec_task.done():
+                    try:
+                        ev_type, ev_data = await asyncio.wait_for(side_queue.get(), timeout=0.08)
+                        yield record(ev_type, ev_data)
+                    except asyncio.TimeoutError:
+                        continue
+
+                ok, summary, output = await exec_task
+                while not side_queue.empty():
+                    ev_type, ev_data = side_queue.get_nowait()
+                    yield record(ev_type, ev_data)
+
+                duration_ms = int((time.perf_counter() - t_tool) * 1000)
+                yield record(
+                    "tool_result",
+                    {
+                        "tool_call_id": tc_id,
+                        "name": fn_name,
+                        "ok": ok,
+                        "summary": summary,
+                        "duration_ms": duration_ms,
+                        "output": _sanitize_tool_output_for_trace(output),
+                    },
+                )
+
+                new_plan = _advance_plan(plan_steps, fn_name, ok)
+                if new_plan != plan_steps:
+                    plan_steps = new_plan
+                    yield record("plan", {"steps": plan_steps})
+
+                output_for_llm: dict[str, Any] = output
+                if (
+                    fn_name == "build_and_render_artifact"
+                    and ok
+                    and visual_critic_active
+                    and (output.get("preview_urls") or (tool_ctx.last_artifact or {}).get("preview_urls"))
+                ):
+                    preview_urls = output.get("preview_urls") or (tool_ctx.last_artifact or {}).get("preview_urls") or []
+                    built_atype = str(output.get("artifact_type") or tool_ctx.artifact_type or "pptx")
+                    built_title = str(
+                        final_outline.get("title")
+                        or session_title
+                        or output.get("filename")
+                        or workspace_name
+                    )
+                    visual_review = await review_rendered_pages(
+                        workspace_dir,
+                        preview_urls,
+                        artifact_type=built_atype,
+                        title=built_title,
+                        vision_cfg=vision_cfg,
+                    )
+                    yield record("visual_review", visual_review)
+
+                    if isinstance(tool_ctx.last_artifact, dict):
+                        tool_ctx.last_artifact["visual_review"] = visual_review
+
+                    output_for_llm = dict(output)
+                    output_for_llm["visual_review"] = visual_review
+
+                    has_real_vlm_high = visual_review.get("mode") == "vlm" and any(
+                        isinstance(it, dict) and it.get("severity") == "high"
+                        for it in (visual_review.get("issues") or [])
+                    )
+                    if (
+                        visual_review.get("verdict") == "revise"
+                        and visual_repair_count == 0
+                        and (provider.provider_name != "demo" or has_real_vlm_high)
+                    ):
+                        vr_feedback = format_visual_feedback_for_agent(visual_review, built_atype)
+                        if vr_feedback:
+                            visual_repair_count += 1
+                            output_for_llm["visual_review_feedback"] = vr_feedback
+
+                llm_messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc_id,
+                        "content": _summarize_tool_result_for_llm(fn_name, output_for_llm),
+                    }
+                )
+        else:
+            if not final_answer_parts:
+                fallback_msg = "已完成所有工具执行步骤。你可以在上方卡片预览或下载最新交付物，并在右侧工作台查看源码与质检详情。"
+                final_answer_parts.append(fallback_msg)
+                yield ("token", {"delta": fallback_msg})
+
+        final_plan = [
+            {**s, "status": "done" if s["status"] in ("pending", "in_progress") else s["status"]}
+            for s in plan_steps
+        ]
+        if final_plan != plan_steps:
+            plan_steps = final_plan
+            yield record("plan", {"steps": plan_steps})
+
+        final_text = "\n\n".join(p.strip() for p in final_answer_parts if p and p.strip()).strip()
+        if not final_text:
+            final_text = "已完成处理，请查看上方预览卡片或右侧工作台。"
+            yield ("token", {"delta": final_text})
+
+        persisted_events = []
+        if thinking_chunks:
+            persisted_events.append({"type": "thinking", "data": {"delta": "".join(thinking_chunks)}})
+        persisted_events.extend(recorded_events)
+
+        total_ms = prior_elapsed_ms + int((time.perf_counter() - t_resume) * 1000)
+        persisted_events.append({"type": "run_complete", "data": {"run_id": run_id, "duration_ms": total_ms}})
+
+        saved_msg = store.append_message(
+            session_id,
+            "assistant",
+            final_text,
+            events=persisted_events,
+            artifact=tool_ctx.last_artifact,
+        )
+        if (
+            turn_prompt_tokens
+            or turn_completion_tokens
+            or turn_cache_hit_tokens
+            or turn_tokens_saved_pruning
+        ):
+            store.record_token_usage(
+                session_id,
+                prompt_tokens=turn_prompt_tokens,
+                completion_tokens=turn_completion_tokens,
+                cache_hit_tokens=turn_cache_hit_tokens,
+                cache_miss_tokens=turn_cache_miss_tokens,
+                tokens_saved_by_pruning=turn_tokens_saved_pruning,
+            )
+
+        updated_stats = store.get_context_stats(session_id, max_context_tokens=max_context_tokens)
+        yield (
+            "run_complete",
+            {
+                "run_id": run_id,
+                "message_id": saved_msg["id"],
+                "session_title": session_title,
+                "duration_ms": total_ms,
+                "context_stats": updated_stats,
+            },
+        )
+    except Exception as exc:
+        err_text = str(exc) or "Agent 恢复执行异常"
+        yield ("error", {"message": err_text, "detail": repr(exc)})
+        try:
+            store.append_message(
+                session_id,
+                "assistant",
+                f"恢复执行中断：{err_text}",
                 events=recorded_events,
                 artifact=tool_ctx.last_artifact,
             )

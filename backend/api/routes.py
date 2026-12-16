@@ -7,13 +7,17 @@ import mimetypes
 from pathlib import Path
 import re
 from typing import Any
+import uuid
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Header, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend.agent.engine import run_agent_turn
+from backend.agent.engine import resume_agent_turn, run_agent_turn
+from backend.agent.run_manager import get_run_manager
 from backend.agent.tools import (
+    ToolContext,
+    ToolRegistry,
     _detect_workspace_artifact_type,
     _list_editable_source_files,
     build_artifact_payload,
@@ -35,6 +39,12 @@ from backend.templates.registry import (
     delete_custom_template,
     list_templates as registry_list_templates,
     save_template_from_workspace,
+)
+from backend.templates.versioning import (
+    create_version_snapshot,
+    diff_versions,
+    list_versions,
+    restore_version_snapshot,
 )
 
 
@@ -84,6 +94,13 @@ class ChatRequest(BaseModel):
     template_id: str | None = None
     use_reasoner: bool = False
     enable_visual_critic: bool | None = None
+    require_outline_approval: bool = False
+
+
+class ResumeRunRequest(BaseModel):
+    approved: bool = True
+    edited_outline: dict[str, Any] | None = None
+    feedback: str = ""
 
 
 class CreateTemplateRequest(BaseModel):
@@ -467,6 +484,11 @@ async def get_compaction_logs_endpoint(session_id: str, limit: int = Query(defau
     }
 
 
+def _format_sse_event(seq: int, event_type: str, payload: dict[str, Any]) -> str:
+    data_str = json.dumps(payload, ensure_ascii=False)
+    return f"id: {seq}\nevent: {event_type}\ndata: {data_str}\n\n"
+
+
 @router.post("/sessions/{session_id}/chat")
 async def chat_stream(session_id: str, body: ChatRequest):
     store = get_store()
@@ -474,18 +496,24 @@ async def chat_stream(session_id: str, body: ChatRequest):
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")
 
+    run_id = f"run-{uuid.uuid4().hex[:10]}"
+    run_manager = get_run_manager()
+    gen = run_agent_turn(
+        session_id=session_id,
+        user_message=body.message,
+        artifact_type=body.artifact_type,
+        template_id=body.template_id,
+        use_reasoner=body.use_reasoner,
+        enable_visual_critic=body.enable_visual_critic,
+        require_outline_approval=body.require_outline_approval,
+        run_id=run_id,
+        store=store,
+    )
+    run_manager.start_run(run_id, session_id, gen)
+
     async def event_generator():
-        async for event_type, payload in run_agent_turn(
-            session_id=session_id,
-            user_message=body.message,
-            artifact_type=body.artifact_type,
-            template_id=body.template_id,
-            use_reasoner=body.use_reasoner,
-            enable_visual_critic=body.enable_visual_critic,
-            store=store,
-        ):
-            data_str = json.dumps(payload, ensure_ascii=False)
-            yield f"event: {event_type}\ndata: {data_str}\n\n"
+        async for seq, event_type, payload in run_manager.subscribe(run_id, after_seq=0):
+            yield _format_sse_event(seq, event_type, payload)
 
     return StreamingResponse(
         event_generator(),
@@ -494,6 +522,89 @@ async def chat_stream(session_id: str, body: ChatRequest):
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
+            "X-Run-Id": run_id,
+        },
+    )
+
+
+@router.post("/sessions/{session_id}/runs/{run_id}/resume")
+async def resume_run_stream(session_id: str, run_id: str, body: ResumeRunRequest):
+    store = get_store()
+    session = store.get_session(session_id, include_details=False)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    chk = store.get_checkpoint(run_id)
+    if chk is None or chk.get("session_id") != session_id:
+        raise HTTPException(status_code=404, detail=f"Checkpoint not found for run: {run_id}")
+    if chk.get("status") != "awaiting_approval":
+        raise HTTPException(status_code=409, detail=f"Checkpoint is not awaiting approval (status={chk.get('status')})")
+
+    run_manager = get_run_manager()
+    gen = resume_agent_turn(
+        session_id=session_id,
+        run_id=run_id,
+        approved=body.approved,
+        edited_outline=body.edited_outline,
+        feedback=body.feedback,
+        store=store,
+    )
+    _, start_after_seq = run_manager.continue_run(run_id, session_id, gen)
+
+    async def event_generator():
+        async for seq, event_type, payload in run_manager.subscribe(run_id, after_seq=start_after_seq):
+            yield _format_sse_event(seq, event_type, payload)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+            "X-Run-Id": run_id,
+        },
+    )
+
+
+@router.get("/sessions/{session_id}/active-run")
+async def get_active_run_endpoint(session_id: str):
+    store = get_store()
+    session = store.get_session(session_id, include_details=False)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    active = get_run_manager().get_active_run(session_id, store=store)
+    return {"active_run": active}
+
+
+@router.get("/runs/{run_id}/events")
+async def replay_run_events(
+    run_id: str,
+    after_seq: int = Query(default=0, ge=0),
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+):
+    effective_after_seq = int(after_seq)
+    if last_event_id is not None:
+        raw_id = last_event_id.strip()
+        if raw_id.isdigit():
+            effective_after_seq = max(effective_after_seq, int(raw_id))
+
+    run_manager = get_run_manager()
+    if run_manager.get_run(run_id) is None:
+        raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
+
+    async def event_generator():
+        async for seq, event_type, payload in run_manager.subscribe(run_id, after_seq=effective_after_seq):
+            yield _format_sse_event(seq, event_type, payload)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+            "X-Run-Id": run_id,
         },
     )
 
@@ -637,6 +748,94 @@ async def get_workspace_file(session_id: str, path: str = Query(..., min_length=
         "path": path,
         "content": content,
         "language": _guess_language(target),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Workspace Artifact Versioning, Semantic Diff & 1-Click Rollback
+# ---------------------------------------------------------------------------
+
+
+@router.get("/sessions/{session_id}/versions")
+async def list_session_versions_endpoint(session_id: str):
+    store = get_store()
+    session = store.get_session(session_id, include_details=False)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    ws_dir = Path(session["workspace_path"]).resolve()
+    return {"versions": list_versions(ws_dir)}
+
+
+@router.get("/sessions/{session_id}/versions/diff")
+async def diff_session_versions_endpoint(
+    session_id: str,
+    from_v: int = Query(..., ge=1),
+    to_v: int = Query(..., ge=1),
+):
+    store = get_store()
+    session = store.get_session(session_id, include_details=False)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    ws_dir = Path(session["workspace_path"]).resolve()
+    try:
+        return diff_versions(ws_dir, from_v, to_v)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/sessions/{session_id}/versions/{version}/rollback")
+async def rollback_session_version_endpoint(session_id: str, version: int):
+    store = get_store()
+    session = store.get_session(session_id, include_details=False)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    ws_name = session["workspace_name"]
+    ws_dir = Path(session["workspace_path"]).resolve()
+    try:
+        restored = restore_version_snapshot(ws_dir, version)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    atype = restored["artifact_type"]
+    tpl_id = restored.get("template_id")
+    ctx = ToolContext(
+        session_id=session_id,
+        workspace_name=ws_name,
+        workspace_dir=ws_dir,
+        store=store,
+        artifact_type=atype,
+        template_id=tpl_id,
+    )
+    registry = ToolRegistry()
+    ok, summary, output = await registry.execute(
+        "build_and_render_artifact",
+        {"render": True, "create_snapshot": False},
+        ctx,
+    )
+    if not ok or ctx.last_artifact is None:
+        detail = output.get("error") if isinstance(output, dict) else summary
+        raise HTTPException(status_code=500, detail=f"回滚后编译渲染失败：{detail}")
+
+    artifact = dict(ctx.last_artifact)
+    new_snap = create_version_snapshot(
+        ws_dir,
+        summary=f"回滚至 v{version}",
+        qa_status=str(artifact.get("qa_status") or "passed"),
+    )
+    artifact["version"] = new_snap["version"]
+
+    update_fields: dict[str, Any] = {"artifact_type": atype}
+    if tpl_id:
+        update_fields["template_id"] = tpl_id
+    store.update_session(session_id, **update_fields)
+
+    return {
+        "ok": True,
+        "restored_from": version,
+        "new_version": new_snap["version"],
+        "artifact": artifact,
+        "versions": list_versions(ws_dir),
     }
 
 

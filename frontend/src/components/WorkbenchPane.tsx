@@ -4,8 +4,10 @@ import {
   BookmarkPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Code2,
   Copy,
   Download,
@@ -14,25 +16,38 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  GitCompare,
+  History,
+  Loader2,
   Maximize2,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   X,
 } from 'lucide-react';
-import type { ArtifactPayload, WorkspaceOverview } from '../types/studio';
-import { getWorkspaceFileContent } from '../lib/api';
+import type {
+  ArtifactPayload,
+  ArtifactVersionDiff,
+  ArtifactVersionSummary,
+  WorkspaceOverview,
+} from '../types/studio';
+import { getVersionDiff, getWorkspaceFileContent } from '../lib/api';
 import { ArtifactBadge, formatBytes } from './ArtifactBadge';
 
-export type WorkbenchTab = 'preview' | 'source' | 'qa';
+export type WorkbenchTab = 'preview' | 'source' | 'qa' | 'versions';
 
 interface WorkbenchPaneProps {
   sessionId: string | null;
   artifact: ArtifactPayload | null;
   workspace: WorkspaceOverview | null;
   loadingWorkspace?: boolean;
+  versions: ArtifactVersionSummary[];
+  loadingVersions?: boolean;
   activeTab: WorkbenchTab;
   onTabChange: (tab: WorkbenchTab) => void;
   onRefreshWorkspace: () => void;
+  onRefreshVersions: () => void;
+  onVersionRollback: (version: number) => Promise<void>;
   onSaveAsTemplate: () => void;
   onClose: () => void;
 }
@@ -56,14 +71,32 @@ function getFileIcon(name: string) {
   return <FileText className="h-3.5 w-3.5 text-[#6B7280]" />;
 }
 
+function formatVersionTime(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
 export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
   sessionId,
   artifact,
   workspace,
   loadingWorkspace,
+  versions,
+  loadingVersions,
   activeTab,
   onTabChange,
   onRefreshWorkspace,
+  onRefreshVersions,
+  onVersionRollback,
   onSaveAsTemplate,
   onClose,
 }) => {
@@ -81,6 +114,85 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
   const [loadingFile, setLoadingFile] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Versions diff & rollback state
+  const [openDiffVersions, setOpenDiffVersions] = useState<Record<number, boolean>>({});
+  const [diffByVersion, setDiffByVersion] = useState<Record<number, ArtifactVersionDiff>>({});
+  const [loadingDiffVersion, setLoadingDiffVersion] = useState<Record<number, boolean>>({});
+  const [diffErrorByVersion, setDiffErrorByVersion] = useState<Record<number, string>>({});
+  const [rollingBackVersion, setRollingBackVersion] = useState<number | null>(null);
+
+  // Clear cached diffs when switching sessions
+  useEffect(() => {
+    setOpenDiffVersions({});
+    setDiffByVersion({});
+    setLoadingDiffVersion({});
+    setDiffErrorByVersion({});
+    setRollingBackVersion(null);
+  }, [sessionId]);
+
+  const onRefreshVersionsRef = React.useRef(onRefreshVersions);
+  onRefreshVersionsRef.current = onRefreshVersions;
+
+  // Refresh versions when entering the Versions tab or switching sessions
+  useEffect(() => {
+    if (activeTab === 'versions' && sessionId) {
+      onRefreshVersionsRef.current();
+    }
+  }, [activeTab, sessionId]);
+
+  const sortedVersionsDesc = React.useMemo(
+    () => [...versions].sort((a, b) => b.version - a.version),
+    [versions],
+  );
+
+  const hasExplicitCurrent = React.useMemo(
+    () => versions.some((v) => v.is_current === true),
+    [versions],
+  );
+
+  const latestVersionNumber = sortedVersionsDesc[0]?.version ?? 0;
+
+  const handleToggleDiff = async (version: number, fromVersion: number) => {
+    const isCurrentlyOpen = Boolean(openDiffVersions[version]);
+    if (isCurrentlyOpen) {
+      setOpenDiffVersions((prev) => ({ ...prev, [version]: false }));
+      return;
+    }
+
+    setOpenDiffVersions((prev) => ({ ...prev, [version]: true }));
+    if (diffByVersion[version] || !sessionId) return;
+
+    setLoadingDiffVersion((prev) => ({ ...prev, [version]: true }));
+    setDiffErrorByVersion((prev) => {
+      const next = { ...prev };
+      delete next[version];
+      return next;
+    });
+    try {
+      const diff = await getVersionDiff(sessionId, fromVersion, version);
+      setDiffByVersion((prev) => ({ ...prev, [version]: diff }));
+    } catch (err) {
+      setDiffErrorByVersion((prev) => ({
+        ...prev,
+        [version]: err instanceof Error ? err.message : '加载版本差异失败',
+      }));
+    } finally {
+      setLoadingDiffVersion((prev) => ({ ...prev, [version]: false }));
+    }
+  };
+
+  const handleRollbackClick = async (version: number) => {
+    if (rollingBackVersion !== null) return;
+    setRollingBackVersion(version);
+    try {
+      await onVersionRollback(version);
+      setOpenDiffVersions({});
+      setDiffByVersion({});
+    } finally {
+      setRollingBackVersion(null);
+    }
+  };
 
   const sortedFiles = React.useMemo(() => {
     const files = workspace?.files ?? [];
@@ -231,12 +343,18 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
       </div>
 
       {/* Mode Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#E7E5E0] bg-white px-4 pt-2">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-[#E7E5E0] bg-white px-4 pt-2">
         {(
           [
             { id: 'preview', label: '预览 Preview', icon: Eye },
             { id: 'source', label: `源码 Source (${sortedFiles.length})`, icon: Code2 },
             { id: 'qa', label: '质检 QA & 追踪', icon: ShieldCheck },
+            {
+              id: 'versions',
+              label:
+                versions.length > 0 ? `版本 Versions (${versions.length})` : '版本 Versions',
+              icon: History,
+            },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -246,7 +364,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`relative inline-flex items-center gap-1.5 px-3 pb-2.5 pt-1 text-xs font-medium transition-colors ${
+              className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 pb-2.5 pt-1 text-xs font-medium transition-colors ${
                 active ? 'text-[#255E57]' : 'text-[#6B7280] hover:text-[#18181B]'
               }`}
             >
@@ -667,6 +785,303 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                 </p>
               )}
             </div>
+          </div>
+        )}
+
+        {/* VERSIONS, DIFF & ROLLBACK TAB */}
+        {activeTab === 'versions' && (
+          <div className="space-y-3 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <History className="h-4 w-4 text-[#255E57]" />
+                <h3 className="text-sm font-semibold text-[#18181B]">
+                  产物版本历史与回滚
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onRefreshVersions}
+                disabled={loadingVersions}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-[#255E57]/40 hover:text-[#255E57] disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3 w-3 ${loadingVersions ? 'animate-spin' : ''}`} />
+                刷新版本
+              </button>
+            </div>
+
+            {loadingVersions && sortedVersionsDesc.length === 0 ? (
+              <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#E7E5E0] bg-white py-12 text-xs text-[#6B7280]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#255E57]" />
+                正在加载版本记录...
+              </div>
+            ) : sortedVersionsDesc.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFDDD6] bg-white px-6 py-14 text-center">
+                <History className="mb-3 h-8 w-8 text-[#D4D4D8]" />
+                <p className="text-sm font-medium text-[#3F3F46]">暂无历史版本快照</p>
+                <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#6B7280]">
+                  每次生成、改稿或换肤完成后都会自动沉淀版本快照，支持按版本对比语义 Diff 与一键回滚。
+                </p>
+              </div>
+            ) : (
+              <div className="relative space-y-3 pl-5">
+                {/* Vertical Timeline Spine */}
+                <div className="pointer-events-none absolute top-3 bottom-3 left-[7px] w-px bg-[#E7E5E0]" />
+
+                {sortedVersionsDesc.map((v, idx) => {
+                  const isCurrent = hasExplicitCurrent
+                    ? Boolean(v.is_current)
+                    : v.version === latestVersionNumber;
+                  const olderNeighbor = sortedVersionsDesc[idx + 1];
+                  const prevVersion = olderNeighbor?.version ?? (v.version > 1 ? v.version - 1 : null);
+                  const canDiff = prevVersion !== null && prevVersion < v.version;
+                  const diffOpen = Boolean(openDiffVersions[v.version]);
+                  const diffLoading = Boolean(loadingDiffVersion[v.version]);
+                  const diffError = diffErrorByVersion[v.version];
+                  const diffData = diffByVersion[v.version];
+                  const isRollingBack = rollingBackVersion === v.version;
+
+                  const qaLower = (v.qa_status ?? '').toLowerCase();
+                  const qaOk = qaLower.includes('pass') || qaLower === 'ok' || qaLower === 'verified';
+
+                  return (
+                    <div key={v.version} className="relative">
+                      {/* Timeline Node Dot */}
+                      <span
+                        className={`absolute -left-5 top-3.5 flex h-3.5 w-3.5 items-center justify-center rounded-full ring-4 ring-[#FAF9F6] ${
+                          isCurrent
+                            ? 'bg-[#255E57]'
+                            : 'border-2 border-[#C7C3B8] bg-white'
+                        }`}
+                      />
+
+                      <div
+                        className={`overflow-hidden rounded-xl border bg-white transition-colors ${
+                          isCurrent
+                            ? 'border-[#255E57]/45 shadow-[0_2px_8px_rgba(37,94,87,0.06)]'
+                            : 'border-[#E7E5E0]'
+                        }`}
+                      >
+                        <div className="p-3.5">
+                          {/* Version Title Row */}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
+                                  isCurrent
+                                    ? 'bg-[#255E57] text-white'
+                                    : 'bg-[#F4F2EC] text-[#3F3F46] ring-1 ring-[#E7E5E0]'
+                                }`}
+                              >
+                                v{v.version}
+                              </span>
+                              {isCurrent && (
+                                <span className="rounded-full bg-[#EBF3F1] px-2 py-0.5 text-[10px] font-semibold text-[#255E57] ring-1 ring-[#C7DDD8]">
+                                  当前
+                                </span>
+                              )}
+                              <ArtifactBadge type={v.artifact_type} size="xs" />
+                              <span className="truncate text-xs font-semibold text-[#18181B]">
+                                {v.title}
+                              </span>
+                            </div>
+
+                            {v.qa_status && (
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                  qaOk
+                                    ? 'bg-[#EBF3F1] text-[#255E57]'
+                                    : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80'
+                                }`}
+                              >
+                                {qaOk ? (
+                                  <CheckCircle2 className="h-2.5 w-2.5" />
+                                ) : (
+                                  <AlertTriangle className="h-2.5 w-2.5" />
+                                )}
+                                {v.qa_status}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Summary */}
+                          {v.summary && (
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#3F3F46]">
+                              {v.summary}
+                            </p>
+                          )}
+
+                          {/* Metadata Row */}
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] text-[#6B7280]">
+                            {v.created_at && (
+                              <span className="inline-flex items-center gap-1 font-mono">
+                                <Clock className="h-3 w-3 text-[#9CA3AF]" />
+                                {formatVersionTime(v.created_at)}
+                              </span>
+                            )}
+                            {v.template_id && (
+                              <span className="rounded bg-[#FAF9F6] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] ring-1 ring-[#E7E5E0]">
+                                {v.template_id}
+                              </span>
+                            )}
+                            {v.sha256 && (
+                              <span
+                                title={`SHA-256: ${v.sha256}`}
+                                className="rounded bg-[#FAF9F6] px-1.5 py-0.5 font-mono text-[10px] text-[#9CA3AF]"
+                              >
+                                #{v.sha256.slice(0, 8)}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Action Buttons */}
+                          {(canDiff || !isCurrent) && (
+                            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#E7E5E0]/70 pt-2.5">
+                              {canDiff && prevVersion !== null && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleToggleDiff(v.version, prevVersion)}
+                                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                                    diffOpen
+                                      ? 'border-[#255E57]/45 bg-[#EBF3F1] text-[#1F4E48]'
+                                      : 'border-[#E7E5E0] bg-[#FAF9F6] text-[#3F3F46] hover:border-[#255E57]/40 hover:bg-white hover:text-[#255E57]'
+                                  }`}
+                                >
+                                  <GitCompare className="h-3 w-3" />
+                                  查看 Diff (v{prevVersion} → v{v.version})
+                                  {diffOpen ? (
+                                    <ChevronDown className="h-3 w-3" />
+                                  ) : (
+                                    <ChevronRight className="h-3 w-3" />
+                                  )}
+                                </button>
+                              )}
+
+                              {!isCurrent && (
+                                <button
+                                  type="button"
+                                  disabled={rollingBackVersion !== null}
+                                  onClick={() => void handleRollbackClick(v.version)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#E7C2AE] bg-[#FBF1EB]/60 px-2.5 py-1 text-[11px] font-medium text-[#B25429] transition hover:border-[#C26B3F] hover:bg-[#FBF1EB] disabled:opacity-50"
+                                >
+                                  {isRollingBack ? (
+                                    <>
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                      正在回滚...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <RotateCcw className="h-3 w-3" />
+                                      回滚到此版本
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Expandable Diff Panel */}
+                        {diffOpen && (
+                          <div className="border-t border-[#E7E5E0] bg-[#FAF9F6]/85 p-3">
+                            {diffLoading ? (
+                              <div className="flex items-center gap-2 py-2 text-xs text-[#6B7280]">
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#255E57]" />
+                                正在对比 v{prevVersion} → v{v.version} 语义差异...
+                              </div>
+                            ) : diffError ? (
+                              <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700">
+                                {diffError}
+                              </div>
+                            ) : diffData ? (
+                              <div className="space-y-2.5">
+                                <div className="flex items-center justify-between text-[11px] text-[#52525B]">
+                                  <span className="font-semibold text-[#18181B]">
+                                    语义变更摘要 (v{diffData.from_version} → v{diffData.to_version})
+                                  </span>
+                                  <span className="font-mono text-[10.5px] text-[#6B7280]">
+                                    {diffData.changes.length} 处变动
+                                  </span>
+                                </div>
+
+                                {diffData.changes.length > 0 ? (
+                                  <div className="space-y-1.5">
+                                    {diffData.changes.map((chg, cIdx) => {
+                                      const badgeStyle =
+                                        chg.kind === 'added'
+                                          ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                                          : chg.kind === 'removed'
+                                            ? 'bg-red-50 text-red-700 ring-red-200'
+                                            : 'bg-amber-50 text-amber-800 ring-amber-200';
+                                      const badgeText =
+                                        chg.kind === 'added'
+                                          ? '+ 新增'
+                                          : chg.kind === 'removed'
+                                            ? '- 删除'
+                                            : '~ 修改';
+                                      return (
+                                        <div
+                                          key={`${chg.target}-${cIdx}`}
+                                          className="flex items-start gap-2 rounded-lg border border-[#E7E5E0]/90 bg-white px-2.5 py-1.5 text-xs"
+                                        >
+                                          <span
+                                            className={`mt-0.5 inline-flex shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ring-1 ${badgeStyle}`}
+                                          >
+                                            {badgeText}
+                                          </span>
+                                          <div className="min-w-0 flex-1">
+                                            {chg.target && (
+                                              <span className="mr-1.5 font-mono text-[11px] font-semibold text-[#18181B]">
+                                                {chg.target}
+                                              </span>
+                                            )}
+                                            <span className="text-[11.5px] text-[#3F3F46]">
+                                              {chg.detail}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                ) : (
+                                  <div className="rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-2 text-xs text-[#6B7280]">
+                                    两个版本间未检出结构化语义差异。
+                                  </div>
+                                )}
+
+                                {diffData.unified_diff && (
+                                  <details className="overflow-hidden rounded-lg border border-[#E7E5E0] bg-[#18181B]">
+                                    <summary className="cursor-pointer select-none px-3 py-1.5 font-mono text-[11px] text-zinc-300 hover:bg-white/5">
+                                      查看 Unified JSON Diff ({diffData.unified_diff.split('\n').length} 行)
+                                    </summary>
+                                    <pre className="max-h-60 overflow-auto border-t border-white/10 p-2.5 font-mono text-[10.5px] leading-relaxed">
+                                      {diffData.unified_diff.split('\n').map((line, lIdx) => {
+                                        const lineClass =
+                                          line.startsWith('+') && !line.startsWith('+++')
+                                            ? 'bg-emerald-500/15 text-emerald-300'
+                                            : line.startsWith('-') && !line.startsWith('---')
+                                              ? 'bg-red-500/15 text-red-300'
+                                              : line.startsWith('@@')
+                                                ? 'text-amber-300'
+                                                : 'text-zinc-300';
+                                        return (
+                                          <div key={lIdx} className={`px-1 ${lineClass}`}>
+                                            {line || ' '}
+                                          </div>
+                                        );
+                                      })}
+                                    </pre>
+                                  </details>
+                                )}
+                              </div>
+                            ) : null}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

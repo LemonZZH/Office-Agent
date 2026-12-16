@@ -1,7 +1,13 @@
 import type {
+  ActiveRunInfo,
+  ActiveRunResponse,
   AmbiguousPreferenceItem,
+  ApprovalRequiredEvent,
   ArtifactPayload,
+  ArtifactRollbackResponse,
   ArtifactType,
+  ArtifactVersionDiff,
+  ArtifactVersionSummary,
   ChatMessage,
   CompactionLogEntry,
   ConcreteArtifactType,
@@ -14,6 +20,7 @@ import type {
   MemorySuggestion,
   ModelSettingsPayload,
   ModelTestResult,
+  OutlineItem,
   OutlinePreview,
   PinnedWorkspaceCard,
   PlanStep,
@@ -27,6 +34,7 @@ import type {
   TokenEconomyStats,
   ToolCallTrace,
   UploadedFile,
+  VersionDiffChange,
   VisualReviewEvent,
   VisualReviewIssue,
   WorkspaceFileNode,
@@ -74,11 +82,16 @@ function normalizeMessage(raw: Record<string, unknown>): ChatMessage {
   let thinking = typeof raw.thinking === 'string' ? raw.thinking : '';
   let plan: PlanStep[] = Array.isArray(raw.plan) ? (raw.plan as PlanStep[]) : [];
   const toolsMap = new Map<string, ToolCallTrace>();
-  let outline: OutlinePreview | null = (raw.outline as OutlinePreview) ?? null;
+  let outline: OutlinePreview | null = normalizeOutlinePreview(raw.outline);
+  let approvalRequired: ApprovalRequiredEvent | null = normalizeApprovalRequired(
+    raw.approval_required,
+  );
+  let approvalStatus: ChatMessage['approval_status'] = approvalRequired ? 'pending' : undefined;
   let artifact: ArtifactPayload | null = normalizeArtifact(raw.artifact ?? raw.artifact_json);
   let contextCompacted: ContextCompactedEvent | null = normalizeContextCompacted(raw.context_compacted);
   let visualReview: VisualReviewEvent | null = normalizeVisualReview(raw.visual_review);
   const suggestions: MemorySuggestion[] = [];
+  let runId = typeof raw.run_id === 'string' ? raw.run_id : undefined;
   let model = typeof raw.model === 'string' ? raw.model : undefined;
   let provider = typeof raw.provider === 'string' ? raw.provider : undefined;
   let memoryApplied: string[] = Array.isArray(raw.memory_applied)
@@ -90,6 +103,7 @@ function normalizeMessage(raw: Record<string, unknown>): ChatMessage {
     const type = String(ev.type ?? ev.event ?? '');
     const data = (ev.data ?? ev.payload ?? ev) as Record<string, unknown>;
     if (type === 'run_start') {
+      if (typeof data.run_id === 'string') runId = data.run_id;
       if (typeof data.model === 'string') model = data.model;
       if (typeof data.provider === 'string') provider = data.provider;
       if (Array.isArray(data.memory_applied)) {
@@ -127,14 +141,19 @@ function normalizeMessage(raw: Record<string, unknown>): ChatMessage {
         output: data.output,
       });
     } else if (type === 'outline_preview') {
-      outline = {
-        title: String(data.title ?? '内容大纲'),
-        artifact_type: String(data.artifact_type ?? 'pptx'),
-        template_name: typeof data.template_name === 'string' ? data.template_name : undefined,
-        items: Array.isArray(data.items) ? (data.items as OutlinePreview['items']) : [],
-      };
+      const parsedOutline = normalizeOutlinePreview(data);
+      if (parsedOutline) outline = parsedOutline;
+    } else if (type === 'approval_required') {
+      const parsedApproval = normalizeApprovalRequired(data);
+      if (parsedApproval) {
+        approvalRequired = parsedApproval;
+        approvalStatus = 'pending';
+        if (parsedApproval.run_id) runId = parsedApproval.run_id;
+        if (parsedApproval.outline) outline = parsedApproval.outline;
+      }
     } else if (type === 'artifact_ready') {
       artifact = normalizeArtifact(data);
+      if (approvalRequired) approvalStatus = 'approved';
     } else if (type === 'visual_review') {
       const normalized = normalizeVisualReview(data);
       if (normalized) visualReview = normalized;
@@ -152,6 +171,9 @@ function normalizeMessage(raw: Record<string, unknown>): ChatMessage {
       });
     } else if (type === 'run_complete') {
       if (typeof data.duration_ms === 'number') durationMs = data.duration_ms;
+      if (approvalRequired && approvalStatus === 'pending') {
+        approvalStatus = 'approved';
+      }
     }
   }
 
@@ -166,6 +188,7 @@ function normalizeMessage(raw: Record<string, unknown>): ChatMessage {
     attached_files: Array.isArray(raw.attached_files)
       ? (raw.attached_files as ChatMessage['attached_files'])
       : undefined,
+    run_id: runId,
     streaming: false,
     model,
     provider,
@@ -175,10 +198,67 @@ function normalizeMessage(raw: Record<string, unknown>): ChatMessage {
     plan: plan.length > 0 ? plan : undefined,
     tools: toolsMap.size > 0 ? Array.from(toolsMap.values()) : undefined,
     outline,
+    approval_required: approvalRequired,
+    approval_status: approvalStatus,
     visual_review: visualReview,
     artifact,
     memory_suggestions: suggestions.length > 0 ? suggestions : undefined,
     duration_ms: durationMs,
+  };
+}
+
+export function normalizeOutlinePreview(raw: unknown): OutlinePreview | null {
+  if (!raw) return null;
+  const obj =
+    typeof raw === 'string'
+      ? safeJsonParse<Record<string, unknown> | null>(raw, null)
+      : (raw as Record<string, unknown>);
+  if (!obj || typeof obj !== 'object') return null;
+
+  const rawItems = Array.isArray(obj.items) ? obj.items : [];
+  if (!obj.title && rawItems.length === 0) return null;
+
+  const items: OutlineItem[] = rawItems
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      index: toOptionalNumber(item.index) ?? idx + 1,
+      title: String(item.title ?? `第 ${idx + 1} 项`),
+      summary: typeof item.summary === 'string' ? item.summary : '',
+      layout: typeof item.layout === 'string' ? item.layout : undefined,
+      points: Array.isArray(item.points) ? item.points.map(String) : undefined,
+    }));
+
+  return {
+    title: String(obj.title ?? '内容大纲'),
+    artifact_type: String(obj.artifact_type ?? 'pptx'),
+    template_name: typeof obj.template_name === 'string' ? obj.template_name : undefined,
+    items,
+  };
+}
+
+export function normalizeApprovalRequired(raw: unknown): ApprovalRequiredEvent | null {
+  if (!raw) return null;
+  const obj =
+    typeof raw === 'string'
+      ? safeJsonParse<Record<string, unknown> | null>(raw, null)
+      : (raw as Record<string, unknown>);
+  if (!obj || typeof obj !== 'object') return null;
+
+  const runId = typeof obj.run_id === 'string' ? obj.run_id : '';
+  const outline = normalizeOutlinePreview(obj.outline);
+  if (!runId && !outline) return null;
+
+  return {
+    run_id: runId,
+    checkpoint_id: typeof obj.checkpoint_id === 'string' ? obj.checkpoint_id : undefined,
+    checkpoint_type: 'outline_approval',
+    artifact_type: String(obj.artifact_type ?? outline?.artifact_type ?? 'pptx'),
+    outline: outline ?? {
+      title: '待确认大纲',
+      artifact_type: String(obj.artifact_type ?? 'pptx'),
+      items: [],
+    },
+    message: typeof obj.message === 'string' ? obj.message : undefined,
   };
 }
 
@@ -839,30 +919,13 @@ export async function retractMemoryEvent(eventId: string): Promise<unknown> {
   });
 }
 
-export async function streamChat(
-  sessionId: string,
-  payload: {
-    message: string;
-    artifact_type: ArtifactType;
-    template_id: string | null;
-    use_reasoner: boolean;
-    enable_visual_critic?: boolean;
-  },
+async function consumeSSEStream(
+  res: Response,
   onEvent: (event: SSEEvent) => void,
-  signal?: AbortSignal,
+  errorPrefix = '连接失败',
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/chat`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
-    },
-    body: JSON.stringify(payload),
-    signal,
-  });
-
   if (!res.ok) {
-    let msg = `发送失败 (${res.status})`;
+    let msg = `${errorPrefix} (${res.status})`;
     try {
       const errData = await res.json();
       msg = errData.detail || errData.message || msg;
@@ -924,6 +987,14 @@ export async function streamChat(
       });
       return;
     }
+    if (type === 'approval_required') {
+      const normalized = normalizeApprovalRequired(parsed);
+      onEvent({
+        type,
+        data: (normalized ? { ...parsed, ...normalized } : parsed) as Record<string, unknown>,
+      });
+      return;
+    }
     onEvent({ type, data: parsed });
   };
 
@@ -945,4 +1016,192 @@ export async function streamChat(
       }
     }
   }
+}
+
+export async function streamChat(
+  sessionId: string,
+  payload: {
+    message: string;
+    artifact_type: ArtifactType;
+    template_id: string | null;
+    use_reasoner: boolean;
+    enable_visual_critic?: boolean;
+    require_outline_approval?: boolean;
+  },
+  onEvent: (event: SSEEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  await consumeSSEStream(res, onEvent, '发送失败');
+}
+
+export async function resumeRun(
+  sessionId: string,
+  runId: string,
+  payload: {
+    approved: boolean;
+    edited_outline?: OutlinePreview;
+    feedback?: string;
+  },
+  onEvent: (event: SSEEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(
+    `${API_BASE}/sessions/${encodeURIComponent(sessionId)}/runs/${encodeURIComponent(runId)}/resume`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(payload),
+      signal,
+    },
+  );
+
+  await consumeSSEStream(res, onEvent, '恢复执行失败');
+}
+
+export async function getActiveRun(sessionId: string): Promise<ActiveRunResponse> {
+  const raw = await request<Record<string, unknown>>(
+    `/sessions/${encodeURIComponent(sessionId)}/active-run`,
+  );
+  const arRaw = raw.active_run;
+  if (!arRaw || typeof arRaw !== 'object') {
+    return { active_run: null };
+  }
+  const obj = arRaw as Record<string, unknown>;
+  const rawStatus = String(obj.status ?? 'completed');
+  const status: ActiveRunInfo['status'] =
+    rawStatus === 'running' ||
+    rawStatus === 'awaiting_approval' ||
+    rawStatus === 'completed' ||
+    rawStatus === 'error'
+      ? rawStatus
+      : 'completed';
+  const checkpoint = normalizeApprovalRequired(obj.checkpoint);
+  return {
+    active_run: {
+      run_id: String(obj.run_id ?? ''),
+      status,
+      last_seq: toOptionalNumber(obj.last_seq) ?? 0,
+      checkpoint: checkpoint
+        ? {
+            ...checkpoint,
+            run_id: checkpoint.run_id || String(obj.run_id ?? ''),
+          }
+        : null,
+    },
+  };
+}
+
+export async function subscribeRunEvents(
+  runId: string,
+  afterSeq: number,
+  onEvent: (event: SSEEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(
+    `${API_BASE}/runs/${encodeURIComponent(runId)}/events?after_seq=${encodeURIComponent(String(afterSeq))}`,
+    {
+      method: 'GET',
+      headers: {
+        Accept: 'text/event-stream',
+      },
+      signal,
+    },
+  );
+
+  await consumeSSEStream(res, onEvent, '断线重连失败');
+}
+
+function normalizeVersionSummary(raw: Record<string, unknown>): ArtifactVersionSummary {
+  return {
+    version: toOptionalNumber(raw.version) ?? 1,
+    created_at: typeof raw.created_at === 'string' ? raw.created_at : '',
+    artifact_type: String(raw.artifact_type ?? 'pptx'),
+    title: String(raw.title ?? '未命名产物'),
+    template_id: typeof raw.template_id === 'string' ? raw.template_id : null,
+    summary: String(raw.summary ?? ''),
+    qa_status: typeof raw.qa_status === 'string' ? raw.qa_status : undefined,
+    sha256: typeof raw.sha256 === 'string' ? raw.sha256 : undefined,
+    is_current: typeof raw.is_current === 'boolean' ? raw.is_current : undefined,
+  };
+}
+
+export async function getSessionVersions(sessionId: string): Promise<ArtifactVersionSummary[]> {
+  const raw = await request<
+    ArtifactVersionSummary[] | { versions?: Record<string, unknown>[] }
+  >(`/sessions/${encodeURIComponent(sessionId)}/versions`);
+  const list = Array.isArray(raw) ? raw : raw.versions ?? [];
+  return list
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map(normalizeVersionSummary);
+}
+
+export async function getVersionDiff(
+  sessionId: string,
+  fromV: number,
+  toV: number,
+): Promise<ArtifactVersionDiff> {
+  const raw = await request<Record<string, unknown>>(
+    `/sessions/${encodeURIComponent(sessionId)}/versions/diff?from_v=${encodeURIComponent(String(fromV))}&to_v=${encodeURIComponent(String(toV))}`,
+  );
+  const rawChanges = Array.isArray(raw.changes) ? raw.changes : [];
+  const changes: VersionDiffChange[] = rawChanges
+    .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+    .map((c) => {
+      const k = String(c.kind ?? 'modified');
+      const kind: VersionDiffChange['kind'] =
+        k === 'added' ? 'added' : k === 'removed' ? 'removed' : 'modified';
+      return {
+        kind,
+        target: String(c.target ?? ''),
+        detail: String(c.detail ?? ''),
+      };
+    });
+
+  return {
+    from_version: toOptionalNumber(raw.from_version) ?? fromV,
+    to_version: toOptionalNumber(raw.to_version) ?? toV,
+    artifact_type: String(raw.artifact_type ?? 'pptx'),
+    changes,
+    unified_diff: typeof raw.unified_diff === 'string' ? raw.unified_diff : '',
+  };
+}
+
+export async function rollbackVersion(
+  sessionId: string,
+  version: number,
+): Promise<ArtifactRollbackResponse> {
+  const raw = await request<Record<string, unknown>>(
+    `/sessions/${encodeURIComponent(sessionId)}/versions/${encodeURIComponent(String(version))}/rollback`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    },
+  );
+  const artifact = normalizeArtifact(raw.artifact);
+  if (!artifact) {
+    throw new Error('回滚成功但未返回有效产物信息');
+  }
+  const rawVersions = Array.isArray(raw.versions) ? (raw.versions as Record<string, unknown>[]) : [];
+  return {
+    ok: raw.ok !== false,
+    restored_from: toOptionalNumber(raw.restored_from) ?? version,
+    new_version: toOptionalNumber(raw.new_version) ?? version + 1,
+    artifact,
+    versions: rawVersions
+      .filter((v): v is Record<string, unknown> => Boolean(v && typeof v === 'object'))
+      .map(normalizeVersionSummary),
+  };
 }
