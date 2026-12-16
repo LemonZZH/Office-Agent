@@ -12,7 +12,7 @@
 
 | 痛点维度 | 黑盒在线生成工具 | Office-Agent（透明 Agent Runtime + 源码工作区） |
 |---|---|---|
-| **过程透明度** | 只能看到“正在生成…”，规划逻辑、资料引用与修改原因全部黑盒 | 14 类 SSE 事件实时直播 ReAct 思考、计划步骤、自动上下文压缩、工具参数/耗时、结构大纲、构建质检与视觉审查（`visual_review`）结果 |
+| **过程透明度** | 只能看到“正在生成…”，规划逻辑、资料引用与修改原因全部黑盒 | 15 类 SSE 事件实时直播 ReAct 思考、计划步骤、自动上下文压缩、工具参数/耗时、结构大纲、HITL 大纲审批断点（`approval_required`）、构建质检与视觉审查（`visual_review`）结果 |
 | **二次可编辑性** | 生成的版式或导出文件难以精准局部改稿，改一页常导致全局走样 | 每个会话对应独立源码工作区（`outline.md` / `theme.js` / `build.js` / `anim.json` / `document.json` / `workbook.json`），改稿 = 改源码后重建，可 Diff、可版本管理、可人工接管 |
 | **确定性质量门禁** | 无自动化排版、动效或公式断链检查，错位与 `#REF!` 靠人眼兜底 | 强制经过编译、原生 OOXML 动效覆盖检查、背景漂移校验、`qa_check.py` 几何溢出检测、XLSX 公式/循环引用检查与 LibreOffice 渲染 |
 | **风格一致性与记忆** | 每次新对话从零开始，难以沉淀品牌模板与个人偏好 | 内置 14 套设计模板 + 支持将任意成品一键沉淀为自定义模板；长期偏好采用可审计、可撤回的事件溯源记忆系统 |
@@ -34,14 +34,14 @@
 ```mermaid
 flowchart TB
     subgraph UI["1. Chatroom Studio 前端 (frontend/ · React 19 + TypeScript + Vite 6 + Tailwind v4)"]
-        Chat["ChatPanel + ProcessTimeline<br/>(实时 SSE 过程追踪 / 大纲卡片 / 文件拖拽)"]
-        Preview["InlineArtifactCard + WorkbenchPane<br/>(PPTX 轮播 / DOCX 分页 / XLSX 表格 / 源码与 QA 查看)"]
+        Chat["ChatPanel + ProcessTimeline<br/>(实时 SSE 过程追踪 / 大纲审批卡 / 断线自动续流)"]
+        Preview["InlineArtifactCard + WorkbenchPane<br/>(PPTX 轮播 / DOCX 分页 / XLSX 表格 / 源码 QA / 版本 Diff 回滚)"]
         Panels["TemplateModal / MemoryDrawer / SettingsModal<br/>(14+模板库 / 双层记忆管理 / 模型与 Doctor 自检)"]
     end
 
     subgraph GW["2. FastAPI REST + SSE 网关 & 标准 MCP 入口 (backend/main.py · routes.py · mcp_server.py)"]
-        REST["REST API (/api/sessions, /files/search, /templates, /memory, /settings)"]
-        SSE["SSE Streaming Endpoint<br/>(POST /api/sessions/{id}/chat · 14 类事件)"]
+        REST["REST API (/api/sessions, /versions, /files/search, /templates, /memory, /settings)"]
+        SSE["Resumable SSE & RunManager Gateway<br/>(POST /chat · /runs/{id}/resume · /runs/{id}/events · 15 类事件)"]
         MCP["Standard MCP JSON-RPC 2.0 Stdio Server<br/>(backend/mcp_server.py · 15 Tools + 3 Resources)"]
         Static["Safe Download & Render Server<br/>(_safe_workspace_dir / _safe_child_path 防路径穿越)"]
     end
@@ -62,9 +62,9 @@ flowchart TB
     end
 
     subgraph STATE["5. 双层上下文与状态持久化 (memory/ & decks/studio/)"]
-        SQLite["短期会话与遥测存储 (memory/studio.sqlite3)<br/>sessions / messages / session_files / context_summaries(6槽锚点) / compaction_logs / session_telemetry"]
+        SQLite["短期会话、检查点与遥测存储 (memory/studio.sqlite3 · 7 张表)<br/>sessions / messages / session_files / context_summaries / compaction_logs / session_telemetry / pending_checkpoints"]
         EventMem["长期偏好记忆 (memory/events.jsonl)<br/>memory_manager.py · 追加事件 + 180天衰减 + 可撤回"]
-        Workspace["可编辑源码工作区 (decks/studio/session-xxx/)<br/>outline.md / theme.js / build.js / anim.json / document.json / workbook.json"]
+        Workspace["可编辑源码工作区与不可变快照 (decks/studio/session-xxx/)<br/>outline.md / theme.js / build.js / anim.json / document.json / workbook.json / .versions/vN/"]
     end
 
     Chat <-->|"REST + EventSource SSE"| SSE
@@ -161,7 +161,7 @@ flowchart LR
 
 ## 四、核心 Agent 工程模块精读指南（代码地图）
 
-如果你想把这套代码当作 Agent 工程实战教材来精读，建议按以下 **6 个核心模块** 逐一深入：
+如果你想把这套代码当作 Agent 工程实战教材来精读，建议按以下 **7 个核心模块** 逐一深入：
 
 ### 4.1 ReAct 规划-执行-校验循环与 QA 自修复
 
@@ -175,7 +175,7 @@ flowchart LR
    - 模型在流式输出中既可以产生正文（`token`），也可以发起结构化 `tool_calls`。
    - **旁路实时事件队列（`side_queue: asyncio.Queue`）**：这是工程上很值得借鉴的细节——工具以 `asyncio.create_task(registry.execute(...))` 异步执行时，引擎每 `80ms` 从 `side_queue` 拉取工具内部发出的 `outline_preview`、`artifact_progress`、`artifact_ready`、`memory_suggestion` 事件并立刻 `yield` 到 SSE 流，避免长达数十秒的 LibreOffice 编译渲染把前端卡成“假死”。
    - **确定性计划步进（`_advance_plan`）**：不依赖 LLM 自己维护待办状态，而是根据实际执行的工具名（覆盖全部 16 个工具）自动推进 5 阶段任务清单（`context → outline → compose → build_qa → deliver`）。
-4. **QA 失败自动修复与可选视觉审查闭环**：`build_and_render_artifact` 会启动真实子进程调用 `build_deck.py` / `build_docx.py` / `build_xlsx.py`（携带 `--render`），并解析产物同名的 `.validation.json`。只要子进程返回非零退出码，`structure == "failed"`，`formula_errors` 非空，或 `validation["issues"]` 非空，工具就会把精确的 `issues`、`formula_errors`（精确到 Sheet/单元格/公式/错误类型）返回给引擎，`_summarize_tool_result_for_llm()` 自动注入 `self_repair_instruction`，引导 LLM 调用 `patch_pptx_slide` / `patch_docx_section` / `patch_xlsx_workbook` 局部修复并重测；当 PNG 渲染完成后，引擎自动调用 `review_rendered_pages()`（`backend/agent/visual_critic.py`）执行本地 Pillow 启发式审计（以及在配置多模态模型时并行触发独立 VLM Visual Critic），实时推送第 14 类 SSE 事件 `visual_review`，并在判定 `verdict == "revise"` 时把结构化页级反馈回传主 Agent 自动微调。
+4. **QA 失败自动修复与可选视觉审查闭环**：`build_and_render_artifact` 会启动真实子进程调用 `build_deck.py` / `build_docx.py` / `build_xlsx.py`（携带 `--render`），并解析产物同名的 `.validation.json`。只要子进程返回非零退出码，`structure == "failed"`，`formula_errors` 非空，或 `validation["issues"]` 非空，工具就会把精确的 `issues`、`formula_errors`（精确到 Sheet/单元格/公式/错误类型）返回给引擎，`_summarize_tool_result_for_llm()` 自动注入 `self_repair_instruction`，引导 LLM 调用 `patch_pptx_slide` / `patch_docx_section` / `patch_xlsx_workbook` 局部修复并重测；当 PNG 渲染完成后，引擎自动调用 `review_rendered_pages()`（`backend/agent/visual_critic.py`）执行本地 Pillow 启发式审计（以及在配置多模态模型时并行触发独立 VLM Visual Critic），实时推送 SSE 事件 `visual_review`，并在判定 `verdict == "revise"` 时把结构化页级反馈回传主 Agent 自动微调。
 
 #### 16 个标准 OpenAI Function-Calling 工具一览（`backend/agent/tools.py`）
 
@@ -202,11 +202,11 @@ flowchart LR
 
 ---
 
-### 4.2 聊天室实时可观测性：14 类 SSE 事件流协议设计
+### 4.2 聊天室实时可观测性：15 类 SSE 事件流协议设计
 
-- **核心文件**：[`backend/api/routes.py`](../backend/api/routes.py)（`chat_stream`）、[`backend/agent/engine.py`](../backend/agent/engine.py)、[`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts)、[`frontend/src/components/ProcessTimeline.tsx`](../frontend/src/components/ProcessTimeline.tsx)
+- **核心文件**：[`backend/api/routes.py`](../backend/api/routes.py)（`chat_stream`、`resume_run_stream`、`stream_run_events`）、[`backend/agent/run_manager.py`](../backend/agent/run_manager.py)、[`backend/agent/engine.py`](../backend/agent/engine.py)、[`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts)、[`frontend/src/components/ProcessTimeline.tsx`](../frontend/src/components/ProcessTimeline.tsx)
 
-与普通聊天应用只推送纯文本 `token` 不同，Studio 在 `POST /api/sessions/{session_id}/chat` 上定义了一套清晰的 **14 类语义化 SSE 协议**（`event: <type>\ndata: <json>\n\n`），并在响应头中显式关闭代理缓冲（`Cache-Control: no-cache`, `X-Accel-Buffering: no`）：
+与普通聊天应用只推送纯文本 `token` 不同，Studio 在 `POST /api/sessions/{session_id}/chat`、`POST /api/sessions/{session_id}/runs/{run_id}/resume` 与 `GET /api/runs/{run_id}/events` 上统一输出 **15 类语义化、带单调序号 `id: <seq>` 的可续流 SSE 协议**（`id: <seq>\nevent: <type>\ndata: <json>\n\n`），并在响应头中显式关闭代理缓冲（`Cache-Control: no-cache`, `X-Accel-Buffering: no`）：
 
 | SSE 事件类型 | 关键 Payload 字段 | 前端对应渲染组件 | 是否写入 SQLite 历史回放 |
 |---|---|---|---|
@@ -217,6 +217,7 @@ flowchart LR
 | `tool_start` | `tool_call_id, name, label, arguments` | 可展开的工具调用卡片（入参 JSON 实时可见） | 是 |
 | `tool_result` | `tool_call_id, name, ok, summary, duration_ms, output` | 工具结果摘要、毫秒耗时与精简输出 | 是 |
 | `outline_preview` | `title, artifact_type, template_name, items[]` | 聊天流内嵌结构化大纲卡片 | 是 |
+| `approval_required` | `run_id, session_id, checkpoint_type, title, artifact_type, template_id, items[], message` | `ProcessTimeline` 内联可编辑 `OutlineApprovalCard`（修改条目后一键恢复生成） | 是（同步落库 `pending_checkpoints`） |
 | `artifact_progress` | `stage, label, percent` | 阶段进度条（`composing → building → finalizing → ready`） | 否（瞬态进度） |
 | `artifact_ready` | `workspace_name, artifact_type, filename, download_url, preview_urls, page_count, qa_status, validation, sheets?, doc_summary?, source_files` | `InlineArtifactCard` + 自动同步右侧 `WorkbenchPane` | 存为 `messages.artifact_json` |
 | `visual_review` | `mode (heuristic\|vlm), verdict (pass\|revise), score, summary, issues[], pages_checked, model?` | `ProcessTimeline` 视觉审查官评分与页级缺陷卡片 | 是（并挂入 `artifact.visual_review`） |
@@ -239,7 +240,7 @@ flowchart LR
 
 #### 1. 短期会话上下文（SQLite · `memory/studio.sqlite3`）
 
-启用 `WAL` 模式与外键级联删除，维护 6 张核心表：
+启用 `WAL` 模式与外键级联删除，维护 **7 张核心表**：
 
 - `sessions`：会话元数据、绑定产物类型/模板及隔离工作区目录名（`decks/studio/session-<id>`）。
 - `messages`：完整对话消息 + `events_json` + `artifact_json`。
@@ -247,6 +248,7 @@ flowchart LR
 - `context_summaries`：滚动压缩摘要与 6 槽位结构化锚点（`anchor_json`，记录已压缩到的 `compacted_up_to_message_id` 与条数）。
 - `compaction_logs`：每次自动/手动上下文压缩的审计日志（触发类型、归档条数、释放 Token 数）。
 - `session_telemetry`：累计输入/输出 Token、KV Prefix Cache 命中数，以及压缩与工具折叠累计节省的 Token 遥测。
+- `pending_checkpoints`：HITL 断点审批持久化状态表（`run_id`、`session_id`、`status`、完整大纲/上下文快照 `state_json`），确保挂起中的审批检查点即使在服务重启后仍可通过 `active-run` 精确恢复。
 
 关键工程机制：
 - **三档水位与自动结构化压缩（`auto_compact_if_needed`）**：默认预算 `16000` tokens，绿区（`<65%`）全量保留、黄区（`65%–82%`）软裁剪早期冗长助手正文、红区（`≥82%` 或未压缩消息 `≥10` 且 `≥65%`）自动增量合并 6 槽位结构化锚点，并实时发射 `context_compacted` SSE；支持 LLM JSON 合并与零 API 成本的确定性提取双路径兜底。
@@ -343,6 +345,25 @@ Office-Agent 内置 **14 套高审美精选模板**（全部通过统一元数�
 
 ---
 
+### 4.7 生产级 Agent 状态机：HITL 断点审批、可逆版本回滚与后台断线续流（v0.4.0）
+
+- **核心文件**：[`backend/templates/versioning.py`](../backend/templates/versioning.py)、[`backend/agent/run_manager.py`](../backend/agent/run_manager.py)、[`backend/agent/engine.py`](../backend/agent/engine.py)（`resume_agent_turn`）、[`backend/memory/store.py`](../backend/memory/store.py)（`pending_checkpoints`）、[`frontend/src/components/ProcessTimeline.tsx`](../frontend/src/components/ProcessTimeline.tsx)、[`frontend/src/App.tsx`](../frontend/src/App.tsx)
+
+真实商业文档生成具备三个典型的生产挑战：**跑完 25 秒才发现大纲方向跑偏**、**多轮改稿改乱后难以回退到第 2 版**、**长耗时构建途中用户刷新页面导致连接中断**。`v0.4.0` 通过三项紧耦合的状态机设施一次解决：
+
+1. **HITL 大纲先审断点审批（Interrupt & Resume）**：
+   - 用户在 Composer 开启 **「大纲先审」**（请求体传入 `require_outline_approval=True`）后，Agent 在 `write_outline` 落盘 `outline.md` 时不再直接进入生成阶段，而是把当前大纲与完整恢复上下文持久化写入 SQLite 第 7 张表 **`pending_checkpoints`**，并发射第 15 类 SSE 事件 **`approval_required`** 暂停当前 Run；
+   - 前端 `ProcessTimeline.tsx` 内联渲染可编辑的 **`OutlineApprovalCard`**，用户可直接增删、修改大纲标题与要点；点击确认后调用 `POST /api/sessions/{id}/runs/{run_id}/resume`，由 `resume_agent_turn()` 注入修订后的大纲并无缝续跑后续编排、编译、QA 与视觉审查闭环。
+2. **工作区产物版本快照、语义 Diff 与一键非破坏性回滚（`versioning.py`）**：
+   - 每次 `build_and_render_artifact` 通过 QA 门禁时，自动调用 `create_version_snapshot()` 将权威 IR 文件（`artifact.json`、`deck-spec.json` / `document.json` / `workbook.json`、`outline.md`、`theme.js`、`anim.json` 等）原子快照至隐藏目录 `.versions/v{N}/` 并更新 `.versions/index.json`；
+   - 通过 `list_versions()`、`diff_versions()`（输出跨格式结构级语义 Diff + 文本 Unified Diff）与 `restore_version_snapshot()` 支撑三条 REST 接口（`GET /api/sessions/{id}/versions`、`GET /api/sessions/{id}/versions/diff`、`POST /api/sessions/{id}/versions/{version}/rollback`）及右侧 Workbench 第 4 页签 **「版本 Versions」**；
+   - **非破坏性回滚**：回滚并非删除后续历史，而是恢复目标版本 IR、重新编译渲染产物并落盘为新的递增版本 `v{N+1}`，保证任意时间点可审计、可再切回。
+3. **后台解耦 `RunManager` 与 `Last-Event-ID` 断线续流 SSE（`run_manager.py`）**：
+   - Agent 对话与恢复任务在独立的后台 `asyncio.Task` 中运行，彻底解耦于发起请求的 HTTP 连接生命周期；每个事件分配 1-based 单调递增序号 `id: <seq>` 写入 `RunState.events` 缓冲并通过 `asyncio.Condition` 广播给所有订阅客户端；
+   - 前端刷新页面或重新切回会话时，`App.tsx` 自动请求 `GET /api/sessions/{id}/active-run`（同时联合检查内存活跃 Run 与 SQLite `pending_checkpoints`，确保服务重启后待审批检查点依然可恢复），再通过 `GET /api/runs/{run_id}/events?after_seq=<N>`（同时兼容标准 `Last-Event-ID` 请求头）精准补放遗漏事件并无缝接管实时流。
+
+---
+
 ## 五、DeepSeek 单模型接入深度剖析
 
 ### 5.1 为什么「只用 DeepSeek」就能跑通完整的 Office Agent？
@@ -404,7 +425,7 @@ LLM_REASONER_MODEL=deepseek-reasoner
 
 ## 六、REST API 速查表、标准 MCP 入口、自动化评测与回归保障
 
-当前仓库全量自动化回归 **`npm test` 117 / 117 PASS**（86 项核心办公与分发回归 + 31 项 Studio 后端 / 上下文压缩 / 三格式 Word 图表与 Excel 公式自修复 / 本地 Hybrid BM25 RAG / 视觉审查官 / MCP Server / Eval 端到端测试）。
+当前仓库全量自动化回归 **`npm test` 122 / 122 PASS**（86 项核心办公与分发回归 + 36 项 Studio 后端 / 上下文压缩 / 三格式 Word 图表与 Excel 公式自修复 / 本地 Hybrid BM25 RAG / 视觉审查官 / MCP Server / HITL 大纲断点与版本回滚 / 后台断线续流 RunManager / Eval 端到端测试），前端 `npx tsc --noEmit && npm run build` 零错误通过。
 
 同时新增 **6 项端到端自动化 Agent Eval 基准**（[`benchmarks/run_studio_eval.py`](../benchmarks/run_studio_eval.py)，通过 `npm run eval:studio` 一键运行）：在确定性 `--provider demo` 基线上实测 **6 / 6 (100.0%) PASS**（首轮 QA 100.0%、Excel `#DIV/0!` 自修复 100.0%、本地 Hybrid BM25 RAG Top-1 100.0% 且省 67.4% Token、12 轮红线自动压缩降幅 56.4%，详见 [`benchmarks/reports/latest-eval.md`](../benchmarks/reports/latest-eval.md)），并支持 `--provider live` 接入真实 DeepSeek API 评测。
 
@@ -413,8 +434,8 @@ Studio 后端（默认监听 `127.0.0.1:8787`）同时提供完整 REST/SSE API 
 | 类别 | 关键端点 | 说明 |
 |---|---|---|
 | **健康与模型配置** | `GET /api/health`<br/>`GET/PUT /api/settings/model`<br/>`POST /api/settings/model/test` | 返回 Provider / Vision Critic 状态与 Doctor 依赖自检（Python/Node/pptxgenjs/LibreOffice/Poppler/CJK 字体）；API Key 仅以脱敏形式返回前端（`mask_api_key`），保存其他字段不会覆盖已存密钥 |
-| **会话与实时对话** | `GET/POST /api/sessions`<br/>`GET/PATCH/DELETE /api/sessions/{id}`<br/>`POST /api/sessions/{id}/compact`<br/>`GET /api/sessions/{id}/compaction-logs`<br/>`POST /api/sessions/{id}/chat` | 会话生命周期管理、手动/自动 6 槽结构化上下文压缩与审计日志查询，以及 14 类事件 SSE 聊天流 |
-| **资料上传、RAG 与工作区** | `POST /api/sessions/{id}/files`<br/>`GET /api/sessions/{id}/files/search`<br/>`GET /api/sessions/{id}/workspace`<br/>`GET /api/sessions/{id}/workspace/file?path=...`<br/>`GET /api/workspaces/{name}/download/{file}`<br/>`GET /api/workspaces/{name}/render/{subpath}` | 文件上传解析、本地 Hybrid BM25 RAG 证据检索、源码文件树与代码预览、产物下载与渲染图静态服务；所有路径严格经 `_safe_workspace_dir` 与 `_safe_child_path` 校验，阻断 `..` 与符号链接目录穿越 |
+| **会话、HITL 恢复与断线续流** | `GET/POST /api/sessions`<br/>`GET/PATCH/DELETE /api/sessions/{id}`<br/>`POST /api/sessions/{id}/compact`<br/>`GET /api/sessions/{id}/compaction-logs`<br/>`POST /api/sessions/{id}/chat`<br/>`POST /api/sessions/{id}/runs/{run_id}/resume`<br/>`GET /api/sessions/{id}/active-run`<br/>`GET /api/runs/{run_id}/events?after_seq=0` | 会话生命周期管理、手动/自动 6 槽结构化压缩与审计日志、15 类带 `id: <seq>` 序号的可续流 SSE 聊天流（含 `require_outline_approval` HITL 断点与 `Last-Event-ID` 重连补放） |
+| **资料上传、RAG、版本与工作区** | `POST /api/sessions/{id}/files`<br/>`GET /api/sessions/{id}/files/search`<br/>`GET /api/sessions/{id}/workspace`<br/>`GET /api/sessions/{id}/workspace/file?path=...`<br/>`GET /api/sessions/{id}/versions`<br/>`GET /api/sessions/{id}/versions/diff`<br/>`POST /api/sessions/{id}/versions/{version}/rollback`<br/>`GET /api/workspaces/{name}/download/{file}`<br/>`GET /api/workspaces/{name}/render/{subpath}` | 文件上传解析、本地 Hybrid BM25 RAG 证据检索、源码文件树与代码预览、`.versions/vN/` 产物版本列表/语义 Diff/非破坏性一键回滚、产物下载与渲染图静态服务；所有路径严格经 `_safe_workspace_dir` 与 `_safe_child_path` 校验，阻断 `..` 与符号链接目录穿越 |
 | **模板库与长期记忆** | `GET/POST /api/templates`<br/>`POST /api/templates/save-from-session`<br/>`DELETE /api/templates/{id}`<br/>`GET /api/memory`<br/>`POST /api/memory/preference`<br/>`POST /api/memory/retract/{event_id}` | 14 套内置模板 + 自定义模板管理；长期偏好查询、确认写入与可审计撤回 |
 
 所有配置文件与工作区源码写入均采用 **同目录临时文件 + `os.replace()` 原子替换**，避免并发读取或中途崩溃留下半截损坏文件。
@@ -423,13 +444,14 @@ Studio 后端（默认监听 `127.0.0.1:8787`）同时提供完整 REST/SSE API 
 
 ## 七、已落地能力与下一阶段演进路线图
 
-此前规划的三项高阶 Agent 工程能力已在 **`v0.3.0`** 正式落地并纳入自动化测试与 Eval 回归：
+此前规划的高阶 Agent 工程能力已在 **`v0.3.0`** 与 **`v0.4.0`** 正式落地并纳入全栈 CI 与自动化回归（**122 / 122 PASS**）：
 - ✅ **本地 Hybrid BM25 RAG**（`backend/ingestion/rag_index.py` + `search_uploaded_docs` + `GET /api/sessions/{id}/files/search`，实测 Top-1 100%、省 Token 67.4%）；
 - ✅ **标准 MCP Server**（`backend/mcp_server.py`，零 SDK 依赖 JSON-RPC 2.0 `stdio`，15 Tools + 3 Resources，`npm run studio:mcp`）；
-- ✅ **可选多 Agent 视觉审查官**（`backend/agent/visual_critic.py` + 第 14 类 SSE `visual_review`，默认 Pillow 启发式审计 + 可选 VLM Critic 自动返工闭环）；
-- ✅ **6 项端到端自动化 Eval 基准**（`benchmarks/run_studio_eval.py`，支持 `--provider demo` 与 `--provider live`）。
+- ✅ **可选多 Agent 视觉审查官**（`backend/agent/visual_critic.py` + SSE `visual_review`，默认 Pillow 启发式审计 + 可选 VLM Critic 自动返工闭环）；
+- ✅ **6 项端到端自动化 Eval 基准**（`benchmarks/run_studio_eval.py`，支持 `--provider demo` 与 `--provider live`，并接入 GitHub Actions `studio-frontend-eval` 门禁）；
+- ✅ **生产级可恢复 Agent 状态机（`v0.4.0`）**：HITL 大纲先审断点审批（`pending_checkpoints` + 第 15 类 SSE `approval_required` + `OutlineApprovalCard`）、工作区版本快照/语义 Diff/一键回滚（`versioning.py` + Workbench「版本」页签）与后台解耦 `RunManager` 断线续流 SSE（`Last-Event-ID` + `active-run` 跨重启恢复）。
 
-如果你想基于 `v0.3.0` 继续二次开发，下一阶段最自然的四个演进方向为：
+如果你想基于 `v0.4.0` 继续二次开发，下一阶段最自然的四个演进方向为：
 
 1. **混合稀疏 + 稠密向量检索（Hybrid BM25 + Embedding Rerank）**：在现有零依赖 `rag_index.py` 之上，可选接入本地 Embedding / SQLite-vec 对跨语种同义表达做语义重排，支撑数百页多文档企业知识库。
 2. **MCP Client 双向桥接**：在 `ToolRegistry` 中动态挂载外部 MCP Server（数据库、Notion、GitHub、飞书文档），实现“实时拉取线上业务数据 → 自动生成带公式的经营周报 XLSX 与汇报 PPTX”。
@@ -440,6 +462,7 @@ Studio 后端（默认监听 `127.0.0.1:8787`）同时提供完整 REST/SSE API 
 
 ### 延伸阅读
 
+- [v0.4.0 发布说明（HITL 断点审批、版本回滚、断线续流与全栈 CI）](RELEASE_NOTES_v0.4.0.md)
 - [v0.3.0 发布说明与实测指标](RELEASE_NOTES_v0.3.0.md)
 - [MCP Server 集成指南（Claude Code / Cursor / Codex / Antigravity）](mcp-server-guide.md)
 - [自动化评测报告（benchmarks/reports/latest-eval.md）](../benchmarks/reports/latest-eval.md)

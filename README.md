@@ -2,7 +2,7 @@
 
 **从真实产品资料，到专业可编辑的 PPTX / DOCX / XLSX —— 统一提供独立聊天室 Web Studio、标准 MCP Server 与可移植 Agent 技能包三种形态。**
 
-[v0.3.0 发布说明](docs/RELEASE_NOTES_v0.3.0.md) · [MCP Server 集成指南](docs/mcp-server-guide.md) · [自动化评测报告](benchmarks/reports/latest-eval.md) · [Agent 架构精读指南](docs/agent-architecture-guide.md) · [省 Token / 自动压缩 / 记忆稳定深度指南](docs/context-memory-token-engineering.md) · [English](README.en.md) · [产品目标](docs/product-goal.md) · [宿主兼容](docs/compatibility.md) · [贡献](CONTRIBUTING.md)
+[v0.4.0 发布说明](docs/RELEASE_NOTES_v0.4.0.md) · [v0.3.0 发布说明](docs/RELEASE_NOTES_v0.3.0.md) · [MCP Server 集成指南](docs/mcp-server-guide.md) · [自动化评测报告](benchmarks/reports/latest-eval.md) · [Agent 架构精读指南](docs/agent-architecture-guide.md) · [省 Token / 自动压缩 / 记忆稳定深度指南](docs/context-memory-token-engineering.md) · [English](README.en.md) · [产品目标](docs/product-goal.md) · [宿主兼容](docs/compatibility.md) · [贡献](CONTRIBUTING.md)
 
 面向售前、产品负责人与 AI Agent 工程师，把文档、产品能力和数据证据组织成可编辑、可追溯、通过自动化 QA 校验的 **PPTX、DOCX 和 XLSX**。PPT 重点是客户决策叙事与原生动效，DOCX 重点是结构化报告与来源，XLSX 重点是公式驱动的经营分析模板；三者都保留可继续改稿的源码工作区与来源记录。
 
@@ -16,7 +16,11 @@
 
 无需依赖第三方 IDE 或闭源宿主，本地即可启动完整的 **React 19 + FastAPI + SSE** 聊天室工作台，默认支持 **DeepSeek-V3 / R1**（可无缝切换 OpenAI / Qwen / Kimi / Ollama / LM Studio），**无 API Key 时自动启用全链路本地演示模式（Demo Mode）**，同样跑通真实 ReAct 工具调用、产物构建、QA 校验、本地 RAG 与 LibreOffice 渲染：
 
-- **实时透明的 ReAct 过程流（16 个工具 · 14 类 SSE 事件）**：聊天室内实时展示 5 阶段计划清单、DeepSeek-R1 思维链、16 个结构化工具调用（含本地 Hybrid BM25 RAG `search_uploaded_docs`、三格式局部手术刀改稿 `patch_pptx_slide` / `patch_docx_section` / `patch_xlsx_workbook` 与跨格式结构检查 `inspect_current_artifact`）与耗时、14 类 SSE 事件流（含自动上下文压缩卡片与 `visual_review` 视觉审查报告）、结构大纲及构建渲染进度。
+- **实时透明的 ReAct 过程流（16 个工具 · 15 类 SSE 事件）**：聊天室内实时展示 5 阶段计划清单、DeepSeek-R1 思维链、16 个结构化工具调用（含本地 Hybrid BM25 RAG `search_uploaded_docs`、三格式局部手术刀改稿 `patch_pptx_slide` / `patch_docx_section` / `patch_xlsx_workbook` 与跨格式结构检查 `inspect_current_artifact`）与耗时、15 类 SSE 事件流（含自动上下文压缩卡片、`visual_review` 视觉审查报告与 `approval_required` HITL 大纲审批断点）、结构大纲及构建渲染进度。
+- **生产级可恢复 Agent 状态机（v0.4.0 新增）**：
+  - **HITL 大纲先审（Interrupt & Resume）**：Composer 一键开启「大纲先审」（`require_outline_approval`）后，Agent 写完大纲自动触发第 15 类 SSE 事件 `approval_required` 并将检查点持久化到 SQLite `pending_checkpoints` 表；用户可直接在聊天流内联 `OutlineApprovalCard` 编辑增删大纲条目，再一键恢复生成；
+  - **产物版本快照、语义 Diff 与一键回滚**：每次 QA 通过构建自动落盘 `.versions/v{N}/` 不可变 IR 快照，右侧工作台新增 **「版本 Versions」** 第 4 页签，支持查看版本列表、结构化语义 Diff 与非破坏性一键回滚；
+  - **后台解耦 `RunManager` 与 `Last-Event-ID` 断线续流 SSE**：Agent 运行解耦至独立后台 `asyncio.Task` 并附带单调递增 `id: <seq>` 事件缓冲，生成途中刷新浏览器或切换会话不中断后台构建，重新打开自动重连续播全部事件与待审批检查点。
 - **统一三格式 Agent 闭环（PPTX + Word 图表/图示 + Excel 多表公式自修复）**：
   - **PPTX 演示文稿**：声明式 Slide DSL 覆盖 10 种几何验证版式、`_fit_text` 字号自适应、100% 原生 OOXML 动效覆盖与单页零重写改稿；
   - **Word 内置高 DPI 图表与结构图示**：零新增外部依赖纯 Pillow + CJK 字体 1600×920 渲染，内置 5 类数据图表（`bar` / `horizontal_bar` / `line` / `pie` / `donut`）与 3 类结构图示（`flow` / `architecture` / `matrix`），自动继承模板色板、按 `图 N` 自动编号并嵌入 `.docx`；
@@ -46,9 +50,19 @@ cp .env.example .env
 npm run studio:start
 ```
 
-> 想深入了解「怎么把 Office 工具做成真正的 Agent 项目」、三格式对称闭环、14 类 SSE 协议、16 个工具、本地 RAG 与视觉审查官？请阅读 **[Agent 工程架构精读指南（docs/agent-architecture-guide.md）](docs/agent-architecture-guide.md)**。
+> 想深入了解「怎么把 Office 工具做成真正的 Agent 项目」、三格式对称闭环、15 类 SSE 协议、16 个工具、HITL 断点审批、版本回滚、断线续流 RunManager、本地 RAG 与视觉审查官？请阅读 **[Agent 工程架构精读指南（docs/agent-architecture-guide.md）](docs/agent-architecture-guide.md)**。
 >
-> 想系统掌握 **怎么省 Token、怎么自动压缩长上下文、多轮会话怎么保持记忆稳定与抗漂移**（含 7 道高频技术面试回答框架与 Eval 实测数据）？请阅读 **[上下文压缩、记忆稳定性与 Token 经济性工程实践指南（docs/context-memory-token-engineering.md）](docs/context-memory-token-engineering.md)**。
+> 想系统掌握 **怎么省 Token、怎么自动压缩长上下文、多轮会话怎么保持记忆稳定、HITL 暂停恢复与断线续流怎么设计**（含 8 道高频技术面试回答框架与 Eval 实测数据）？请阅读 **[上下文压缩、记忆稳定性与 Token 经济性工程实践指南（docs/context-memory-token-engineering.md）](docs/context-memory-token-engineering.md)**。
+
+#### Studio 实机预览画廊
+
+| Studio 实时 ReAct 聊天室 & 工作台 | 14 套三格式视觉模板库 | Studio 启动欢迎页 |
+|---|---|---|
+| ![Studio 实时 ReAct 聊天室与工作台](docs/previews/studio/studio-chat-live.jpg) | ![14 套视觉模板库](docs/previews/studio/studio-templates.jpg) | ![Studio 启动欢迎页](docs/previews/studio/studio-welcome.jpg) |
+
+| Word 高管报告（内置高 DPI 柱状图 + KPI 表） | Word 分层架构图 + 来源标注 | Excel 多表看板（跨表绿字公式 + 双图表） |
+|---|---|---|
+| ![Word 内置柱状图与 KPI 表格](docs/previews/studio/docx-chart-page.jpg) | ![Word 内置分层架构图](docs/previews/studio/docx-arch-page.jpg) | ![Excel 多表公式与双图看板](docs/previews/studio/xlsx-dashboard-page.jpg) |
 
 ### 模式二：Standard MCP Server（标准 MCP 协议服务端 · `office-agent-mcp`）
 
@@ -151,7 +165,7 @@ python3 <skill-root>/scripts/office_agent.py memory context /path/to/user-worksp
 
 ## 开发与公开评测
 
-本轮本机验证：`npm test` **117 / 117 项回归通过**（86 项核心办公与分发回归 + 31 项 Studio / 上下文治理 / 三格式 Word 图表与 Excel 公式自修复 / 本地 Hybrid BM25 RAG / 视觉审查官 / MCP Server / Eval 端到端测试）；自动化评测套件 `npm run eval:studio`（`--provider demo` 确定性基线，真实编译器 / LibreOffice 渲染 / QA / RAG / Pillow 视觉审计）实现 **6 / 6 (100.0%) PASS**（RAG 节省 67.4% Token、12 轮红线压缩降幅 56.4%、Excel `#DIV/0!` 自修复率 100.0%，亦支持 `--provider live` 实测 DeepSeek API）；14 份公开 PPT 输出、1 份 DOCX 报告和 1 份 XLSX 分析模板完成构建与验证；Word / WPS 原生打开、分页或工作表切换、公式重算和退出流程已对两份 Office 样例完成代表性检查；独立安装包在仓库外完成三类产物构建。详见 [v0.3.0 发布说明](docs/RELEASE_NOTES_v0.3.0.md) · [自动化评测报告](benchmarks/reports/latest-eval.md) · [验证记录](docs/validation.md) · [Word / Excel 原生验证](docs/office-native-validation.md) · [WPS 原生放映检查](docs/wps-native-playback.md)。
+本轮本机验证：`npm test` **122 / 122 项回归通过**（86 项核心办公与分发回归 + 36 项 Studio / 上下文治理 / 三格式 Word 图表与 Excel 公式自修复 / 本地 Hybrid BM25 RAG / 视觉审查官 / MCP Server / HITL 大纲先审与版本回滚 / 后台断线续流 RunManager / Eval 端到端测试）；前端 TypeScript 与生产构建（`npx tsc --noEmit && npm run build`）**0 错误**；自动化评测套件 `npm run eval:studio`（`--provider demo` 确定性基线，真实编译器 / LibreOffice 渲染 / QA / RAG / Pillow 视觉审计）实现 **6 / 6 (100.0%) PASS**（RAG 节省 67.4% Token、12 轮红线压缩降幅 56.4%、Excel `#DIV/0!` 自修复率 100.0%，亦支持 `--provider live` 实测 DeepSeek API）；GitHub Actions CI 同时覆盖全量 122 项回归、便携技能包仓库外安装验证、Studio 前端编译检查与 6 项 Eval 门禁；14 份公开 PPT 输出、1 份 DOCX 报告和 1 份 XLSX 分析模板完成构建与验证；Word / WPS 原生打开、分页或工作表切换、公式重算和退出流程已对两份 Office 样例完成代表性检查；独立安装包在仓库外完成三类产物构建。详见 [v0.4.0 发布说明](docs/RELEASE_NOTES_v0.4.0.md) · [v0.3.0 发布说明](docs/RELEASE_NOTES_v0.3.0.md) · [自动化评测报告](benchmarks/reports/latest-eval.md) · [验证记录](docs/validation.md) · [Word / Excel 原生验证](docs/office-native-validation.md) · [WPS 原生放映检查](docs/wps-native-playback.md)。
 
 ```bash
 npm ci
@@ -166,7 +180,7 @@ npm run pack:skill
 
 对照评测使用相同资料与可比预算，对模型、权限、提示和人工干预留档。盲评工具见[评测协议](docs/benchmark.md)：至少三名独立真人，目标至少两个场景获得多数偏好。无真实基线或真人评分时保持待验证，不生成胜率宣传。
 
-[v0.3.0 发布说明](docs/RELEASE_NOTES_v0.3.0.md) · [MCP Server 集成指南](docs/mcp-server-guide.md) · [自动化评测报告](benchmarks/reports/latest-eval.md) · [验证记录](docs/validation.md) · [Agent 架构精读指南](docs/agent-architecture-guide.md) · [省 Token / 自动压缩 / 记忆稳定指南](docs/context-memory-token-engineering.md) · [底层引擎架构](docs/architecture.md) · [DOCX 样例](examples/office-report/) · [XLSX 样例](examples/office-analysis/) · [安全报告](SECURITY.md) · [第三方说明](THIRD_PARTY_NOTICES.md)
+[v0.4.0 发布说明](docs/RELEASE_NOTES_v0.4.0.md) · [v0.3.0 发布说明](docs/RELEASE_NOTES_v0.3.0.md) · [MCP Server 集成指南](docs/mcp-server-guide.md) · [自动化评测报告](benchmarks/reports/latest-eval.md) · [验证记录](docs/validation.md) · [Agent 架构精读指南](docs/agent-architecture-guide.md) · [省 Token / 自动压缩 / 记忆稳定指南](docs/context-memory-token-engineering.md) · [底层引擎架构](docs/architecture.md) · [DOCX 样例](examples/office-report/) · [XLSX 样例](examples/office-analysis/) · [安全报告](SECURITY.md) · [第三方说明](THIRD_PARTY_NOTICES.md)
 
 ## 许可
 

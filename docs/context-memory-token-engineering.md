@@ -52,7 +52,7 @@ flowchart TB
     end
 
     subgraph UI["5. 前端全链路可观测面板 (frontend/src/components/)"]
-        SSE["14 类 SSE 事件 (含 context_compacted / visual_review) -> ProcessTimeline 折叠卡片"]
+        SSE["15 类可续流 SSE 事件 (含 context_compacted / visual_review / approval_required) -> ProcessTimeline"]
         Drawer["MemoryDrawer: 三档水位条 / Cache 命中率 / 4 段预算构成 / 磁盘真源 / 冲突偏好告警"]
     end
 
@@ -369,7 +369,7 @@ turn_tokens_saved_pruning += pruned_tokens
 
 ## 第四章：面试官高频追问 & 高分回答指南
 
-下面整理了大厂 AI Agent 工程师 / 应用架构师岗位的 **7 道真实高频面试题**。每道题都按照 **「面试官考察点 → 30 秒核心结论 → 结合 `Office-Agent` 代码的展开话术 → 主动抛出的工程 Trade-off 加分项」** 四段式编写，可直接用于面试前的结构化演练。
+下面整理了大厂 AI Agent 工程师 / 应用架构师岗位的 **8 道真实高频面试题**。每道题都按照 **「面试官考察点 → 30 秒核心结论 → 结合 `Office-Agent` 代码的展开话术 → 主动抛出的工程 Trade-off 加分项」** 四段式编写，可直接用于面试前的结构化演练。
 
 ---
 
@@ -445,7 +445,7 @@ turn_tokens_saved_pruning += pruned_tokens
      - **参考图提色**：`file_reader.py` 调用 `theme_from_image.py` 做像素聚类与明度对比度计算，输出可靠 Hex 色板，避免 VLM 幻觉色值；
      - **防溢出排版**：`pptx_composer.py` 抽象 10 种经过几何验证的版式，并在生成前使用与 `qa_check.py` 同源的中英文字符宽度算法做 `_fit_text` 字号自适应；
      - **QA 自修复闭环**：构建后强制运行 `build_deck.py` + `qa_check.py`（检查几何越界、组变换、100% 动效覆盖、背景色漂移），发现任何 `issues` 立刻回传 LLM 自动修复；
-     - **默认 Pillow 审计 + 可选 VLM Critic**：渲染出高清 PNG 后，`review_rendered_pages()` 零 Key 默认在 `<100ms` 内执行像素统计审计（拦截空白页/异常长宽比/边缘拥挤）；若用户配置 `VISION_ENABLED=true` 及任意多模态 VLM（Qwen-VL / Gemini / GPT-4o / 本地 Ollama VLM），自动将图片下采样至 `≤960px` JPEG（省 ~70% 视觉 Token）送独立审查官打分，通过第 14 类 SSE `visual_review` 透明展示并在 `verdict="revise"` 时触发自动局部返工。
+     - **默认 Pillow 审计 + 可选 VLM Critic**：渲染出高清 PNG 后，`review_rendered_pages()` 零 Key 默认在 `<100ms` 内执行像素统计审计（拦截空白页/异常长宽比/边缘拥挤）；若用户配置 `VISION_ENABLED=true` 及任意多模态 VLM（Qwen-VL / Gemini / GPT-4o / 本地 Ollama VLM），自动将图片下采样至 `≤960px` JPEG（省 ~70% 视觉 Token）送独立审查官打分，通过 SSE 事件 `visual_review` 透明展示并在 `verdict="revise"` 时触发自动局部返工。
 - **主动抛出的 Trade-off 加分项**：
   > “我们把‘确定性保底（零 Key 必跑）’与‘多模态审美增强（按需开启、下采样控本、失败优雅降级）’彻底解耦，既保留 DeepSeek 单模型的极低门槛，又为有 VLM 配额的团队提供完整的 Multi-Agent 视觉闭环。”
 
@@ -455,7 +455,7 @@ turn_tokens_saved_pruning += pruned_tokens
 
 - **面试官考察点**：是否具备全栈产品工程视角——好的 Agent 系统不仅要“后台跑得稳”，还要让用户和开发者**看得见、信得过、调得了**（Observability & Debuggability）。
 - **30 秒核心结论**：
-  > “我把原本藏在后端日志里的上下文水位、自动压缩、Prefix Cache 命中率、视觉审查报告、磁盘真源和偏好冲突，全部通过 **14 类语义化 SSE 事件 + 持久化的 `context_stats` 遥测合约** 透传到前端聊天室，做到了过程透明与刷新像素级回放。”
+  > “我把原本藏在后端日志里的上下文水位、自动压缩、Prefix Cache 命中率、视觉审查报告、HITL 审批断点、磁盘真源和偏好冲突，全部通过 **15 类带序号可续流 SSE 事件 + 持久化的 `context_stats` 遥测合约** 透传到前端聊天室，做到了过程透明、断线续播与刷新像素级回放。”
 - **结合代码展开话术**：
   1. **聊天流内实时可观测（`ProcessTimeline.tsx` & `ChatPanel.tsx`）**：
      - 顶部上下文胶囊带实时三色水位圆点（绿/黄/红），一眼感知当前窗口健康度；
@@ -486,7 +486,7 @@ turn_tokens_saved_pruning += pruned_tokens
      - 在 `backend/templates/office_composers.py` 与 `pptx_composer.py` 之上，三种格式完全对齐：`generate_*_project` 负责全量编排，`patch_pptx_slide` / `patch_docx_section`（`replace_section`/`append_block`/`insert_after`/`update_table`/`add_chart`/`add_diagram`）/ `patch_xlsx_workbook`（`add_sheet`/`update_sheet_rows`/`upsert_formulas`/`add_chart`/`update_cells`/`remove_sheet`）负责零副损伤局部改稿，配合 `search_uploaded_docs` 本地 Hybrid BM25 RAG 按需检索资料，`ToolRegistry.filter_openai_tools` 按当前格式对称裁剪 Schema。
   3. **真实报错驱动的自我修复闭环（Error-Driven Self-Repair）**：
      - 脚本生成器只管把 `=1/0` 塞进单元格就结束；我们的 `build_xlsx.py` 强制跑 **LibreOffice 无头重算 → `openpyxl(..., data_only=True)` 逐格扫描** 全部 8 类公式错误（`#REF!`、`#DIV/0!`、`#VALUE!`、`#NAME?`、`#N/A`、`#NUM!`、`#NULL!`、`Err:`）并执行 **DFS 循环引用检测**。
-     - 一旦检出错误（例如 `经营总览!D2` 公式 `=1/0` 算出 `#DIV/0!`），`.validation.json` 标记 `structure="failed"`，同时 `backend/agent/engine.py` 的 `_summarize_tool_result_for_llm()` 自动注入 `self_repair_instruction`，明确把出错 Sheet、单元格、原公式和修复工具提示喂回下一轮 ReAct；Agent 自主调用 `patch_xlsx_workbook(action="upsert_formulas")` 修复后再跑 `build_and_render_artifact` 复检通过，这一完整闭环已经写进 `tests/test_studio_backend.py` 与 `benchmarks/run_studio_eval.py`（当前全量回归 **117 / 117 PASS**，自动化 Eval **6 / 6 PASS**）。
+     - 一旦检出错误（例如 `经营总览!D2` 公式 `=1/0` 算出 `#DIV/0!`），`.validation.json` 标记 `structure="failed"`，同时 `backend/agent/engine.py` 的 `_summarize_tool_result_for_llm()` 自动注入 `self_repair_instruction`，明确把出错 Sheet、单元格、原公式和修复工具提示喂回下一轮 ReAct；Agent 自主调用 `patch_xlsx_workbook(action="upsert_formulas")` 修复后再跑 `build_and_render_artifact` 复检通过，这一完整闭环已经写进 `tests/test_studio_backend.py` 与 `benchmarks/run_studio_eval.py`（当前全量回归 **122 / 122 PASS**，自动化 Eval **6 / 6 PASS**）。
   4. **跨文档状态协同（Cross-Format Workflow）**：
      - 通过 `inspect_current_artifact` 实时读取磁盘上已有工作区的紧凑结构（例如刚建好的 Excel 多表指标与公式），配合 `_has_cross_format_intent` 动态放宽工具集，Agent 可以在同一个会话里把“Excel 经营分析表”无缝延伸为“带高清图表与架构图的 Word 分析报告”或“10 页高管汇报 PPTX”，数据口径完全同源。
 - **主动抛出的 Trade-off 加分项**：
@@ -494,9 +494,30 @@ turn_tokens_saved_pruning += pruned_tokens
 
 ---
 
+### 问题 8：“如果 Agent 跑一半大纲方向偏了、多轮改乱了想回退、或者生成 25 秒时用户刷新了浏览器，你在架构上怎么处理？”
+
+- **面试官考察点**：是否经历过真实生产环境的三大“长任务失控现场”（中途纠偏、操作可逆性、弱网/刷新断连），能否把 Agent 从脆弱的“单次 HTTP 流式请求”升级为 **可暂停、可回滚、可断线续流的持久化状态机**。
+- **30 秒核心结论**：
+  > “在 Office-Agent `v0.4.0` 中，我把这三个生产难题统一收口为 **‘HITL 检查点中断恢复 + IR 级非破坏性版本回滚 + 后台解耦 RunManager 断线续流 SSE’** 三件套：大纲生成后可在 SQLite `pending_checkpoints` 挂起人工编辑再续跑，每次 QA 通过自动快照 `.versions/vN/` 支持语义 Diff 与一键回退，后台 `asyncio.Task` 搭配单调递增 `Last-Event-ID` 让刷新浏览器零丢进度、零中止构建。”
+- **结合代码展开话术**：
+  1. **中途纠偏：HITL `pending_checkpoints` Interrupt & Resume**：
+     - 在 `POST /api/sessions/{id}/chat` 引入 `require_outline_approval` 开关（对应前端 Composer 的「大纲先审」按钮）。当 Agent 执行完 `write_outline` 写入 `outline.md` 后，`backend/agent/engine.py` 不会盲目继续耗费大量 Output Token 生成全文，而是把当前大纲与完整恢复状态持久化进 SQLite 第 7 张表 **`pending_checkpoints`**，并发射第 15 类 SSE 事件 **`approval_required`** 暂停运行；
+     - 前端 `ProcessTimeline.tsx` 内联渲染可编辑的 **`OutlineApprovalCard`**，用户可直接增删改每一页/每节大纲，点确认后调用 `POST /api/sessions/{id}/runs/{run_id}/resume`，触发 `resume_agent_turn()` 带着修订大纲恢复 ReAct 编排、编译与 QA 渲染闭环。
+  2. **多轮改乱回退：`.versions/v{N}/` 非破坏性版本快照与语义 Diff**：
+     - 在 `backend/templates/versioning.py` 实现了 `create_version_snapshot`、`list_versions`、`diff_versions` 与 `restore_version_snapshot`：每当 `build_and_render_artifact` 通过 QA 校验后，自动将权威 IR 源码（`artifact.json`、`deck-spec.json` / `document.json` / `workbook.json`、`outline.md`、`theme.js`、`anim.json` 等）原子快照到隐藏目录 `.versions/v{N}/` 并更新 `.versions/index.json`；
+     - 通过 `GET /api/sessions/{id}/versions`、`GET /api/sessions/{id}/versions/diff` 与 `POST /api/sessions/{id}/versions/{version}/rollback` 暴露给右侧 Workbench 第 4 页签 **「版本 Versions」**，不仅能看结构级语义 Diff（增删了哪页、改了哪个公式/图表），而且回滚采用 **非破坏性策略**——恢复历史 IR、重新编译渲染并生成一个全新递增版本号 `v{N+1}`，绝不覆盖抹除审计历史。
+  3. **刷新/断网不中断：后台解耦 `RunManager` + 单调 `Last-Event-ID` 续流**：
+     - 在 `backend/agent/run_manager.py` 中，Agent 执行彻底脱离发起请求时的 HTTP 响应协程，运行在独立后台 `asyncio.Task` 里；每条 SSE 事件都分配 1-based 单调递增序号 `id: <seq>` 写入内存事件缓冲并通过 `asyncio.Condition` 广播；
+     - 浏览器第 25 秒刷新后，前端 `App.tsx` 加载会话时自动调用 `GET /api/sessions/{id}/active-run`（同时联合检查内存活跃 Run 与 SQLite `pending_checkpoints`，即使后端重启也能恢复挂起的大纲审批卡），拿到 `run_id` 后连接 `GET /api/runs/{run_id}/events?after_seq=<N>`（同时遵循标准 `Last-Event-ID` 请求头），先精准补放错过的事件，再无缝接管实时流直到 `run_complete` / `approval_required` / `error`。
+- **主动抛出的 Trade-off 加分项**：
+  > “这里面做了三个很克制的工程取舍：第一，**HITL 断点默认做成可选开关且只卡在‘大纲确认’这一杠杆率最高的节点**，避免每调一个工具就弹窗制造‘审批疲劳’；第二，**版本快照只保存 KB 级的声明式 IR 源文件，不囤积几十 MB 的 `.pptx`/PNG 二进制**，回滚时交由确定性编译器秒级重建，换取极低磁盘占用和 100% 源码一致性；第三，**`RunManager` 采用‘内存有界缓冲（`max_retained_runs` 自动淘汰已完成旧 Run）+ SQLite 持久化检查点/最终消息’的混合架构**，无需引入 Redis/Celery 等重型中间件即可在单机 Studio 实现断线续流与跨重启恢复审批，未来横向扩展多 Worker 时再把事件缓冲替换为 Redis Streams，上层 SSE 协议与前端代码零改动。”
+
+---
+
 ### 延伸阅读
 
-- [Office-Agent 工程架构精读指南](agent-architecture-guide.md)（核心设计哲学、三格式对称闭环、16 个工具、14 类 SSE 协议与标准 MCP 总览）
+- [Office-Agent 工程架构精读指南](agent-architecture-guide.md)（核心设计哲学、三格式对称闭环、16 个工具、15 类 SSE 协议、HITL/版本/断线续流状态机与标准 MCP 总览）
+- [v0.4.0 发布说明（HITL 断点审批、版本回滚、断线续流与全栈 CI）](RELEASE_NOTES_v0.4.0.md)
 - [自动化评测报告（latest-eval.md）](../benchmarks/reports/latest-eval.md)（RAG 省 67.4% Token 与红线压缩降 56.4% 实测基线）
 - [v0.3.0 发布说明与实测指标](RELEASE_NOTES_v0.3.0.md)
 - [MCP Server 集成指南](mcp-server-guide.md)
