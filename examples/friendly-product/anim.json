@@ -1,0 +1,375 @@
+{
+  "transition": {
+    "type": "fade",
+    "speed": "slow"
+  },
+  "static_slides": {
+    "6": "封底完整呈现收束短句，不延后信息"
+  },
+  "slides": {
+    "1": [
+      {
+        "target": "cover-title",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 700
+      },
+      {
+        "target": "cover-name",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 700
+      },
+      {
+        "target": "cover-caption",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 700
+      },
+      {
+        "target": "product-workbench",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 700
+      },
+      {
+        "target": "product-caption",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 700
+      }
+    ],
+    "2": [
+      {
+        "target": "role-number-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-label-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-detail-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-link-0",
+        "effect": "wipe",
+        "trigger": "afterPrev",
+        "dur": 240,
+        "dir": "right"
+      },
+      {
+        "target": "role-number-1",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-label-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-detail-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-link-1",
+        "effect": "wipe",
+        "trigger": "afterPrev",
+        "dur": 240,
+        "dir": "right"
+      },
+      {
+        "target": "role-number-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-label-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-detail-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "role-summary",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      }
+    ],
+    "3": [
+      {
+        "target": "value-number",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 650
+      },
+      {
+        "target": "value-unit",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 650
+      },
+      {
+        "target": "value-panel",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 650
+      }
+    ],
+    "4": [
+      {
+        "target": "compare-0-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-0-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-0-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-0-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-1-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-1-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-1-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-1-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-2-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-2-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-2-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-2-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "compare-summary",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      }
+    ],
+    "5": [
+      {
+        "target": "flow-node-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-number-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-label-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-detail-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-link-0",
+        "effect": "wipe",
+        "trigger": "afterPrev",
+        "dur": 160,
+        "dir": "right"
+      },
+      {
+        "target": "flow-node-1",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-number-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-label-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-detail-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-link-1",
+        "effect": "wipe",
+        "trigger": "afterPrev",
+        "dur": 160,
+        "dir": "right"
+      },
+      {
+        "target": "flow-node-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-number-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-label-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-detail-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-link-2",
+        "effect": "wipe",
+        "trigger": "afterPrev",
+        "dur": 160,
+        "dir": "right"
+      },
+      {
+        "target": "flow-node-3",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-number-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-label-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-detail-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-link-3",
+        "effect": "wipe",
+        "trigger": "afterPrev",
+        "dur": 160,
+        "dir": "right"
+      },
+      {
+        "target": "flow-node-4",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-number-4",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-label-4",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-detail-4",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 460
+      },
+      {
+        "target": "flow-summary",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      }
+    ]
+  }
+}

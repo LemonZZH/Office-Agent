@@ -1,0 +1,86 @@
+{
+  "reviewer": "Producing Office-Agent subagent, full-size per-page self review",
+  "reviewed_at": "2026-10-26T18:42:00.816329+00:00",
+  "pages": [
+    {
+      "page": 1,
+      "image": "render/slide-01.png",
+      "sha256": "2a9770b9eee175f7642a5eda1bd45388822ad3b898f918f0ae0949b2be191c01",
+      "verdict": "pass",
+      "observations": "大标题与原创控制块配合，8输入/4常开输出来源锚点可见。"
+    },
+    {
+      "page": 2,
+      "image": "render/slide-02.png",
+      "sha256": "dc5d8d72b0f34b5e46ad6b1a8aac0e6b87d5f984973e13f1256c7ff923298c20",
+      "verdict": "pass",
+      "observations": "输入、逻辑、输出三层链路清晰，旁注与关系线没有重叠。"
+    },
+    {
+      "page": 3,
+      "image": "render/slide-03.png",
+      "sha256": "5832f2d11e84263537e91b79ec16ca246ea0913185e49e982b18cd32d470e540",
+      "verdict": "pass",
+      "observations": "8/4大数字单位完整，点表字段可读，不含虚构实验结果。"
+    },
+    {
+      "page": 4,
+      "image": "render/slide-04.png",
+      "sha256": "986c00b4cdcf231b425298d3224c222b5e8feed996002ca2f152ad5e5561224a",
+      "verdict": "pass",
+      "observations": "型号差异矩阵对齐，公共接口与连接选择问题分层清楚。"
+    },
+    {
+      "page": 5,
+      "image": "render/slide-05.png",
+      "sha256": "5173b3a7faf1e4162b75a3e817b05b6d6d1baef367f6c295def61803eaddf86d",
+      "verdict": "pass",
+      "observations": "开发路径开放对照，语言缩写与共同验证工作清晰。"
+    },
+    {
+      "page": 6,
+      "image": "render/slide-06.png",
+      "sha256": "9fc19b48e2a29e11647dc5f5d403e090bc2a4a9c3b232f02be84c122239e5024",
+      "verdict": "pass",
+      "observations": "本地控制与型号连接分区明确，箭头方向与业务含义一致。"
+    },
+    {
+      "page": 7,
+      "image": "render/slide-07.png",
+      "sha256": "16ad6fcdbca2eabed6d09209dc4e6f7228fb8f5e4f8c174c30a58403d49d89bb",
+      "verdict": "pass",
+      "observations": "三项规格数值及单位完整；IP20边界和安装核查均可读。"
+    },
+    {
+      "page": 8,
+      "image": "render/slide-08.png",
+      "sha256": "7c9e59e5b6d0e289bdd0deec3d938967ac2dd3228fdcf7d0ce668e827caab4fc",
+      "verdict": "pass",
+      "observations": "四项工程条件完整，新增保护说明在句间换行，已消除“核定。”短尾行。"
+    },
+    {
+      "page": 9,
+      "image": "render/slide-09.png",
+      "sha256": "c5024b1f0cfdae83ae656bf7fcd83d4971be70496a09a18b08fd6097ecceeab3",
+      "verdict": "pass",
+      "observations": "阶梯阶段与退出条件完整，箭头接续明确，无遮挡。"
+    },
+    {
+      "page": 10,
+      "image": "render/slide-10.png",
+      "sha256": "a4b00aeb2cd51fa04a747fa489471ef13bc1c1a06f12fecf3e5c8e51daac3f8d",
+      "verdict": "pass",
+      "observations": "静态选型收束与三项真实输入对齐，背景和字阶一致。"
+    }
+  ],
+  "blockers": [],
+  "reference_comparison": "借鉴实际浏览参考的留白、字阶、开放比较和连续读序。成品采用原创原生示意与事实表，未复制参考摄影/模板，未声称像素等同。",
+  "independent_static_review": "Two teammate Agents separately inspected Grafana+Opta 20 pages and AWS 10 pages. Their two p8 nonblocking orphan-line suggestions were corrected and re-rendered. This is not human blind review.",
+  "layers": {
+    "structure": "passed installed build and QA",
+    "static_render": "passed, all 10 pages individually inspected",
+    "converted_playback": "not_run",
+    "native_playback": "not_run"
+  },
+  "limitations": "No PowerPoint/WPS slideshow, converted playback, customer implementation, device test, or independent human score is claimed."
+}

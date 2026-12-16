@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "title": "Grafana 客户观测方案",
+  "checked_at": "2026-10-27",
+  "audience_assumption": "企业平台团队、SRE和IT负责人",
+  "reuse_notice": "Original paraphrases and native diagrams. Facts linked to public official sources; no vendor images, logos, template files or private customer material. Trademarks identify products, without endorsement.",
+  "source_update_policy": "Recheck URLs and conditions before commercial use. latest documentation and downloadable datasheets can change.",
+  "sources": [
+    {
+      "id": "GF-S01",
+      "title": "Grafana data sources",
+      "url": "https://grafana.com/docs/grafana/latest/datasources/",
+      "locator": "Data sources / Manage data sources",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "GF-S02",
+      "title": "Grafana dashboards",
+      "url": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/",
+      "locator": "Overview",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "GF-S03",
+      "title": "Grafana Explore",
+      "url": "https://grafana.com/docs/grafana/latest/visualizations/explore/",
+      "locator": "Overview",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "GF-S04",
+      "title": "Grafana Alerting",
+      "url": "https://grafana.com/docs/grafana/latest/alerting/",
+      "locator": "Overview / Configure notifications",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "GF-S05",
+      "title": "Install Grafana",
+      "url": "https://grafana.com/docs/grafana/latest/setup-grafana/installation/",
+      "locator": "Install Grafana / Sizing your deployment",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "GF-S06",
+      "title": "Grafana roles and permissions",
+      "url": "https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/",
+      "locator": "Organization roles / Data source permissions",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "GF-S07",
+      "title": "Grafana Cloud documentation",
+      "url": "https://grafana.com/docs/grafana-cloud/",
+      "locator": "Overview",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    }
+  ],
+  "claims": [
+    {
+      "id": "GF-C01",
+      "kind": "official_fact",
+      "statement": "Grafana通过数据源连接存储后端并查询指标、日志、追踪等数据，结果可用于仪表盘、Explore和告警。",
+      "source_ids": [
+        "GF-S01"
+      ],
+      "limitations": "接入能力和查询语义取决于具体数据源及插件，不意味着替换后端存储。",
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "source_urls": [
+        "https://grafana.com/docs/grafana/latest/datasources/"
+      ]
+    },
+    {
+      "id": "GF-C02",
+      "kind": "official_fact",
+      "statement": "仪表盘由一个或多个面板组织而成；面板把查询返回的数据转为可视化。",
+      "source_ids": [
+        "GF-S02"
+      ],
+      "limitations": "稿中界面为可编辑结构示意，不是实际Grafana截图或测量数据。",
+      "pages": [
+        3,
+        4
+      ],
+      "source_urls": [
+        "https://grafana.com/docs/grafana/latest/visualizations/dashboards/"
+      ]
+    },
+    {
+      "id": "GF-C03",
+      "kind": "official_fact",
+      "statement": "Explore支持直接编写和运行查询进行分析，不必先建仪表盘。",
+      "source_ids": [
+        "GF-S03"
+      ],
+      "limitations": "查询体验受数据源能力、权限与返回结果影响，不承诺自动找到根因。",
+      "pages": [
+        5
+      ],
+      "source_urls": [
+        "https://grafana.com/docs/grafana/latest/visualizations/explore/"
+      ]
+    },
+    {
+      "id": "GF-C04",
+      "kind": "official_fact",
+      "statement": "Grafana Alerting可对指标或日志建立查询和表达式，并配置通知的发送方式与目的地。",
+      "source_ids": [
+        "GF-S04"
+      ],
+      "limitations": "并非所有数据源都支持告警；规则、通知和响应责任需配置验证。",
+      "pages": [
+        6
+      ],
+      "source_urls": [
+        "https://grafana.com/docs/grafana/latest/alerting/"
+      ]
+    },
+    {
+      "id": "GF-C05",
+      "kind": "official_fact",
+      "statement": "Grafana可以自主管理部署；Grafana Cloud提供托管方式，免去自有Grafana实例的安装维护与扩展工作。",
+      "source_ids": [
+        "GF-S05",
+        "GF-S07"
+      ],
+      "limitations": "托管不等于免除数据采集、权限、费用和网络责任。本稿不比较价格、数据驻留或SLA。",
+      "pages": [
+        7
+      ],
+      "source_urls": [
+        "https://grafana.com/docs/grafana/latest/setup-grafana/installation/",
+        "https://grafana.com/docs/grafana-cloud/"
+      ]
+    },
+    {
+      "id": "GF-C06",
+      "kind": "official_fact",
+      "statement": "Grafana组织角色包括Viewer、Editor与Admin，仪表盘和文件夹还有访问权限设置。",
+      "source_ids": [
+        "GF-S06"
+      ],
+      "limitations": "角色职责与数据源查询边界要分别核验，不能用可视化目录权限代替后端权限。",
+      "pages": [
+        8
+      ],
+      "source_urls": [
+        "https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/"
+      ]
+    },
+    {
+      "id": "GF-C07",
+      "kind": "official_fact",
+      "statement": "默认情况下组织用户可查询组织内的数据源；Grafana Enterprise和Grafana Cloud提供数据源权限控制能力。",
+      "source_ids": [
+        "GF-S01",
+        "GF-S06"
+      ],
+      "limitations": "必须核对所选版本/方案和后端权限，不把数据源权限描述成所有OSS部署默认具备。",
+      "pages": [],
+      "source_urls": [
+        "https://grafana.com/docs/grafana/latest/datasources/",
+        "https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/"
+      ]
+    },
+    {
+      "id": "GF-P01",
+      "kind": "original_proposal",
+      "statement": "建议先选一个业务服务，定义查询正确性、告警送达与值班责任的验收条件，再评估扩大范围。",
+      "source_ids": [],
+      "limitations": "原创试点建议，不是已完成项目、固定工期或效率承诺。",
+      "pages": [
+        9,
+        10
+      ],
+      "source_urls": []
+    }
+  ],
+  "assets": []
+}

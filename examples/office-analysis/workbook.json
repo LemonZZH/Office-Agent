@@ -1,0 +1,27 @@
+{
+  "title": "经营分析模板",
+  "sheets": [
+    {
+      "name": "月度数据",
+      "rows": [["月份", "收入", "成本", "订单数"], ["1月", 120, 70, 32], ["2月", 150, 82, 39], ["3月", 178, 96, 48], ["4月", 190, 101, 52]],
+      "freeze_panes": "A2",
+      "auto_filter": "A1:D5",
+      "column_widths": {"A": 12, "B": 12, "C": 12, "D": 12},
+      "conditional_formats": [{"range": "B2:B5"}],
+      "charts": [{"type": "line", "title": "收入趋势", "min_col": 2, "max_col": 2, "max_row": 5, "anchor": "F2"}]
+    },
+    {
+      "name": "指标汇总",
+      "rows": [["指标", "结果"], ["收入合计", null], ["成本合计", null], ["毛利", null], ["毛利率", null]],
+      "formulas": [
+        {"cell": "B2", "value": "=SUM(月度数据!B2:B5)"},
+        {"cell": "B3", "value": "=SUM(月度数据!C2:C5)"},
+        {"cell": "B4", "value": "=B2-B3"},
+        {"cell": "B5", "value": "=B4/B2"}
+      ],
+      "freeze_panes": "A2",
+      "column_widths": {"A": 18, "B": 16}
+    }
+  ],
+  "sources": [{"id": "S1", "label": "sources/brief.md · 公开样例说明"}]
+}

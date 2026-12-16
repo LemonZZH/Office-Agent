@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "title": "Arduino Opta 工业控制方案",
+  "checked_at": "2026-10-27",
+  "audience_assumption": "设备制造商、自动化工程师与工厂技术负责人",
+  "reuse_notice": "Original paraphrases and native diagrams. Facts linked to public official sources; no vendor images, logos, template files or private customer material. Trademarks identify products, without endorsement.",
+  "source_update_policy": "Recheck URLs and conditions before commercial use. latest documentation and downloadable datasheets can change.",
+  "sources": [
+    {
+      "id": "AO-S01",
+      "title": "Arduino Opta hardware",
+      "url": "https://docs.arduino.cc/hardware/opta/",
+      "locator": "Features / Variants / Programming languages",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "AO-S02",
+      "title": "Arduino Opta collective datasheet",
+      "url": "https://docs.arduino.cc/resources/datasheets/AFX00001-AFX00002-AFX00003-datasheet.pdf",
+      "locator": "Modified 21/10/2026; pp.4–8; sections 1, 3, 4",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    },
+    {
+      "id": "AO-S03",
+      "title": "Arduino PLC IDE documentation",
+      "url": "https://docs.arduino.cc/software/plc-ide/",
+      "locator": "Programming / Setup and Device License Activation",
+      "checked_at": "2026-10-27",
+      "authority": "official vendor documentation"
+    }
+  ],
+  "claims": [
+    {
+      "id": "AO-C01",
+      "kind": "official_fact",
+      "statement": "Opta是Arduino与Finder合作设计的micro PLC，面向工业物联网、楼宇及工业自动化等场景。",
+      "source_ids": [
+        "AO-S01"
+      ],
+      "limitations": "应用定位不等于在某一产线或安全功能中已经验收。",
+      "pages": [
+        1,
+        2
+      ],
+      "source_urls": [
+        "https://docs.arduino.cc/hardware/opta/"
+      ]
+    },
+    {
+      "id": "AO-C02",
+      "kind": "official_fact",
+      "statement": "基础Opta提供8路模拟/数字输入与4路常开继电器输出。",
+      "source_ids": [
+        "AO-S02"
+      ],
+      "limitations": "本稿不把最大电流标称当作任意负载可用；端子、额定值和保护按最新版数据表核对。",
+      "pages": [
+        1,
+        2,
+        3,
+        8,
+        10
+      ],
+      "source_urls": [
+        "https://docs.arduino.cc/resources/datasheets/AFX00001-AFX00002-AFX00003-datasheet.pdf"
+      ]
+    },
+    {
+      "id": "AO-C03",
+      "kind": "official_fact",
+      "statement": "Lite带Ethernet与USB-C；RS485型号增加RS-485；WiFi型号在此基础上增加Wi-Fi和Bluetooth Low Energy。",
+      "source_ids": [
+        "AO-S01",
+        "AO-S02"
+      ],
+      "limitations": "型号是硬件连接差异，不预设现场协议、无线覆盖、适用认证与网络准入。",
+      "pages": [
+        4,
+        6,
+        10
+      ],
+      "source_urls": [
+        "https://docs.arduino.cc/hardware/opta/",
+        "https://docs.arduino.cc/resources/datasheets/AFX00001-AFX00002-AFX00003-datasheet.pdf"
+      ]
+    },
+    {
+      "id": "AO-C04",
+      "kind": "official_fact",
+      "statement": "Opta支持Arduino sketch及PLC IDE的IEC 61131-3语言，包括LD、SFC、FBD、ST和IL。",
+      "source_ids": [
+        "AO-S01",
+        "AO-S03"
+      ],
+      "limitations": "开发工具、设备许可激活和目标版本兼容性要按官方流程确认。",
+      "pages": [
+        5
+      ],
+      "source_urls": [
+        "https://docs.arduino.cc/hardware/opta/",
+        "https://docs.arduino.cc/software/plc-ide/"
+      ]
+    },
+    {
+      "id": "AO-C05",
+      "kind": "official_fact",
+      "statement": "数据表列出12–24 VDC供电、−20至50°C工作温度和IP20防护等级。",
+      "source_ids": [
+        "AO-S02"
+      ],
+      "limitations": "为设备标称范围，不代表整柜或整线认证；安装环境、散热与电气设计需工程验证。",
+      "pages": [
+        7
+      ],
+      "source_urls": [
+        "https://docs.arduino.cc/resources/datasheets/AFX00001-AFX00002-AFX00003-datasheet.pdf"
+      ]
+    },
+    {
+      "id": "AO-C06",
+      "kind": "official_fact",
+      "statement": "继电器输出没有内置短路保护，数据表要求外接熔断器。",
+      "source_ids": [
+        "AO-S02"
+      ],
+      "limitations": "依据数据表3.6 Outputs；不构成具体接线或熔断器选型设计。",
+      "pages": [],
+      "source_urls": [
+        "https://docs.arduino.cc/resources/datasheets/AFX00001-AFX00002-AFX00003-datasheet.pdf"
+      ]
+    },
+    {
+      "id": "AO-P01",
+      "kind": "original_proposal",
+      "statement": "建议先用台架验证I/O映射、断网行为和异常回退，再按现场安全与负载要求决定试产范围。",
+      "source_ids": [],
+      "limitations": "原创验证方案，不是已执行硬件测试、不保证免改造或停机收益。",
+      "pages": [
+        6,
+        8,
+        9,
+        10
+      ],
+      "source_urls": []
+    }
+  ],
+  "assets": []
+}

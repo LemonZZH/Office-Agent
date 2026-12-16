@@ -1,0 +1,47 @@
+{
+  "file": "亲和型产品介绍-奶油杏橙模板.pptx",
+  "sha256": "17d72ea57faca5f916998684d97a095771d2734811d3e2df43384437274c8621",
+  "structure": "passed",
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 5,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 5,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 13,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 25,
+      "static_reason": null
+    },
+    {
+      "page": 6,
+      "content_effects": 0,
+      "static_reason": "封底完整呈现收束短句，不延后信息"
+    }
+  ],
+  "static_render": "not_run",
+  "style_consistency": {
+    "background_color": "FCF7F0",
+    "background_art": "not_applicable",
+    "slides": 6
+  },
+  "local_media_paths_removed": 0,
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "fact_check": "source mapping requires review; not automatically verified"
+}

@@ -1,0 +1,28 @@
+{
+  "artifact_type": "docx",
+  "file": "office-report.docx",
+  "sha256": "2a7b905d31daf997aba07e803e2a18aa52b2e202c90a425c9cf88c4f502bcc0b",
+  "structure": "passed",
+  "content": "passed",
+  "sources": "passed",
+  "external_links": "passed",
+  "static_render": "passed",
+  "native_ui": "passed_representative_flow",
+  "headings": 4,
+  "tables": 1,
+  "images": 1,
+  "toc_field": true,
+  "native_ui_details": {
+    "application": "Microsoft Word",
+    "platform": "macOS",
+    "status": "passed_representative_flow",
+    "open": "passed_after_field_fix",
+    "pagination": "passed_2_pages",
+    "content": "passed_title_image_table_sources",
+    "exit": "passed_to_word_start_screen",
+    "toc_update": "not_run_field_left_as_update_prompt",
+    "compatibility_mode": "observed",
+    "evidence": ".verification/wps-native-2026-10-27/office-report-word-open.png",
+    "evidence_log": ".verification/wps-native-2026-10-27/office-report-word-check.log"
+  }
+}

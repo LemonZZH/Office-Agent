@@ -1,0 +1,203 @@
+{
+  "application": "WPS Office",
+  "platform": "macOS",
+  "checked_on": "2026-10-27/2026-10-28",
+  "entry": "幻灯片放映 -> 观看放映",
+  "scope": "代表性流程，不是全部 134 页逐页动画认证",
+  "results": [
+    {
+      "name": "grafana-observability",
+      "status": "passed_representative_flow",
+      "file": "examples/customer-solutions/grafana-observability/Grafana-客户观测方案.pptx",
+      "sha256": "3a980baeaf0a9a74fdd9d9d29eeadcb55ff3a0a357a3490fc342a6aef85fda87",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "63ba679257506f09ba7b8192fca90eb10c8615bb35616e90600b8c6d91c2e786"
+    },
+    {
+      "name": "effects-showcase",
+      "status": "passed_representative_flow",
+      "file": "examples/effects-showcase/动效能力演示.pptx",
+      "sha256": "ac6fa80a99d2256bf264d8bb24134a8b7e1fbabb7826f908b0002a673eafd203",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": "p2 cards",
+        "back": true,
+        "exit": true
+      },
+      "observed_sha256": "bc1e4f43a5843be912453ee376f5fe3feb89038149d8c26fdb5a00481e6c7702"
+    },
+    {
+      "name": "premium-st2",
+      "status": "passed_representative_flow",
+      "file": "examples/premium-st2/星尘ST2-发布会.pptx",
+      "sha256": "02a6a6e0ef61e759f3fdad085ad8e07c78fba1c14a3cfaff7b7e05c636e818de",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "b87618083b53e710720248408997547380a4268d22e08b0de95e153e85bb53e8"
+    },
+    {
+      "name": "quarterly-report",
+      "status": "passed_representative_flow",
+      "file": "examples/quarterly-report/Q3经营汇报-智能喂食器业务.pptx",
+      "sha256": "8bc530349c7c202bd7ff255ec59aaf06d7016f338584d990568a2220f0832bf6",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "5bb2678faaaedf48ecfb2f7b4d7c3683c32370233dab2721934d0f38e6aa4997"
+    },
+    {
+      "name": "quarterly-dark",
+      "status": "passed_representative_flow",
+      "file": "examples/quarterly-report/skins/dark/Q3经营汇报-深空蓝金.pptx",
+      "sha256": "22b538e62994b0656cd4afc6776a92f5cdfe28193611d9aed6abbdc171fb1bf7",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "8d0f6b1ed4f8bd0f52fc7654d6270f5b9a7bb6b562fca35f33d22e0799281180"
+    },
+    {
+      "name": "quarterly-gold",
+      "status": "passed_representative_flow",
+      "file": "examples/quarterly-report/skins/gold/Q3经营汇报-曜石金.pptx",
+      "sha256": "a37002706d4ae793e247b501d5073067e724294928ddf00e57856ad6457c230b",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "925a7b822623c6e7bde4e5a1880b893bdb25ef995229867cdc9a68d975954fd2"
+    },
+    {
+      "name": "quarterly-solid",
+      "status": "passed_representative_flow",
+      "file": "examples/quarterly-report/skins/solid/Q3经营汇报-原生浅底.pptx",
+      "sha256": "711884c89597431803ebec260c6785f27faeb31751d50118949a95681c302fbe",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "851281139c10cca8035d6c3f1c0408a031658a86a200e40a677bd5ceafa8cdcd"
+    },
+    {
+      "name": "style-from-image",
+      "status": "partial_forward_back",
+      "file": "examples/style-from-image/Q3经营汇报-深海季风参考.pptx",
+      "sha256": "f09843ed66d918f6dbf654ff3ce01a6242b7794f40040942f5b8fede9deab442",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": false
+      },
+      "observed_sha256": "5ab4caf83458fea6e0d33b818e5ae86912ea576eed0a3b8a817ab7caa4cbd7bf"
+    },
+    {
+      "name": "pitch-lingxi",
+      "status": "partial_forward_exit",
+      "file": "examples/pitch-lingxi/灵犀会议机-天使轮路演.pptx",
+      "sha256": "83043f9074c0d0b924bd00b5892f28259b95c8b5de9077a585357d10535c4ee0",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": false,
+        "exit": true
+      },
+      "observed_sha256": "8773a11c0a9c9a352105a1438dcfaf85cd5b4cf4b0713c803c6ac64a40257f04"
+    },
+    {
+      "name": "friendly-sage",
+      "status": "passed_representative_flow",
+      "file": "examples/friendly-product/亲和型产品介绍-暖米绿模板.pptx",
+      "sha256": "016adbd421d4e99a1a00d70bd24e5470347e232f1a5f453adb1fce0305d74840",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "58cf0cae0743d576e569ed5142946e7efa30120ef8fffd850ba702e1f2baf26c"
+    },
+    {
+      "name": "friendly-apricot",
+      "status": "partial_open_motion",
+      "file": "examples/friendly-product/skins/apricot/亲和型产品介绍-奶油杏橙模板.pptx",
+      "sha256": "78950241915ab461f58987064e0d419d4e5aa263d5c4f243971d1efbec780b2c",
+      "checks": {
+        "open": true,
+        "forward": false,
+        "content_motion": true,
+        "back": false,
+        "exit_to_editor": false
+      },
+      "observed_sha256": "8846dd8b9ecd3fec5c5f2bae62e4424f5d95c14a89ff2acf5ccf5eb3f9a00467"
+    },
+    {
+      "name": "friendly-teal",
+      "status": "passed_representative_flow",
+      "file": "examples/friendly-product/skins/teal/亲和型产品介绍-柔和青绿模板.pptx",
+      "sha256": "15d8ab6c795e9eb96262378e7e65e9e6f9bc28582d7b21e1b6c2901c48364c18",
+      "checks": {
+        "open": true,
+        "forward": true,
+        "content_motion": true,
+        "back": true,
+        "exit_to_editor": true
+      },
+      "observed_sha256": "1b32986b0266dbdd27f6de04b9d54d2b70543dea9c92ac9bbdfd6f23ae25cc56"
+    },
+    {
+      "name": "arduino-opta",
+      "status": "partial_open_motion",
+      "file": "examples/customer-solutions/arduino-opta/Arduino-Opta-工业控制方案.pptx",
+      "sha256": "8feb06fd3c9dd685018f3d3231a5864c75295af0c29cfc3398d760c5c3525151",
+      "checks": {
+        "open": true,
+        "forward": false,
+        "content_motion": true,
+        "back": false,
+        "exit_to_editor": false
+      },
+      "observed_sha256": "0e0c1076b1bbdfbef094ffeb79521f978ff9e62a92f74196b749ec184de656bf"
+    },
+    {
+      "name": "aws-well-architected-review",
+      "status": "not_run",
+      "file": "examples/customer-solutions/aws-well-architected-review/AWS-Well-Architected-Review-服务方案.pptx",
+      "sha256": "fbfdf897e2b8fc03eb37ab0dc16ed62fc69e71ae3888f284df3af16e7effc2c1",
+      "observed_sha256": "afad572d0b32701c59191d5293a88c8f17fdd5618c3da28c51969c4229a9f126"
+    }
+  ],
+  "artifact_state": {
+    "current_sha256_binding": "current worktree PPTX after the 2026-10-31 npm run verify:examples rebuild",
+    "native_evidence_binding": "WPS screenshots/AX evidence was captured before the verification rebuild; observed_sha256 retains the exact binary hash used during WPS checks",
+    "post_check_rebuild": "2026-10-31"
+  }
+}

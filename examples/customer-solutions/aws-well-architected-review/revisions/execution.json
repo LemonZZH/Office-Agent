@@ -1,0 +1,869 @@
+{
+  "case": "aws-well-architected-review",
+  "executor": "Office-Agent subagent in Codex Desktop on macOS",
+  "model": "Host model identifier not exposed to this agent; no external model/human review claimed",
+  "skill_root": "<installed-skill>",
+  "skill_sha256": "505ba5cd5bfc0a6522dcadbb75a64fc24c1b19f8db7edcbaaca8e8eee282b4d8",
+  "build_entry_sha256": "9afe9a59b66b37213cd783ce9a89a96787f2e388ae436c98a7e43d0a9305fca2",
+  "run_kind": "Installed independent skill, external Unicode/space workspace, freshly generated each round",
+  "font_dir": "PPT_FONT_DIR (official Noto Sans CJK SC Regular/Bold, checked by doctor)",
+  "requests": {
+    "notice": "Authorized Agent edit scenarios from the project plan. No external human or model evaluation is claimed.",
+    "round_1": {
+      "type": "local_content",
+      "page": 8,
+      "request": "第8页明确费用边界：WA Tool本身没有额外收费，但AWS底层资源、顾问工时和整改实施需分别评估，不把评审服务写成免费。",
+      "before": "工具使用、评审咨询与整改实施分别核定范围和费用，服务内容以双方协议为准。",
+      "after": "WA Tool没有额外收费；AWS底层资源按使用计费。\n顾问工时与整改实施的范围、费用另行约定。",
+      "added_claim": "WA-C06"
+    },
+    "round_2": {
+      "type": "global_brand",
+      "request": "保持奶油白底，客户品牌主色换成暖紫、强调色换成低饱和绿；全局替换，文案与对象位置不动。",
+      "tokens": {
+        "PRIMARY": "6F536D",
+        "ACCENT": "446C5C",
+        "LINE": "E3D9E1",
+        "SURFACE": "F0E7ED",
+        "SERIES": [
+          "6F536D",
+          "9A8298",
+          "C3B2C1"
+        ]
+      }
+    },
+    "typesetting_refinement": "Final independent static review: add a sentence-boundary line break to keep parallel terms together; no fact, geometry, or motion change."
+  },
+  "local_difference": {
+    "slide_xml": [
+      8
+    ],
+    "notes_xml": [
+      8
+    ],
+    "geometry": [],
+    "entrance_targets": [],
+    "background": [],
+    "png": [
+      8
+    ]
+  },
+  "brand_difference": {
+    "slide_xml": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "notes_xml": [],
+    "without_colors": [],
+    "geometry": [],
+    "entrance_targets": [],
+    "background": [],
+    "png": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "runs": {
+    "baseline": {
+      "command": [
+        "python3",
+        "<installed-skill>/scripts/office_agent.py",
+        "build",
+        "<external-workspace>/aws-well-architected-review/source workspace",
+        "--out",
+        "<external-workspace>/aws-well-architected-review/baseline/AWS-Well-Architected-Review-服务方案.pptx",
+        "--render",
+        "--render-dir",
+        "<external-workspace>/aws-well-architected-review/baseline/render"
+      ],
+      "cwd": "<external-workspace>/aws-well-architected-review/source workspace",
+      "started_at": "2026-10-26T18:39:26.278598+00:00",
+      "finished_at": "2026-10-26T18:39:32.900733+00:00",
+      "exit_code": 0,
+      "pptx_sha256": "9c2cbd1bc03272b49415589a149691fb7fec4b7b080abb009e28ce14d2a7e03f",
+      "source_hashes": {
+        "content.json": "e20425ec68c8b1d2c019dcc4ab5b993a8b60ec7d4239284238a69b4565099b60",
+        "theme.js": "9d132cbd94e53785d68dca8504a0d9d85eaf768c7be17ac3db6c8abb78513ec0",
+        "outline.md": "0abfda76610da6e5337b4ee1c49cf2d27986c927823697703617175ed67eaf4c",
+        "source.json": "fd48867ecb50d7335fa4496710dd84105fed47d9985c39d9da18ac2a2e1dc2bf",
+        "source.md": "edff6434d87a26a6408bae630ddebaa1cf75772a44ff3ee2b0fc5e2e5529774f",
+        "brief.md": "f187f6199aeef45bf42e3ed8c5942d46c61321cc0f1f8ed6f579e0fd21939e42",
+        "motion.md": "dd1aac2525d2f2303c1ba0b9e5f1c77cc691cb5f69367c3a127301c61af3a86d",
+        "build.js": "5247a8e87392dff8e02c4199b7f82b415fe11f6216c3a0aa6cacf57aad37254a",
+        "anim.json": "9d4c5d8ec1b62bb6fdad8438d456c508ecff1114ce895aadc8e8dce49ad63ca4",
+        "assets/license.json": "ea8d9fc63328e9824343f73803199a4253cc2d3a2d92bbbaeaff6eb9cb062870"
+      },
+      "structure": {
+        "slide_xml": {
+          "1": "7e1d751eb8e9c71fd244f0ecec093c69936b8717b2a48690511ca7d647c20645",
+          "2": "8df58dd94f3f8e4bb1ed322f0d129f60ebda33ced3743301c1db56206cb8121a",
+          "3": "20958ce041c29c53768395227faa16282cbc98672f0c75ca4c9a3fd4425c5749",
+          "4": "6dcc474a6d8d6a0a02f614c5dbee298626aa0c893d572d13e02bdc320b3b6044",
+          "5": "6560da7f9fb466bc9399c2cbc11d8da91e954b05052f0185f1ba245132e29b9d",
+          "6": "903c9acabdc25d5729e21b0134974f79e626af3691b137ea6cabda475cee0b07",
+          "7": "7111b0765f6af5c1a56a543b168e0c00521674a9a12d3ff7050257dc31269309",
+          "8": "2bd9a1232a3946ed3a8a35f1631c77f913b7104ce31bf31e5010cd2b36e0dfc4",
+          "9": "fb745075a61ac9aba6757e38a0e098c8e8710cbce4b605319e75735088412233",
+          "10": "db761ac4c24c9b7732944f7195faec54a4cf590ec33c7f031912fd94d62b4f71"
+        },
+        "notes_xml": {
+          "1": "7e9eb21b20e80bee702159f858afdce369f33adbc6d78f7c9cbccbfe60fec74e",
+          "2": "d5e13276032ce38da907495c417ce496febd5a1a6cd9e18b3ab0157aa94e4d3a",
+          "3": "40905f5b0c61958b13c5466315c40a27b152cafa3857024de85e5d8dde1bab33",
+          "4": "c2f828cfd48b9d8aeda31c32160da29e5784e040f5637cd4395e29d4cd1c4c35",
+          "5": "07449f48708455c9d983b207714fecf26bf553e7aac5cf710891687d54661ae6",
+          "6": "a240297413a8a06f8f89659a128e45536347788cd6a5b092cac73e38871ed2fa",
+          "7": "c40f638a09616712858e00349ccd54c3d9813f680884755cf7014986bc0e77ae",
+          "8": "9d19119cb623399b8046d5cae93baf79c1e759646aee6adb769f40038186e20b",
+          "9": "d9b7e6ffe7b321708d69a8dc6f84c6aa419eacdc705f4e6fefd372e9417c72ef",
+          "10": "6214bd29b3a57b129d32144ea166f3955a17a22345247f6713fa4c99025dbb23"
+        },
+        "without_colors": {
+          "1": "00f4b01e6fd301ac6a470ed678834301f7e4705f6e1c62b59fc33009739c310a",
+          "2": "8fa35ab641c0c5c104bb1cd9a112af76f4571a9e391b6f3860c1f4512d190931",
+          "3": "65dcc1b104afe105d4242447d19ac2bd76c5d2be62493a4395d8a3f520584e5e",
+          "4": "361ce3d4bda9c3d24b2076408f2fa17e2e5fd878411a6c89707e8524e60d31ea",
+          "5": "d05e8d7273ed46ea0102649f6cea29b0e9cd4ab9b2300383ec4dce0e7cdb09af",
+          "6": "5647338b4b91b8f60bbe9fef5150120178e0dc33cf7f42291b28e428cf75d3ab",
+          "7": "c8624967d6f059a0e9c7889a4c29ba747b5fcfe9794fdcc78bcb48d471faef68",
+          "8": "34ad3b7a637f7147772742ca7bc8df41d83a3c75b603c477b4f5759beefff9bd",
+          "9": "9418b4f3468e12c06910f562781803bf9cfac65d56560e955008d367b266a4f1",
+          "10": "d6ea33f48a0cd95a45a8340d36d09ea5ecda1315c3128d20253d6ac15b962144"
+        },
+        "geometry": {
+          "1": "9b4f04ea3d17fd20d9ad4d0ea2a5401c46419056042d102a8a77e7e0859eef4b",
+          "2": "a0b2d063a793f0d6725b5bbc78af194f8fadaea1adcff9f655771526ce5d2d09",
+          "3": "be68eac8f4b5654ff13ddd55bd602687611f73f446af012320630256d3a6167f",
+          "4": "792cf139caf8bbe78f56e53578686aedacaea6ed2ddac38cd10a16bceb493a6b",
+          "5": "ca07c2cc1661de709b89a093bcc4fbe587f72aa5749120241b7ca89a9b46399f",
+          "6": "5985831a338cc0d107a181ca26a1ab8ee8c191b9654f341752dae6cc901a2cdf",
+          "7": "29f41af00acbca40c8de08ea0d7fc0f610780d9ac48bb890f0323fb36bbf2069",
+          "8": "c9f46d2e5e403b9f4bf9688fe25552593dd4d2f78670ecb2df3b7348226eea1e",
+          "9": "a4eadb824d0b2ef9ca10a18ec0f475405880ca21e29006a957a33800cd6ea28b",
+          "10": "44a9c18e1b2c40e368fa5f0f31240743ea4f0b70c3b857212a8251130d7c8c23"
+        },
+        "entrance_targets": {
+          "1": [
+            "cover-deliverable-0",
+            "cover-deliverable-1",
+            "cover-deliverable-2"
+          ],
+          "2": [
+            "workload-core",
+            "workload-input-0",
+            "workload-input-1",
+            "workload-input-2",
+            "workload-input-3"
+          ],
+          "3": [
+            "pillar-name-0",
+            "pillar-question-0",
+            "pillar-name-1",
+            "pillar-question-1",
+            "pillar-name-2",
+            "pillar-question-2",
+            "pillar-name-3",
+            "pillar-question-3",
+            "pillar-name-4",
+            "pillar-question-4",
+            "pillar-name-5",
+            "pillar-question-5"
+          ],
+          "4": [
+            "journey-step-0",
+            "journey-index-0",
+            "journey-link-0",
+            "journey-step-1",
+            "journey-index-1",
+            "journey-link-1",
+            "journey-step-2",
+            "journey-index-2",
+            "journey-link-2",
+            "journey-step-3",
+            "journey-index-3",
+            "journey-recheck"
+          ],
+          "5": [
+            "evidence-table",
+            "evidence-agreement"
+          ],
+          "6": [
+            "risk-table",
+            "risk-priority"
+          ],
+          "7": [
+            "deliverable-0",
+            "deliverable-1",
+            "deliverable-link-0",
+            "deliverable-2",
+            "deliverable-link-1"
+          ],
+          "8": [
+            "scope-name-0",
+            "scope-detail-0",
+            "scope-name-1",
+            "scope-detail-1",
+            "scope-name-2",
+            "scope-detail-2",
+            "cost-boundary"
+          ],
+          "9": [
+            "responsibility-table",
+            "business-decision"
+          ],
+          "10": []
+        },
+        "background": {
+          "1": [
+            "FCF7F0"
+          ],
+          "2": [
+            "FCF7F0"
+          ],
+          "3": [
+            "FCF7F0"
+          ],
+          "4": [
+            "FCF7F0"
+          ],
+          "5": [
+            "FCF7F0"
+          ],
+          "6": [
+            "FCF7F0"
+          ],
+          "7": [
+            "FCF7F0"
+          ],
+          "8": [
+            "FCF7F0"
+          ],
+          "9": [
+            "FCF7F0"
+          ],
+          "10": [
+            "FCF7F0"
+          ]
+        },
+        "native_charts": 0
+      },
+      "validation": {
+        "file": "AWS-Well-Architected-Review-服务方案.pptx",
+        "sha256": "9c2cbd1bc03272b49415589a149691fb7fec4b7b080abb009e28ce14d2a7e03f",
+        "structure": "passed",
+        "motion": [
+          {
+            "page": 1,
+            "content_effects": 3,
+            "static_reason": null
+          },
+          {
+            "page": 2,
+            "content_effects": 5,
+            "static_reason": null
+          },
+          {
+            "page": 3,
+            "content_effects": 12,
+            "static_reason": null
+          },
+          {
+            "page": 4,
+            "content_effects": 12,
+            "static_reason": null
+          },
+          {
+            "page": 5,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 6,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 7,
+            "content_effects": 5,
+            "static_reason": null
+          },
+          {
+            "page": 8,
+            "content_effects": 7,
+            "static_reason": null
+          },
+          {
+            "page": 9,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 10,
+            "content_effects": 0,
+            "static_reason": "单一收束结论与下一步输入完整停留，便于客户共同讨论范围"
+          }
+        ],
+        "static_render": "passed",
+        "converted_playback": "not_run",
+        "native_playback": "not_run",
+        "fact_check": "source mapping requires review; not automatically verified"
+      },
+      "png_sha256": {
+        "1": "434a67200f890d3aed853801fc8f66af62a060ecb7a2f04e7e294ab546a16eea",
+        "2": "edd4eba9a5c132ef9c9de6492dd3e0aac80bd294907f0f4d6f9b0cdb6f1b2791",
+        "3": "b538a57ea7a7c28f221b9cd11f8e81bd9d1527a67a8cbb9a82e02c8bcdd1e231",
+        "4": "896a4873dacd368483e08c2bcd60a95f9d024a3a46435936d51d7b1baf43dcd5",
+        "5": "a4731fe861f4d35077db3f8a0fb9ab9e51ee267565d85f8d0c83564b0679997e",
+        "6": "1f330215e6f793f24d368edabe0b4d7fbcb70211a75a1d45a2ae8ea124b887a1",
+        "7": "0c09d069df8efb8a652f19d891b85fadb56b4b15b377cfc1144a80d57a48434c",
+        "8": "09d86d18e5ebd3fe77c346e15ede934e8d3e2b60e3f59d2b7a47fffe0031e204",
+        "9": "f32e9fc495e7cfe6eeb7ebf5056d6122a00772f26babe17a8541ae21e4b6567e",
+        "10": "f5ad7dfbd3ac1164e921fb4435510a7150e91db0d7a619d699bba29af990b646"
+      }
+    },
+    "round_1": {
+      "command": [
+        "python3",
+        "<installed-skill>/scripts/office_agent.py",
+        "build",
+        "<external-workspace>/aws-well-architected-review/source workspace",
+        "--out",
+        "<external-workspace>/aws-well-architected-review/round-1/AWS-Well-Architected-Review-服务方案.pptx",
+        "--render",
+        "--render-dir",
+        "<external-workspace>/aws-well-architected-review/round-1/render"
+      ],
+      "cwd": "<external-workspace>/aws-well-architected-review/source workspace",
+      "started_at": "2026-10-26T18:39:32.905858+00:00",
+      "finished_at": "2026-10-26T18:39:39.418260+00:00",
+      "exit_code": 0,
+      "pptx_sha256": "128b7616de7033631648a3dc6de71ce8ddb3bdd629dd4e603e211d0ed01a330c",
+      "source_hashes": {
+        "content.json": "04c0712d39e9d96e302b5967d0f5bd6ec8a336b7d543e82f1a7b4cd5aa2fc512",
+        "theme.js": "9d132cbd94e53785d68dca8504a0d9d85eaf768c7be17ac3db6c8abb78513ec0",
+        "outline.md": "8df047bb862ad84813300087942917a0ecffc5849fb47f382513db0e97d10ad7",
+        "source.json": "50c89f5e74ff56e6a155291d6d0cc74dc24c47e1be021c4b6d2a55ef75056ce5",
+        "source.md": "b9d96bfa59a25667ac786c1977fc40cd5a054cc0b4e83ea637ebcf0cb5f93d2d",
+        "brief.md": "f187f6199aeef45bf42e3ed8c5942d46c61321cc0f1f8ed6f579e0fd21939e42",
+        "motion.md": "dd1aac2525d2f2303c1ba0b9e5f1c77cc691cb5f69367c3a127301c61af3a86d",
+        "build.js": "5247a8e87392dff8e02c4199b7f82b415fe11f6216c3a0aa6cacf57aad37254a",
+        "anim.json": "9d4c5d8ec1b62bb6fdad8438d456c508ecff1114ce895aadc8e8dce49ad63ca4",
+        "assets/license.json": "ea8d9fc63328e9824343f73803199a4253cc2d3a2d92bbbaeaff6eb9cb062870"
+      },
+      "structure": {
+        "slide_xml": {
+          "1": "7e1d751eb8e9c71fd244f0ecec093c69936b8717b2a48690511ca7d647c20645",
+          "2": "8df58dd94f3f8e4bb1ed322f0d129f60ebda33ced3743301c1db56206cb8121a",
+          "3": "20958ce041c29c53768395227faa16282cbc98672f0c75ca4c9a3fd4425c5749",
+          "4": "6dcc474a6d8d6a0a02f614c5dbee298626aa0c893d572d13e02bdc320b3b6044",
+          "5": "6560da7f9fb466bc9399c2cbc11d8da91e954b05052f0185f1ba245132e29b9d",
+          "6": "903c9acabdc25d5729e21b0134974f79e626af3691b137ea6cabda475cee0b07",
+          "7": "7111b0765f6af5c1a56a543b168e0c00521674a9a12d3ff7050257dc31269309",
+          "8": "1f7af7d70b4d488059b21642d2ffb929cdded8b14c611021171b38cdfa1754a3",
+          "9": "fb745075a61ac9aba6757e38a0e098c8e8710cbce4b605319e75735088412233",
+          "10": "db761ac4c24c9b7732944f7195faec54a4cf590ec33c7f031912fd94d62b4f71"
+        },
+        "notes_xml": {
+          "1": "7e9eb21b20e80bee702159f858afdce369f33adbc6d78f7c9cbccbfe60fec74e",
+          "2": "d5e13276032ce38da907495c417ce496febd5a1a6cd9e18b3ab0157aa94e4d3a",
+          "3": "40905f5b0c61958b13c5466315c40a27b152cafa3857024de85e5d8dde1bab33",
+          "4": "c2f828cfd48b9d8aeda31c32160da29e5784e040f5637cd4395e29d4cd1c4c35",
+          "5": "07449f48708455c9d983b207714fecf26bf553e7aac5cf710891687d54661ae6",
+          "6": "a240297413a8a06f8f89659a128e45536347788cd6a5b092cac73e38871ed2fa",
+          "7": "c40f638a09616712858e00349ccd54c3d9813f680884755cf7014986bc0e77ae",
+          "8": "b519823559e4c77589e7088a70ed138bd5be397fe3b0432f1a5ed98524a3b135",
+          "9": "d9b7e6ffe7b321708d69a8dc6f84c6aa419eacdc705f4e6fefd372e9417c72ef",
+          "10": "6214bd29b3a57b129d32144ea166f3955a17a22345247f6713fa4c99025dbb23"
+        },
+        "without_colors": {
+          "1": "00f4b01e6fd301ac6a470ed678834301f7e4705f6e1c62b59fc33009739c310a",
+          "2": "8fa35ab641c0c5c104bb1cd9a112af76f4571a9e391b6f3860c1f4512d190931",
+          "3": "65dcc1b104afe105d4242447d19ac2bd76c5d2be62493a4395d8a3f520584e5e",
+          "4": "361ce3d4bda9c3d24b2076408f2fa17e2e5fd878411a6c89707e8524e60d31ea",
+          "5": "d05e8d7273ed46ea0102649f6cea29b0e9cd4ab9b2300383ec4dce0e7cdb09af",
+          "6": "5647338b4b91b8f60bbe9fef5150120178e0dc33cf7f42291b28e428cf75d3ab",
+          "7": "c8624967d6f059a0e9c7889a4c29ba747b5fcfe9794fdcc78bcb48d471faef68",
+          "8": "ae9f22920cb973b881c2dd7726f300cccd578a3736cdf346e8845b78d4344d95",
+          "9": "9418b4f3468e12c06910f562781803bf9cfac65d56560e955008d367b266a4f1",
+          "10": "d6ea33f48a0cd95a45a8340d36d09ea5ecda1315c3128d20253d6ac15b962144"
+        },
+        "geometry": {
+          "1": "9b4f04ea3d17fd20d9ad4d0ea2a5401c46419056042d102a8a77e7e0859eef4b",
+          "2": "a0b2d063a793f0d6725b5bbc78af194f8fadaea1adcff9f655771526ce5d2d09",
+          "3": "be68eac8f4b5654ff13ddd55bd602687611f73f446af012320630256d3a6167f",
+          "4": "792cf139caf8bbe78f56e53578686aedacaea6ed2ddac38cd10a16bceb493a6b",
+          "5": "ca07c2cc1661de709b89a093bcc4fbe587f72aa5749120241b7ca89a9b46399f",
+          "6": "5985831a338cc0d107a181ca26a1ab8ee8c191b9654f341752dae6cc901a2cdf",
+          "7": "29f41af00acbca40c8de08ea0d7fc0f610780d9ac48bb890f0323fb36bbf2069",
+          "8": "c9f46d2e5e403b9f4bf9688fe25552593dd4d2f78670ecb2df3b7348226eea1e",
+          "9": "a4eadb824d0b2ef9ca10a18ec0f475405880ca21e29006a957a33800cd6ea28b",
+          "10": "44a9c18e1b2c40e368fa5f0f31240743ea4f0b70c3b857212a8251130d7c8c23"
+        },
+        "entrance_targets": {
+          "1": [
+            "cover-deliverable-0",
+            "cover-deliverable-1",
+            "cover-deliverable-2"
+          ],
+          "2": [
+            "workload-core",
+            "workload-input-0",
+            "workload-input-1",
+            "workload-input-2",
+            "workload-input-3"
+          ],
+          "3": [
+            "pillar-name-0",
+            "pillar-question-0",
+            "pillar-name-1",
+            "pillar-question-1",
+            "pillar-name-2",
+            "pillar-question-2",
+            "pillar-name-3",
+            "pillar-question-3",
+            "pillar-name-4",
+            "pillar-question-4",
+            "pillar-name-5",
+            "pillar-question-5"
+          ],
+          "4": [
+            "journey-step-0",
+            "journey-index-0",
+            "journey-link-0",
+            "journey-step-1",
+            "journey-index-1",
+            "journey-link-1",
+            "journey-step-2",
+            "journey-index-2",
+            "journey-link-2",
+            "journey-step-3",
+            "journey-index-3",
+            "journey-recheck"
+          ],
+          "5": [
+            "evidence-table",
+            "evidence-agreement"
+          ],
+          "6": [
+            "risk-table",
+            "risk-priority"
+          ],
+          "7": [
+            "deliverable-0",
+            "deliverable-1",
+            "deliverable-link-0",
+            "deliverable-2",
+            "deliverable-link-1"
+          ],
+          "8": [
+            "scope-name-0",
+            "scope-detail-0",
+            "scope-name-1",
+            "scope-detail-1",
+            "scope-name-2",
+            "scope-detail-2",
+            "cost-boundary"
+          ],
+          "9": [
+            "responsibility-table",
+            "business-decision"
+          ],
+          "10": []
+        },
+        "background": {
+          "1": [
+            "FCF7F0"
+          ],
+          "2": [
+            "FCF7F0"
+          ],
+          "3": [
+            "FCF7F0"
+          ],
+          "4": [
+            "FCF7F0"
+          ],
+          "5": [
+            "FCF7F0"
+          ],
+          "6": [
+            "FCF7F0"
+          ],
+          "7": [
+            "FCF7F0"
+          ],
+          "8": [
+            "FCF7F0"
+          ],
+          "9": [
+            "FCF7F0"
+          ],
+          "10": [
+            "FCF7F0"
+          ]
+        },
+        "native_charts": 0
+      },
+      "validation": {
+        "file": "AWS-Well-Architected-Review-服务方案.pptx",
+        "sha256": "128b7616de7033631648a3dc6de71ce8ddb3bdd629dd4e603e211d0ed01a330c",
+        "structure": "passed",
+        "motion": [
+          {
+            "page": 1,
+            "content_effects": 3,
+            "static_reason": null
+          },
+          {
+            "page": 2,
+            "content_effects": 5,
+            "static_reason": null
+          },
+          {
+            "page": 3,
+            "content_effects": 12,
+            "static_reason": null
+          },
+          {
+            "page": 4,
+            "content_effects": 12,
+            "static_reason": null
+          },
+          {
+            "page": 5,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 6,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 7,
+            "content_effects": 5,
+            "static_reason": null
+          },
+          {
+            "page": 8,
+            "content_effects": 7,
+            "static_reason": null
+          },
+          {
+            "page": 9,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 10,
+            "content_effects": 0,
+            "static_reason": "单一收束结论与下一步输入完整停留，便于客户共同讨论范围"
+          }
+        ],
+        "static_render": "passed",
+        "converted_playback": "not_run",
+        "native_playback": "not_run",
+        "fact_check": "source mapping requires review; not automatically verified"
+      },
+      "png_sha256": {
+        "1": "434a67200f890d3aed853801fc8f66af62a060ecb7a2f04e7e294ab546a16eea",
+        "2": "edd4eba9a5c132ef9c9de6492dd3e0aac80bd294907f0f4d6f9b0cdb6f1b2791",
+        "3": "b538a57ea7a7c28f221b9cd11f8e81bd9d1527a67a8cbb9a82e02c8bcdd1e231",
+        "4": "896a4873dacd368483e08c2bcd60a95f9d024a3a46435936d51d7b1baf43dcd5",
+        "5": "a4731fe861f4d35077db3f8a0fb9ab9e51ee267565d85f8d0c83564b0679997e",
+        "6": "1f330215e6f793f24d368edabe0b4d7fbcb70211a75a1d45a2ae8ea124b887a1",
+        "7": "0c09d069df8efb8a652f19d891b85fadb56b4b15b377cfc1144a80d57a48434c",
+        "8": "c92cadaeec0e6ea2682a0b57be034f4893ba87ad7d2d42fce3c11de02169b7e3",
+        "9": "f32e9fc495e7cfe6eeb7ebf5056d6122a00772f26babe17a8541ae21e4b6567e",
+        "10": "f5ad7dfbd3ac1164e921fb4435510a7150e91db0d7a619d699bba29af990b646"
+      }
+    },
+    "round_2": {
+      "command": [
+        "python3",
+        "<installed-skill>/scripts/office_agent.py",
+        "build",
+        "<external-workspace>/aws-well-architected-review/source workspace",
+        "--out",
+        "<external-workspace>/aws-well-architected-review/round-2/AWS-Well-Architected-Review-服务方案.pptx",
+        "--render",
+        "--render-dir",
+        "<external-workspace>/aws-well-architected-review/round-2/render"
+      ],
+      "cwd": "<external-workspace>/aws-well-architected-review/source workspace",
+      "started_at": "2026-10-26T18:39:39.420689+00:00",
+      "finished_at": "2026-10-26T18:39:45.960449+00:00",
+      "exit_code": 0,
+      "pptx_sha256": "79b3924ba97d34b351f92e86f1a1b619cd2b3c0efbadc6a212cdb13f5991bcd0",
+      "source_hashes": {
+        "content.json": "04c0712d39e9d96e302b5967d0f5bd6ec8a336b7d543e82f1a7b4cd5aa2fc512",
+        "theme.js": "59dba31ed54f5a3e9d53f92d2b0dbc165c0f09aa8b929a932e163a215380757e",
+        "outline.md": "8df047bb862ad84813300087942917a0ecffc5849fb47f382513db0e97d10ad7",
+        "source.json": "50c89f5e74ff56e6a155291d6d0cc74dc24c47e1be021c4b6d2a55ef75056ce5",
+        "source.md": "b9d96bfa59a25667ac786c1977fc40cd5a054cc0b4e83ea637ebcf0cb5f93d2d",
+        "brief.md": "f187f6199aeef45bf42e3ed8c5942d46c61321cc0f1f8ed6f579e0fd21939e42",
+        "motion.md": "dd1aac2525d2f2303c1ba0b9e5f1c77cc691cb5f69367c3a127301c61af3a86d",
+        "build.js": "5247a8e87392dff8e02c4199b7f82b415fe11f6216c3a0aa6cacf57aad37254a",
+        "anim.json": "9d4c5d8ec1b62bb6fdad8438d456c508ecff1114ce895aadc8e8dce49ad63ca4",
+        "assets/license.json": "ea8d9fc63328e9824343f73803199a4253cc2d3a2d92bbbaeaff6eb9cb062870"
+      },
+      "structure": {
+        "slide_xml": {
+          "1": "353c69831dedd4e16de7f310adfceee0d80f57714ba9e540adf5be1b939600c9",
+          "2": "0e46f21dd22f09c941e02d757561582f33bf455b437848b4307f31fdd22aff1a",
+          "3": "3f84e519d4102969ca8a337fb00ea936772c30f12ca2e8ea1c1843c84e97be17",
+          "4": "650dfa9b8a37c61ff1a9a676326d3a40a30a8db4c79548fa5a1b0dcb55b56493",
+          "5": "ed45501ad90fba6b75a85faf990d790c28b58ea2a125376cbce987b36217c45f",
+          "6": "a300a702a939920c75f1633e1e84425c7bae7d577164e152c92641a947487ea2",
+          "7": "fa6ba13a29cea93021487690ed1277f55f72c31aa999d7294af3963163c7a918",
+          "8": "fe63f1b233a960e41e18c14c092ad3abdedcf2aea851e6f14f88a65e34492092",
+          "9": "59df0550fce6e531f172059e037535ca6b097a57fdf0850e46745dc3ae20d1b5",
+          "10": "c2423894d67999cf75e057c406eadbf97f21ce054847589a2b87c8e039e1252f"
+        },
+        "notes_xml": {
+          "1": "7e9eb21b20e80bee702159f858afdce369f33adbc6d78f7c9cbccbfe60fec74e",
+          "2": "d5e13276032ce38da907495c417ce496febd5a1a6cd9e18b3ab0157aa94e4d3a",
+          "3": "40905f5b0c61958b13c5466315c40a27b152cafa3857024de85e5d8dde1bab33",
+          "4": "c2f828cfd48b9d8aeda31c32160da29e5784e040f5637cd4395e29d4cd1c4c35",
+          "5": "07449f48708455c9d983b207714fecf26bf553e7aac5cf710891687d54661ae6",
+          "6": "a240297413a8a06f8f89659a128e45536347788cd6a5b092cac73e38871ed2fa",
+          "7": "c40f638a09616712858e00349ccd54c3d9813f680884755cf7014986bc0e77ae",
+          "8": "b519823559e4c77589e7088a70ed138bd5be397fe3b0432f1a5ed98524a3b135",
+          "9": "d9b7e6ffe7b321708d69a8dc6f84c6aa419eacdc705f4e6fefd372e9417c72ef",
+          "10": "6214bd29b3a57b129d32144ea166f3955a17a22345247f6713fa4c99025dbb23"
+        },
+        "without_colors": {
+          "1": "00f4b01e6fd301ac6a470ed678834301f7e4705f6e1c62b59fc33009739c310a",
+          "2": "8fa35ab641c0c5c104bb1cd9a112af76f4571a9e391b6f3860c1f4512d190931",
+          "3": "65dcc1b104afe105d4242447d19ac2bd76c5d2be62493a4395d8a3f520584e5e",
+          "4": "361ce3d4bda9c3d24b2076408f2fa17e2e5fd878411a6c89707e8524e60d31ea",
+          "5": "d05e8d7273ed46ea0102649f6cea29b0e9cd4ab9b2300383ec4dce0e7cdb09af",
+          "6": "5647338b4b91b8f60bbe9fef5150120178e0dc33cf7f42291b28e428cf75d3ab",
+          "7": "c8624967d6f059a0e9c7889a4c29ba747b5fcfe9794fdcc78bcb48d471faef68",
+          "8": "ae9f22920cb973b881c2dd7726f300cccd578a3736cdf346e8845b78d4344d95",
+          "9": "9418b4f3468e12c06910f562781803bf9cfac65d56560e955008d367b266a4f1",
+          "10": "d6ea33f48a0cd95a45a8340d36d09ea5ecda1315c3128d20253d6ac15b962144"
+        },
+        "geometry": {
+          "1": "9b4f04ea3d17fd20d9ad4d0ea2a5401c46419056042d102a8a77e7e0859eef4b",
+          "2": "a0b2d063a793f0d6725b5bbc78af194f8fadaea1adcff9f655771526ce5d2d09",
+          "3": "be68eac8f4b5654ff13ddd55bd602687611f73f446af012320630256d3a6167f",
+          "4": "792cf139caf8bbe78f56e53578686aedacaea6ed2ddac38cd10a16bceb493a6b",
+          "5": "ca07c2cc1661de709b89a093bcc4fbe587f72aa5749120241b7ca89a9b46399f",
+          "6": "5985831a338cc0d107a181ca26a1ab8ee8c191b9654f341752dae6cc901a2cdf",
+          "7": "29f41af00acbca40c8de08ea0d7fc0f610780d9ac48bb890f0323fb36bbf2069",
+          "8": "c9f46d2e5e403b9f4bf9688fe25552593dd4d2f78670ecb2df3b7348226eea1e",
+          "9": "a4eadb824d0b2ef9ca10a18ec0f475405880ca21e29006a957a33800cd6ea28b",
+          "10": "44a9c18e1b2c40e368fa5f0f31240743ea4f0b70c3b857212a8251130d7c8c23"
+        },
+        "entrance_targets": {
+          "1": [
+            "cover-deliverable-0",
+            "cover-deliverable-1",
+            "cover-deliverable-2"
+          ],
+          "2": [
+            "workload-core",
+            "workload-input-0",
+            "workload-input-1",
+            "workload-input-2",
+            "workload-input-3"
+          ],
+          "3": [
+            "pillar-name-0",
+            "pillar-question-0",
+            "pillar-name-1",
+            "pillar-question-1",
+            "pillar-name-2",
+            "pillar-question-2",
+            "pillar-name-3",
+            "pillar-question-3",
+            "pillar-name-4",
+            "pillar-question-4",
+            "pillar-name-5",
+            "pillar-question-5"
+          ],
+          "4": [
+            "journey-step-0",
+            "journey-index-0",
+            "journey-link-0",
+            "journey-step-1",
+            "journey-index-1",
+            "journey-link-1",
+            "journey-step-2",
+            "journey-index-2",
+            "journey-link-2",
+            "journey-step-3",
+            "journey-index-3",
+            "journey-recheck"
+          ],
+          "5": [
+            "evidence-table",
+            "evidence-agreement"
+          ],
+          "6": [
+            "risk-table",
+            "risk-priority"
+          ],
+          "7": [
+            "deliverable-0",
+            "deliverable-1",
+            "deliverable-link-0",
+            "deliverable-2",
+            "deliverable-link-1"
+          ],
+          "8": [
+            "scope-name-0",
+            "scope-detail-0",
+            "scope-name-1",
+            "scope-detail-1",
+            "scope-name-2",
+            "scope-detail-2",
+            "cost-boundary"
+          ],
+          "9": [
+            "responsibility-table",
+            "business-decision"
+          ],
+          "10": []
+        },
+        "background": {
+          "1": [
+            "FCF7F0"
+          ],
+          "2": [
+            "FCF7F0"
+          ],
+          "3": [
+            "FCF7F0"
+          ],
+          "4": [
+            "FCF7F0"
+          ],
+          "5": [
+            "FCF7F0"
+          ],
+          "6": [
+            "FCF7F0"
+          ],
+          "7": [
+            "FCF7F0"
+          ],
+          "8": [
+            "FCF7F0"
+          ],
+          "9": [
+            "FCF7F0"
+          ],
+          "10": [
+            "FCF7F0"
+          ]
+        },
+        "native_charts": 0
+      },
+      "validation": {
+        "file": "AWS-Well-Architected-Review-服务方案.pptx",
+        "sha256": "79b3924ba97d34b351f92e86f1a1b619cd2b3c0efbadc6a212cdb13f5991bcd0",
+        "structure": "passed",
+        "motion": [
+          {
+            "page": 1,
+            "content_effects": 3,
+            "static_reason": null
+          },
+          {
+            "page": 2,
+            "content_effects": 5,
+            "static_reason": null
+          },
+          {
+            "page": 3,
+            "content_effects": 12,
+            "static_reason": null
+          },
+          {
+            "page": 4,
+            "content_effects": 12,
+            "static_reason": null
+          },
+          {
+            "page": 5,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 6,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 7,
+            "content_effects": 5,
+            "static_reason": null
+          },
+          {
+            "page": 8,
+            "content_effects": 7,
+            "static_reason": null
+          },
+          {
+            "page": 9,
+            "content_effects": 2,
+            "static_reason": null
+          },
+          {
+            "page": 10,
+            "content_effects": 0,
+            "static_reason": "单一收束结论与下一步输入完整停留，便于客户共同讨论范围"
+          }
+        ],
+        "static_render": "passed",
+        "converted_playback": "not_run",
+        "native_playback": "not_run",
+        "fact_check": "source mapping requires review; not automatically verified"
+      },
+      "png_sha256": {
+        "1": "ab360ae87ac5c333a2c094593488c71cecd56b2afdd3a584151b6b9c971bf274",
+        "2": "4f874588e5df1a601917b376f91207df46867d19896f6936e94e13ec3efa3ec8",
+        "3": "a42340b49eaca52b946f9f2e30cbece70ee0cc296f4e4715541f3c818bde2769",
+        "4": "b2f78c9fc571cfacce234cb3b4ca3f951409bddf8f26338ed9a2df11c2974bba",
+        "5": "92c9f49773c669b5256d35a30562b30a23875b09e9adcb641cc2fab9da280898",
+        "6": "7c1379d62439d8f62d6992b8843c19fe162775c054f4d72f1214297924dcc0a4",
+        "7": "327420db9cdbc994106a150ef5a2ced25e7b2b86f605afeee63b6fc07dccba4c",
+        "8": "3d276201eb51449197cf628af905905e5088eae8c90e366591e75a05f8b78aed",
+        "9": "3a606da0097749c26600d53f03e539ed0e05cf2d28f00585552b8027ee275da0",
+        "10": "5625768f88e8549bc5d33a248ae4b31ccb4ecf1e35e335bade93e24b04948a72"
+      }
+    }
+  },
+  "hash_scope": "Hashes identify these executions. ZIP metadata may differ after rebuild; semantic/XML comparisons describe edit isolation.",
+  "visual_review": "completed: final per-page self review, separate teammate Agent static review, and p8 refinement recheck where applicable; see visual-review.json",
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "typesetting_refinement_difference": {
+    "slide_xml": [
+      8
+    ],
+    "notes_xml": [],
+    "png": [
+      8
+    ]
+  },
+  "public_path_notice": "Machine-specific paths replaced with placeholders; exact commands/logs retained privately. Hashes and timestamps are unchanged."
+}

@@ -1,0 +1,72 @@
+{
+  "file": "Q3经营汇报-深空蓝金.pptx",
+  "sha256": "aa1a11188ab9df46c7642137446e36bc2769af5cf1c1acb983e6adba0597c734",
+  "structure": "passed",
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 3,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 9,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 4,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 8,
+      "static_reason": null
+    },
+    {
+      "page": 6,
+      "content_effects": 4,
+      "static_reason": null
+    },
+    {
+      "page": 7,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 8,
+      "content_effects": 16,
+      "static_reason": null
+    },
+    {
+      "page": 9,
+      "content_effects": 14,
+      "static_reason": null
+    },
+    {
+      "page": 10,
+      "content_effects": 8,
+      "static_reason": null
+    },
+    {
+      "page": 11,
+      "content_effects": 0,
+      "static_reason": "封底一次呈现结论与行动，不延后信息"
+    }
+  ],
+  "static_render": "not_run",
+  "style_consistency": {
+    "background_color": "0B1B33",
+    "background_art": "consistent",
+    "slides": 11
+  },
+  "local_media_paths_removed": 11,
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "fact_check": "source mapping requires review; not automatically verified"
+}

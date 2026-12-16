@@ -1,0 +1,6 @@
+{
+  "artifact_type": "docx",
+  "title": "国企智能审批合规审查系统 · 业务方案",
+  "template": "builtin-report-v1",
+  "sources": ["sources/brief.md"]
+}

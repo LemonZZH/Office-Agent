@@ -1,6 +1,6 @@
 // build.js — 动效能力演示 · animate.py v2
 const pptxgen = require("pptxgenjs");
-const T = require("./theme.js");
+const { T, writeDeck, makeMotion, addBackground } = require("../../.agents/skills/office-agent/scripts/deck_workspace.js")(__dirname, "动效能力演示.pptx");
 
 const p = new pptxgen();
 p.layout = "LAYOUT_WIDE";
@@ -10,12 +10,12 @@ p.title = "动效能力演示";
 const F = T.FONT, W = T.W, H = T.H, M = T.M;
 
 function page(s, title, sub, num, note) {
-  s.background = { color: T.BG };
+  addBackground(s);
   s.addText(title, { x: M, y: 0.42, w: 9, h: 0.6, fontSize: 30, bold: true,
     color: T.TEXT, fontFace: F, margin: 0 });
   if (sub) s.addText(sub, { x: M, y: 1.04, w: 11, h: 0.34, fontSize: 14,
     color: T.MUTED, fontFace: F, margin: 0 });
-  s.addText(`${num} / 8`, { x: W - M - 1.2, y: 7.08, w: 1.2, h: 0.3, fontSize: 12,
+  s.addText(`${num} / 9`, { x: W - M - 1.2, y: 7.08, w: 1.2, h: 0.3, fontSize: 12,
     color: T.MUTED, fontFace: F, align: "right", margin: 0 });
   if (note) s.addNotes(note);
 }
@@ -23,7 +23,7 @@ function page(s, title, sub, num, note) {
 // —— p1 封面 ——
 {
   const s = p.addSlide();
-  s.background = { color: T.BG };
+  addBackground(s, "cover");
   s.addText("动效，也是叙事", { objectName: "cover-title", x: 0, y: 2.7, w: W, h: 1.3,
     fontSize: 60, bold: true, color: T.ON_DARK, fontFace: F, align: "center", margin: 0 });
   s.addText("切换 · 滤镜 · 强调 · 路径 · 图表构建 · 逐段文字 · 退场", { objectName: "cover-sub",
@@ -59,6 +59,7 @@ function page(s, title, sub, num, note) {
   const s = p.addSlide();
   page(s, "强调效果", "不改变可见性，让关键元素跳出来", 3,
     "KPI 脉冲、圆环旋转、文字变色、色条生长；切换动效：fade。");
+  s.addImage({ objectName: "glow", path: "assets/glow.png", x: 0.25, y: 1.15, w: 4.9, h: 4.9, transparency: 35 });
   s.addText("128%", { objectName: "kpi-main", x: 0.9, y: 1.9, w: 3.6, h: 1.5,
     fontSize: 80, bold: true, color: T.ACCENT, fontFace: F, margin: 0 });
   s.addText("NRR 净收入留存", { x: 0.9, y: 3.45, w: 3.6, h: 0.4, fontSize: 15,
@@ -98,14 +99,14 @@ function page(s, title, sub, num, note) {
 // —— p5 图表构建 ——
 {
   const s = p.addSlide();
-  page(s, "图表构建", "柱状图按 category 逐根升起 · 折线图按 series 逐条画出", 5,
+  page(s, "图表构建", "PowerPoint：按类/按系列逐步构建 · WPS：图表随页面显示（兼容模式）", 5,
     "图表自身支持按类/按系列构建；切换动效：wipe。");
   s.addChart(p.charts.BAR, [{
     name: "季度营收（万元）", labels: ["Q1", "Q2", "Q3", "Q4E"], values: [3150, 3520, 4280, 5100],
   }], {
     objectName: "chart-cat", x: 0.7, y: 1.7, w: 6.0, h: 4.9, barDir: "col",
     chartColors: [T.SERIES[0], T.SERIES[0], T.ACCENT, T.SERIES[2]], varyColors: true,
-    chartArea: { fill: { color: T.BG } },
+    chartArea: { fill: { color: T.BG, transparency: 100 } },
     catAxisLabelColor: T.MUTED, catAxisLabelFontSize: 12, catAxisLabelFontFace: F,
     valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" },
     showValue: true, dataLabelPosition: "outEnd", dataLabelColor: T.TEXT,
@@ -118,7 +119,7 @@ function page(s, title, sub, num, note) {
     objectName: "chart-ser", x: 7.0, y: 1.7, w: 5.8, h: 4.9,
     chartColors: [T.SERIES[0], T.ACCENT], lineSize: 2.5, lineSmooth: false,
     lineDataSymbol: "circle", lineDataSymbolSize: 6,
-    chartArea: { fill: { color: T.BG } },
+    chartArea: { fill: { color: T.BG, transparency: 100 } },
     catAxisLabelColor: T.MUTED, catAxisLabelFontSize: 12, catAxisLabelFontFace: F,
     valAxisLabelColor: T.MUTED, valAxisLabelFontSize: 12, valAxisLabelFontFace: F,
     valGridLine: { color: T.GRID, size: 0.5 }, catGridLine: { style: "none" },
@@ -164,7 +165,7 @@ function page(s, title, sub, num, note) {
 // —— p8 封底 ——
 {
   const s = p.addSlide();
-  s.background = { color: T.BG };
+  addBackground(s, "end");
   s.addText("Office-Agent", { objectName: "end-title", x: 0, y: 3.0, w: W, h: 1.0,
     fontSize: 40, bold: true, color: T.ON_DARK, fontFace: F, align: "center",
     charSpacing: 6, margin: 0 });
@@ -173,4 +174,34 @@ function page(s, title, sub, num, note) {
   s.addNotes("切换动效：wheel。");
 }
 
-p.writeFile({ fileName: "动效能力演示.pptx" }).then(f => console.log("written:", f));
+// —— p9 联网动效素材 ——
+{
+  const s = p.addSlide();
+  addBackground(s);
+  s.addText("氛围动效素材", { x: M, y: 0.42, w: 9, h: 0.6, fontSize: 30, bold: true,
+    color: T.TEXT, fontFace: F, margin: 0 });
+  s.addText("默认演示本地 GIF；提供已确认许可的 motion-demo.mp4 后使用内嵌视频", { x: M, y: 1.04,
+    w: 11.5, h: 0.34, fontSize: 14, color: T.MUTED, fontFace: F, margin: 0 });
+  const hasVideo = require("node:fs").existsSync("assets/motion-demo.mp4");
+  const mediaY = hasVideo ? 1.7 : 2.3, mediaH = hasVideo ? 4.8 : 3.6;
+  if (hasVideo) {
+    s.addMedia({ type: "video", path: "assets/motion-demo.mp4", x: 0.7, y: mediaY, w: 6.4, h: mediaH });
+  } else {
+    makeMotion();
+    s.addImage({ path: "assets/motion-bg.gif", x: 0.7, y: mediaY, w: 6.4, h: mediaH });
+  }
+  s.addShape(p.shapes.RECTANGLE, { x: 0.68, y: mediaY - 0.02, w: 6.44, h: mediaH + 0.04,
+    fill: { color: T.BG, transparency: 100 }, line: { color: T.LINE, width: 1 } });
+  s.addText([
+    { text: "用法：", options: { bold: true, color: T.TEXT, breakLine: true } },
+    { text: "视频垫底 → 压暗蒙版 → 文字在上；", options: { breakLine: true } },
+    { text: "授权写入 assets/license.json 随 deck 存档；", options: { breakLine: true } },
+    { text: "零网络环境用 make_motion.py 本地生成 GIF 氛围层。", options: {} },
+  ], { x: 7.5, y: 2.0, w: 5.2, h: 3.6, fontSize: 15, color: T.MUTED, fontFace: F,
+    paraSpaceAfter: 12, margin: 0 });
+  s.addText("9 / 9", { x: W - M - 1.2, y: 7.08, w: 1.2, h: 0.3, fontSize: 12,
+    color: T.MUTED, fontFace: F, align: "right", margin: 0 });
+  s.addNotes("本页默认使用本地循环 GIF；可替换为已确认许可的视频，播放行为需在目标播放器验证。");
+}
+
+writeDeck(p).catch(error => { console.error(error); process.exitCode = 1; });

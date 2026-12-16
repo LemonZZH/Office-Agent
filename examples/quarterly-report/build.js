@@ -1,7 +1,7 @@
 // build.js — Q3 经营汇报 · 汇报档·墨蓝商务
 // 运行: node build.js  （先加载官方 pptx 技能规范；坐标全部从 theme.js 的 W/H/M 派生）
 const pptxgen = require("pptxgenjs");
-const T = require("./theme.js");
+const { T, writeDeck, addBackground } = require("../../.agents/skills/office-agent/scripts/deck_workspace.js")(__dirname, "Q3经营汇报-智能喂食器业务.pptx");
 
 const p = new pptxgen();
 p.layout = "LAYOUT_WIDE";
@@ -9,12 +9,12 @@ p.author = "Office-Agent";
 p.title = "Q3 经营汇报 — 智能喂食器业务";
 
 const F = T.FONT, W = T.W, H = T.H, M = T.M;
-const shadow = () => ({ type: "outer", color: "000000", blur: 6, offset: 2, angle: 45, opacity: 0.12 });
+const shadow = () => ({ type: "outer", color: T.SHADOW, blur: 6, offset: 2, angle: 45, opacity: 0.12 });
 
 // —— 通用骨架 ——
 function contentSlide(title, sub, note) {
   const s = p.addSlide();
-  s.background = { color: T.BG };
+  addBackground(s);
   s.addText(title, { x: M, y: 0.42, w: W - 2 * M, h: 0.6, fontSize: 30, bold: true,
     color: T.PRIMARY, fontFace: F, margin: 0 });
   if (sub) s.addText(sub, { x: M, y: 1.04, w: W - 2 * M, h: 0.34, fontSize: 14,
@@ -28,32 +28,28 @@ function footer(s, num, source) {
   s.addText(`${num} / 11`, { x: W - M - 1.2, y: 7.08, w: 1.2, h: 0.3, fontSize: 12,
     color: T.MUTED, fontFace: F, align: "right", margin: 0 });
 }
-function bigNum(s, txt, x, y, w, size, color) {
-  s.addText(txt, { x, y, w, h: (size * 1.45) / 72, fontSize: size, bold: true,
+function bigNum(s, txt, x, y, w, size, color, name) {
+  s.addText(txt, { ...(name ? { objectName: name } : {}), x, y, w, h: (size * 1.45) / 72, fontSize: size, bold: true,
     color: color || T.ACCENT, fontFace: F, margin: 0 });
 }
 function hairline(s, x, y, w) {
-  s.addShape(p.shapes.LINE, { x, y, w, h: 0, line: { color: "D7DEE8", width: 0.75 } });
+  s.addShape(p.shapes.LINE, { x, y, w, h: 0, line: { color: T.LINE, width: 0.75 } });
 }
 
 // —— p1 封面 ——
 {
   const s = p.addSlide();
-  s.background = { color: T.DARK };
-  s.addShape(p.shapes.OVAL, { x: 9.1, y: -2.2, w: 6.4, h: 6.4,
-    fill: { color: T.DARK, transparency: 100 }, line: { color: "2E4A6B", width: 1 } });
-  s.addShape(p.shapes.OVAL, { x: 10.4, y: 4.9, w: 3.6, h: 3.6,
-    fill: { color: T.DARK, transparency: 100 }, line: { color: "24405E", width: 1 } });
+  addBackground(s, "cover");
   s.addText("FEEDMEOW · 智能喂食器业务", { x: M, y: 0.55, w: 6, h: 0.32, fontSize: 13,
-    color: "8FA6C0", fontFace: F, charSpacing: 3, margin: 0 });
+    color: T.MUTED, fontFace: F, charSpacing: 3, margin: 0 });
   s.addText("Q3 经营汇报", { x: M, y: 2.55, w: 9.5, h: 1.15, fontSize: 54, bold: true,
-    color: "FFFFFF", fontFace: F, margin: 0 });
+    color: T.TEXT, fontFace: F, margin: 0 });
   s.addText("营收增长 · 成本归因 · Q4 行动", { x: M, y: 3.75, w: 9, h: 0.45,
-    fontSize: 20, color: "A8C0DC", fontFace: F, margin: 0 });
+    fontSize: 20, color: T.MUTED, fontFace: F, margin: 0 });
   s.addText([
     { text: "汇报人：经营分析组", options: { breakLine: true } },
     { text: "2026 年 10 月 · 数据为示例，仅供演示" },
-  ], { x: M, y: 6.45, w: 7, h: 0.7, fontSize: 13, color: "8FA6C0", fontFace: F,
+  ], { x: M, y: 6.45, w: 7, h: 0.7, fontSize: 13, color: T.MUTED, fontFace: F,
     paraSpaceAfter: 4, margin: 0 });
   s.addNotes("开场 30 秒：先说结论——增长达标、成本超支、Q4 两件事。");
 }
@@ -85,7 +81,7 @@ function hairline(s, x, y, w) {
   const s = contentSlide("关键进展", "Q3 四件大事",
     "时间线从左到右讲，每件事一句话，重点停在 F2 上量。");
   const y0 = 3.1;
-  s.addShape(p.shapes.LINE, { x: 1.1, y: y0, w: 11.1, h: 0, line: { color: "C9D4E2", width: 1.5 } });
+  s.addShape(p.shapes.LINE, { x: 1.1, y: y0, w: 11.1, h: 0, line: { color: T.LINE, width: 1.5 } });
   const nodes = [
     ["7 月", "F2 新品上量", "首月出货 3.2 万台", 1.1],
     ["8 月", "进驻头部渠道", "京东自营 + 天猫旗舰店", 4.1],
@@ -110,8 +106,8 @@ function hairline(s, x, y, w) {
 {
   const s = contentSlide("营收表现", "增长来自量价齐升，F2 贡献 42% 出货",
     "先报大数字，再读图：Q3 4,280 万超目标；Q4E 为目标值非预测。");
-  bigNum(s, "23%", M, 1.7, 3.4, 64, T.ACCENT);
-  s.addText("同比增长 · 超季度目标 5pct", { x: M, y: 3.1, w: 3.6, h: 0.4, fontSize: 15,
+  bigNum(s, "23%", M, 1.7, 3.4, 64, T.ACCENT, "kpi-growth");
+  s.addText("同比增长 · 超季度目标 5pct", { objectName: "growth-label", x: M, y: 3.1, w: 3.6, h: 0.4, fontSize: 15,
     color: T.MUTED, fontFace: F, margin: 0 });
   s.addText([
     { text: "Q3 营收 4,280 万", options: { breakLine: true, bold: true, fontSize: 18, color: T.TEXT } },
@@ -122,9 +118,10 @@ function hairline(s, x, y, w) {
     labels: ["Q1", "Q2", "Q3", "Q4 目标"],
     values: [3150, 3520, 4280, 5100],
   }], {
+    objectName: "chart-revenue",
     x: 4.6, y: 1.7, w: 8.1, h: 5.0, barDir: "col", barGapWidthPct: 60,
     chartColors: [T.SERIES[0], T.SERIES[0], T.ACCENT, T.SERIES[2]], varyColors: true,
-    chartArea: { fill: { color: T.BG } },
+    chartArea: { fill: { color: T.BG, transparency: 100 } },
     catAxisLabelColor: T.MUTED, catAxisLabelFontSize: 13, catAxisLabelFontFace: F,
     valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" },
     valAxisLineShow: false, serAxisLineShow: false,
@@ -145,8 +142,8 @@ function hairline(s, x, y, w) {
     values: [34, 22, 31, 13],
   }], {
     x: 0.8, y: 1.65, w: 5.6, h: 4.9, holeSize: 62,
-    chartColors: [T.ACCENT, "C2540A", T.SERIES[0], T.SERIES[2]],
-    chartArea: { fill: { color: T.BG } },
+    chartColors: [T.ACCENT, T.ACCENT2, T.SERIES[0], T.MUTED],
+    chartArea: { fill: { color: T.BG, transparency: 100 } },
     showPercent: false, showValue: false, showTitle: false,
     showLegend: true, legendPos: "b", legendColor: T.MUTED,
     legendFontSize: 13, legendFontFace: F,
@@ -176,7 +173,7 @@ function hairline(s, x, y, w) {
 // —— p6 产能与交付 ——
 {
   const s = contentSlide("产能与交付", "良率爬坡符合预期，交付周期回到常态",
-    "两个数字先说：97.2% 和 5.2 天；折线说明 9 月已稳定。");
+    "两个数字先说：97.2% 和 4.8 天；折线说明 9 月已稳定。");
   bigNum(s, "97.2%", M, 1.75, 4.2, 54, T.PRIMARY);
   s.addText("F2 良率（9 月末）", { x: M, y: 2.98, w: 4.2, h: 0.38, fontSize: 15,
     color: T.MUTED, fontFace: F, margin: 0 });
@@ -191,11 +188,11 @@ function hairline(s, x, y, w) {
     x: 5.2, y: 1.7, w: 7.5, h: 5.0,
     chartColors: [T.PRIMARY], lineSize: 2.5, lineSmooth: false,
     lineDataSymbol: "circle", lineDataSymbolSize: 6,
-    chartArea: { fill: { color: T.BG } },
+    chartArea: { fill: { color: T.BG, transparency: 100 } },
     catAxisLabelColor: T.MUTED, catAxisLabelFontSize: 12, catAxisLabelFontFace: F,
     valAxisLabelColor: T.MUTED, valAxisLabelFontSize: 12, valAxisLabelFontFace: F,
     valAxisMinVal: 92, valAxisMaxVal: 98,
-    valGridLine: { color: "E2E8F0", size: 0.5 }, catGridLine: { style: "none" },
+    valGridLine: { color: T.GRID, size: 0.5 }, catGridLine: { style: "none" },
     showValue: false, showLegend: false, showTitle: false,
   });
   s.addText("良率爬坡 · 周度", { x: 5.2, y: 6.62, w: 7.5, h: 0.3, fontSize: 12,
@@ -243,7 +240,7 @@ function hairline(s, x, y, w) {
   cards.forEach((c, i) => {
     const x = x0 + (i % 2) * (cw + gx), y = y0 + Math.floor(i / 2) * (ch + gy);
     s.addShape(p.shapes.ROUNDED_RECTANGLE, { x, y, w: cw, h: ch, rectRadius: 0.08,
-      fill: { color: T.CARD }, line: { color: "E3E9F1", width: 0.75 }, shadow: shadow() });
+      fill: { color: T.CARD }, line: { color: T.LINE, width: 0.75 }, shadow: shadow() });
     s.addText(c[0], { x: x + 0.35, y: y + 0.28, w: cw - 0.7, h: 0.45, fontSize: 19,
       bold: true, color: T.PRIMARY, fontFace: F, margin: 0 });
     s.addText(c[1], { x: x + 0.35, y: y + 0.85, w: cw - 0.7, h: 0.75, fontSize: 14.5,
@@ -267,7 +264,7 @@ function hairline(s, x, y, w) {
       fontFace: F, margin: 0 });
   });
   const y0 = 4.35;
-  s.addShape(p.shapes.LINE, { x: 1.3, y: y0, w: 10.7, h: 0, line: { color: "C9D4E2", width: 1.5 } });
+  s.addShape(p.shapes.LINE, { x: 1.3, y: y0, w: 10.7, h: 0, line: { color: T.LINE, width: 1.5 } });
   const miles = [["11 月", "物流新约生效"], ["11 月中", "渠道 A 上线"], ["12 月", "华东仓投产; 双十一复盘"], ["1 月", "年度目标锁定"]];
   miles.forEach((m2, i) => {
     const x = 1.3 + i * 2.68;
@@ -307,14 +304,12 @@ function hairline(s, x, y, w) {
 // —— p10 封底 ——
 {
   const s = p.addSlide();
-  s.background = { color: T.DARK };
-  s.addShape(p.shapes.OVAL, { x: -2.6, y: 3.8, w: 6.2, h: 6.2,
-    fill: { color: T.DARK, transparency: 100 }, line: { color: "24405E", width: 1 } });
+  addBackground(s, "end");
   s.addText("谢谢", { x: 0, y: 2.7, w: W, h: 1.1, fontSize: 48, bold: true,
-    color: "FFFFFF", fontFace: F, align: "center", margin: 0 });
+    color: T.TEXT, fontFace: F, align: "center", margin: 0 });
   s.addText("明细数据见经营看板 · 示例数据仅供演示", { x: 0, y: 3.95, w: W, h: 0.4,
-    fontSize: 15, color: "8FA6C0", fontFace: F, align: "center", margin: 0 });
+    fontSize: 15, color: T.MUTED, fontFace: F, align: "center", margin: 0 });
   s.addNotes("收尾：重复一遍三条结论，留 10 分钟问答。");
 }
 
-p.writeFile({ fileName: "Q3经营汇报-智能喂食器业务.pptx" }).then(f => console.log("written:", f));
+writeDeck(p).catch(error => { console.error(error); process.exitCode = 1; });

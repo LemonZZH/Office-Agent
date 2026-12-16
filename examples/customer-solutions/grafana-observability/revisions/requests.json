@@ -1,0 +1,26 @@
+{
+  "notice": "Authorized Agent edit scenarios from the project plan. No external human or model evaluation is claimed.",
+  "round_1": {
+    "type": "local_content",
+    "page": 8,
+    "request": "第8页补清数据查询边界：明确默认组织用户可查询组织数据源，Enterprise/Cloud的数据源权限能力需按方案核验；不要让客户误把仪表盘权限当数据隔离。",
+    "before": "先核对组织角色、文件夹权限与数据源凭据，按客户访问策略完成验证。",
+    "after": "默认组织用户可查询组织数据源。Enterprise / Cloud的数据源权限需按方案核验，后端访问策略仍须验证。",
+    "added_claim": "GF-C07"
+  },
+  "round_2": {
+    "type": "global_brand",
+    "request": "全稿保持珍珠白底，将客户品牌主色改为石墨蓝、强调色改为铜橙；只换全局颜色，不改内容和布局。",
+    "tokens": {
+      "PRIMARY": "355C70",
+      "ACCENT": "9C5A2B",
+      "LINE": "D5E1E8",
+      "SURFACE": "E8F0F4",
+      "SERIES": [
+        "355C70",
+        "6E8B9A",
+        "A4B8C2"
+      ]
+    }
+  }
+}

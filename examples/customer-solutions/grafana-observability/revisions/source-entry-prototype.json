@@ -1,0 +1,67 @@
+{
+  "entry": "<source-skill>/scripts/build_deck.py",
+  "render": true,
+  "sha256": "d1d50cd8720298cf224aabd0af1fa4bda9b717b34631b81932eabb60006497a8",
+  "validation": {
+    "file": "Grafana-客户观测方案.pptx",
+    "sha256": "d1d50cd8720298cf224aabd0af1fa4bda9b717b34631b81932eabb60006497a8",
+    "structure": "passed",
+    "motion": [
+      {
+        "page": 1,
+        "content_effects": 3,
+        "static_reason": null
+      },
+      {
+        "page": 2,
+        "content_effects": 9,
+        "static_reason": null
+      },
+      {
+        "page": 3,
+        "content_effects": 12,
+        "static_reason": null
+      },
+      {
+        "page": 4,
+        "content_effects": 4,
+        "static_reason": null
+      },
+      {
+        "page": 5,
+        "content_effects": 8,
+        "static_reason": null
+      },
+      {
+        "page": 6,
+        "content_effects": 6,
+        "static_reason": null
+      },
+      {
+        "page": 7,
+        "content_effects": 5,
+        "static_reason": null
+      },
+      {
+        "page": 8,
+        "content_effects": 4,
+        "static_reason": null
+      },
+      {
+        "page": 9,
+        "content_effects": 3,
+        "static_reason": null
+      },
+      {
+        "page": 10,
+        "content_effects": 0,
+        "static_reason": "单一收束结论与下一步输入完整停留，便于客户共同讨论范围"
+      }
+    ],
+    "static_render": "passed",
+    "converted_playback": "not_run",
+    "native_playback": "not_run",
+    "fact_check": "source mapping requires review; not automatically verified"
+  },
+  "note": "Prototype built before final padding/flow refinements. It is not the final installed-skill revision evidence."
+}

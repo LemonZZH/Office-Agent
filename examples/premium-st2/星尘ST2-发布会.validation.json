@@ -1,0 +1,71 @@
+{
+  "artifact_type": "pptx",
+  "file": "星尘ST2-发布会.pptx",
+  "sha256": "6138c09016ca79331a2beb6d1c0e18f6521a82ecf4fc71380b9a1be1945db6f9",
+  "structure": "passed",
+  "content": "not_run",
+  "sources": "not_run",
+  "external_links": "passed",
+  "static_render": "not_run",
+  "native_ui": "not_run",
+  "slides": 10,
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 1,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 2,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 1,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 6,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 6,
+      "static_reason": null
+    },
+    {
+      "page": 6,
+      "content_effects": 14,
+      "static_reason": null
+    },
+    {
+      "page": 7,
+      "content_effects": 3,
+      "static_reason": null
+    },
+    {
+      "page": 8,
+      "content_effects": 6,
+      "static_reason": null
+    },
+    {
+      "page": 9,
+      "content_effects": 1,
+      "static_reason": null
+    },
+    {
+      "page": 10,
+      "content_effects": 2,
+      "static_reason": null
+    }
+  ],
+  "style_consistency": {
+    "background_color": "141210",
+    "background_art": "consistent",
+    "slides": 10
+  },
+  "converted_playback": "not_run",
+  "native_playback": "not_run"
+}

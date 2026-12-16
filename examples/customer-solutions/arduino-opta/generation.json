@@ -1,0 +1,39 @@
+{
+  "executor": "Project-defined Office-Agent subagent in Codex Desktop",
+  "planning_order": [
+    "official source ingestion",
+    "brief",
+    "outline",
+    "motion",
+    "theme/build/anim source",
+    "source-entry prototype",
+    "full static review/refinement",
+    "installed external baseline",
+    "local revision",
+    "global brand revision",
+    "final full static review"
+  ],
+  "source_entry_prototype": "revisions/source-entry-prototype.json",
+  "installed_entry": "<installed-skill>/scripts/office_agent.py build <external-workspace> --render",
+  "installed_revision_record": "revisions/execution.json",
+  "published_artifact": "Arduino-Opta-工业控制方案.pptx",
+  "latest_artifact_validation": "Arduino-Opta-工业控制方案.validation.json",
+  "source_materials": [
+    "source.md",
+    "source.json"
+  ],
+  "same_material_task": "task.md",
+  "revision_requests": "revisions/requests.json",
+  "review_records": [
+    "visual-review.json",
+    "material-validation.json",
+    "validation.md"
+  ],
+  "models_and_review": "No exact host model metadata available. Producing Agent and separate teammate Agent static inspections recorded; no human blind review or external model evaluation fabricated.",
+  "playback": {
+    "converted": "not_run",
+    "native_powerpoint_or_wps": "not_run"
+  },
+  "private_materials": "None; no private decks or customer materials were read or mixed into these cases.",
+  "hash_scope": "Historical installed revision hashes stay in execution.json. Latest adjacent validation.json binds current output after any rebuild."
+}

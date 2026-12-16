@@ -1,12 +1,20 @@
 {
   "name": "office-agent",
-  "version": "0.1.0",
-  "description": "A ZCode agent that turns any input — a sentence, a document, a photo — into a polished PPT, refined through conversation.",
-  "main": "index.js",
+  "version": "0.2.0-rc.1",
+  "description": "Portable agent skill for editable PPTX, DOCX and XLSX artifacts with source-aware revisions and validation.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "python3 -m unittest discover -s tests -v",
+    "verify:examples": "python3 tests/verify_examples.py",
+    "doctor": "python3 tools/office_agent.py doctor",
+    "pack:skill": "python3 tools/office_agent.py pack --out dist/office-agent.zip",
+    "studio:build": "npm --prefix frontend install && npm --prefix frontend run build",
+    "studio:start": "python3 -m backend.main",
+    "studio:dev:frontend": "npm --prefix frontend run dev",
+    "studio:mcp": "python3 -m backend.mcp_server",
+    "eval:studio": "python3 benchmarks/run_studio_eval.py --provider demo"
   },
-  "keywords": "[\"ppt\",\"pptx\",\"agent\",\"zcode\",\"slides\",\"presentation\"]",
+  "keywords": ["office", "ppt", "pptx", "docx", "xlsx", "agent-skills", "sales-engineering", "presentation", "reports", "workbooks"],
+  "engines": {"node": ">=18"},
   "author": "",
   "license": "MIT",
   "dependencies": {

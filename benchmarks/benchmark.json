@@ -1,0 +1,42 @@
+{
+  "protocol_version": 1,
+  "identity_terms": [],
+  "conditions": {
+    "page_budget": null,
+    "time_limit_seconds": null,
+    "human_editing_minutes_limit": null,
+    "network_policy": null,
+    "asset_policy": null,
+    "player_environment": null,
+    "font_environment": null
+  },
+  "scenarios": [
+    {
+      "id": "software-observability",
+      "request": "requests/software-observability.md",
+      "materials": ["../examples/customer-solutions/grafana-observability/source.md", "../examples/customer-solutions/grafana-observability/source.json"],
+      "candidates": {
+        "office_agent": {"status": "pending", "pptx": "../examples/customer-solutions/grafana-observability/Grafana-客户观测方案.pptx", "run": {}},
+        "ppt_master": {"status": "pending", "pptx": null, "run": {}}
+      }
+    },
+    {
+      "id": "industrial-edge-control",
+      "request": "requests/industrial-edge-control.md",
+      "materials": ["../examples/customer-solutions/arduino-opta/source.md", "../examples/customer-solutions/arduino-opta/source.json"],
+      "candidates": {
+        "office_agent": {"status": "pending", "pptx": "../examples/customer-solutions/arduino-opta/Arduino-Opta-工业控制方案.pptx", "run": {}},
+        "ppt_master": {"status": "pending", "pptx": null, "run": {}}
+      }
+    },
+    {
+      "id": "professional-architecture-review",
+      "request": "requests/professional-architecture-review.md",
+      "materials": ["../examples/customer-solutions/aws-well-architected-review/source.md", "../examples/customer-solutions/aws-well-architected-review/source.json"],
+      "candidates": {
+        "office_agent": {"status": "pending", "pptx": "../examples/customer-solutions/aws-well-architected-review/AWS-Well-Architected-Review-服务方案.pptx", "run": {}},
+        "ppt_master": {"status": "pending", "pptx": null, "run": {}}
+      }
+    }
+  ]
+}

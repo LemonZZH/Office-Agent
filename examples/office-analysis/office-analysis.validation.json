@@ -1,0 +1,64 @@
+{
+  "artifact_type": "xlsx",
+  "file": "office-analysis.xlsx",
+  "sha256": "c93a11d3e15de2b280653ec1ecca7c11f1c22d91b4b0c5d74ba06993b28a85fc",
+  "structure": "passed",
+  "content": "passed",
+  "sources": "passed",
+  "external_links": "passed",
+  "static_render": "passed",
+  "native_ui": "passed_representative_flow",
+  "sheets": [
+    "月度数据",
+    "指标汇总",
+    "来源与口径"
+  ],
+  "formulas": [
+    {
+      "sheet": "指标汇总",
+      "cell": "B2",
+      "formula": "=SUM(月度数据!B2:B5)",
+      "cached_value": 638
+    },
+    {
+      "sheet": "指标汇总",
+      "cell": "B3",
+      "formula": "=SUM(月度数据!C2:C5)",
+      "cached_value": 349
+    },
+    {
+      "sheet": "指标汇总",
+      "cell": "B4",
+      "formula": "=B2-B3",
+      "cached_value": 289
+    },
+    {
+      "sheet": "指标汇总",
+      "cell": "B5",
+      "formula": "=B4/B2",
+      "cached_value": 0.452978056426332
+    }
+  ],
+  "recalculation": "passed",
+  "native_ui_details": {
+    "application": "WPS Office",
+    "platform": "macOS",
+    "status": "passed_representative_flow",
+    "open": "passed",
+    "sheet_navigation": "passed_3_sheets",
+    "formula_results": {
+      "B2": 638,
+      "B3": 349,
+      "B4": 289,
+      "B5": 0.452978056426332
+    },
+    "formula_recalculation": "passed_mutation_undo_120_to_121_638_to_639_and_back",
+    "exit": "passed_to_wps_home_after_discarding_test_change",
+    "limits": [
+      "Microsoft Excel app was not available in the native app inventory",
+      "print pagination view was not exercised"
+    ],
+    "evidence": ".verification/wps-native-2026-10-27/office-analysis-wps-summary-final.png",
+    "evidence_log": ".verification/wps-native-2026-10-27/office-analysis-wps-check.log"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "file": "亲和型产品介绍-柔和青绿模板.pptx",
+  "sha256": "3fd4ce558ca1a5a605c3c59953ea1e6f0bcc6db02d17aaaa476719e5f26fd02d",
+  "structure": "passed",
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 5,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 5,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 13,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 25,
+      "static_reason": null
+    },
+    {
+      "page": 6,
+      "content_effects": 0,
+      "static_reason": "封底完整呈现收束短句，不延后信息"
+    }
+  ],
+  "static_render": "not_run",
+  "style_consistency": {
+    "background_color": "F3F8F5",
+    "background_art": "not_applicable",
+    "slides": 6
+  },
+  "local_media_paths_removed": 0,
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "fact_check": "source mapping requires review; not automatically verified"
+}

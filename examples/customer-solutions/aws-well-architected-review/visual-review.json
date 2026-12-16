@@ -1,0 +1,86 @@
+{
+  "reviewer": "Producing Office-Agent subagent, full-size per-page self review",
+  "reviewed_at": "2026-10-26T18:42:00.816329+00:00",
+  "pages": [
+    {
+      "page": 1,
+      "image": "render/slide-01.png",
+      "sha256": "ab360ae87ac5c333a2c094593488c71cecd56b2afdd3a584151b6b9c971bf274",
+      "verdict": "pass",
+      "observations": "暖底、标题与交付物层级清晰，独立服务示例边界可读。"
+    },
+    {
+      "page": 2,
+      "image": "render/slide-02.png",
+      "sha256": "4f874588e5df1a601917b376f91207df46867d19896f6936e94e13ec3efa3ec8",
+      "verdict": "pass",
+      "observations": "工作负载中心与四项输入分组明确，评审非审计条件可见。"
+    },
+    {
+      "page": 3,
+      "image": "render/slide-03.png",
+      "sha256": "a42340b49eaca52b946f9f2e30cbece70ee0cc296f4e4715541f3c818bde2769",
+      "verdict": "pass",
+      "observations": "六支柱开放网格排印均衡，提问均为示例，无评分或结果暗示。"
+    },
+    {
+      "page": 4,
+      "image": "render/slide-04.png",
+      "sha256": "b2f78c9fc571cfacce234cb3b4ca3f951409bddf8f26338ed9a2df11c2974bba",
+      "verdict": "pass",
+      "observations": "四步过程和复查结论关联明确，箭头方向完整。"
+    },
+    {
+      "page": 5,
+      "image": "render/slide-05.png",
+      "sha256": "92c9f49773c669b5256d35a30562b30a23875b09e9adcb641cc2fab9da280898",
+      "verdict": "pass",
+      "observations": "证据表与资料约定层级清楚，未索取密钥或生产数据。"
+    },
+    {
+      "page": 6,
+      "image": "render/slide-06.png",
+      "sha256": "7c1379d62439d8f62d6992b8843c19fe162775c054f4d72f1214297924dcc0a4",
+      "verdict": "pass",
+      "observations": "待核查样表全部为待确认状态，表格与优先级说明不重叠。"
+    },
+    {
+      "page": 7,
+      "image": "render/slide-07.png",
+      "sha256": "327420db9cdbc994106a150ef5a2ced25e7b2b86f605afeee63b6fc07dccba4c",
+      "verdict": "pass",
+      "observations": "交付物到责任/复查的关系连续，三块说明留白完整。"
+    },
+    {
+      "page": 8,
+      "image": "render/slide-08.png",
+      "sha256": "3d276201eb51449197cf628af905905e5088eae8c90e366591e75a05f8b78aed",
+      "verdict": "pass",
+      "observations": "工具、咨询、整改分区明确；费用说明在句间换行，服务范围与费用保持同一行。"
+    },
+    {
+      "page": 9,
+      "image": "render/slide-09.png",
+      "sha256": "3a606da0097749c26600d53f03e539ed0e05cf2d28f00585552b8027ee275da0",
+      "verdict": "pass",
+      "observations": "双方责任矩阵可读，客户保留决策权的结论突出。"
+    },
+    {
+      "page": 10,
+      "image": "render/slide-10.png",
+      "sha256": "5625768f88e8549bc5d33a248ae4b31ccb4ecf1e35e335bade93e24b04948a72",
+      "verdict": "pass",
+      "observations": "静态启动条件与下一步层级明确，无虚构联系人和日期。"
+    }
+  ],
+  "blockers": [],
+  "reference_comparison": "借鉴实际浏览参考的留白、字阶、开放比较和连续读序。成品采用原创原生示意与事实表，未复制参考摄影/模板，未声称像素等同。",
+  "independent_static_review": "Two teammate Agents separately inspected Grafana+Opta 20 pages and AWS 10 pages. Their two p8 nonblocking orphan-line suggestions were corrected and re-rendered. This is not human blind review.",
+  "layers": {
+    "structure": "passed installed build and QA",
+    "static_render": "passed, all 10 pages individually inspected",
+    "converted_playback": "not_run",
+    "native_playback": "not_run"
+  },
+  "limitations": "No PowerPoint/WPS slideshow, converted playback, customer implementation, device test, or independent human score is claimed."
+}

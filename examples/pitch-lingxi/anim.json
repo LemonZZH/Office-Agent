@@ -1,17 +1,92 @@
 {
-  "transition": {"type": "fade", "speed": "med"},
+  "transition": {
+    "type": "fade",
+    "speed": "med"
+  },
   "slides": {
-    "1":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 500, "stagger": 200}],
-    "2":  [{"target": "*", "effect": "flyIn", "dir": "left", "trigger": "afterPrev", "dur": 400, "stagger": 150}],
-    "3":  [{"target": "*", "effect": "flyIn", "dir": "left", "trigger": "afterPrev", "dur": 400, "stagger": 120}],
-    "4":  [{"target": "*", "effect": "wipe", "dir": "down", "trigger": "afterPrev", "dur": 500, "stagger": 150}],
-    "5":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 400, "stagger": 150}],
-    "6":  [{"target": "*", "effect": "wipe", "dir": "right", "trigger": "afterPrev", "dur": 450, "stagger": 120}],
-    "7":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 400, "stagger": 100}],
-    "8":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 400, "stagger": 120}],
-    "9":  [{"target": "*", "effect": "flyIn", "dir": "bottom", "trigger": "afterPrev", "dur": 400, "stagger": 120}],
-    "10": [{"target": "*", "effect": "flyIn", "dir": "left", "trigger": "afterPrev", "dur": 400, "stagger": 120}],
-    "11": [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 450, "stagger": 150}],
-    "12": []
+    "1": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "2": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "3": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "4": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "5": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "6": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "7": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "8": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "9": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "10": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "11": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ],
+    "12": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
+      }
+    ]
   }
 }

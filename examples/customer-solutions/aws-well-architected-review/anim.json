@@ -1,0 +1,336 @@
+{
+  "transition": {
+    "type": "fade",
+    "dur": 450
+  },
+  "static_slides": {
+    "10": "单一收束结论与下一步输入完整停留，便于客户共同讨论范围"
+  },
+  "slides": {
+    "1": [
+      {
+        "target": "cover-deliverable-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "cover-deliverable-1",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "cover-deliverable-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      }
+    ],
+    "2": [
+      {
+        "target": "workload-core",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "workload-input-0",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      },
+      {
+        "target": "workload-input-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "workload-input-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "workload-input-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      }
+    ],
+    "3": [
+      {
+        "target": "pillar-name-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-question-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-name-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-question-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-name-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-question-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-name-3",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 550
+      },
+      {
+        "target": "pillar-question-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-name-4",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-question-4",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-name-5",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "pillar-question-5",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      }
+    ],
+    "4": [
+      {
+        "target": "journey-step-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-index-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-link-0",
+        "effect": "wipe",
+        "trigger": "withPrev",
+        "dur": 250,
+        "delay": 200,
+        "dir": "right"
+      },
+      {
+        "target": "journey-step-1",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-index-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-link-1",
+        "effect": "wipe",
+        "trigger": "withPrev",
+        "dur": 250,
+        "delay": 200,
+        "dir": "right"
+      },
+      {
+        "target": "journey-step-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-index-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-link-2",
+        "effect": "wipe",
+        "trigger": "withPrev",
+        "dur": 250,
+        "delay": 200,
+        "dir": "right"
+      },
+      {
+        "target": "journey-step-3",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-index-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 400
+      },
+      {
+        "target": "journey-recheck",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 550
+      }
+    ],
+    "5": [
+      {
+        "target": "evidence-table",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 650
+      },
+      {
+        "target": "evidence-agreement",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      }
+    ],
+    "6": [
+      {
+        "target": "risk-table",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 650
+      },
+      {
+        "target": "risk-priority",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      }
+    ],
+    "7": [
+      {
+        "target": "deliverable-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 550
+      },
+      {
+        "target": "deliverable-1",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 550
+      },
+      {
+        "target": "deliverable-link-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "deliverable-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "deliverable-link-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      }
+    ],
+    "8": [
+      {
+        "target": "scope-name-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 400
+      },
+      {
+        "target": "scope-detail-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 400
+      },
+      {
+        "target": "scope-name-1",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 400
+      },
+      {
+        "target": "scope-detail-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 400
+      },
+      {
+        "target": "scope-name-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 400
+      },
+      {
+        "target": "scope-detail-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 400
+      },
+      {
+        "target": "cost-boundary",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      }
+    ],
+    "9": [
+      {
+        "target": "responsibility-table",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 650
+      },
+      {
+        "target": "business-decision",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      }
+    ],
+    "10": []
+  }
+}

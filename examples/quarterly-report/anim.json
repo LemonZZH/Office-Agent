@@ -6,109 +6,90 @@
   "slides": {
     "1": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "fade",
-        "trigger": "afterPrev",
-        "dur": 450,
-        "stagger": 180
+        "trigger": "afterPrev"
       }
     ],
     "2": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "fade",
-        "trigger": "afterPrev",
-        "dur": 400,
-        "stagger": 120
+        "trigger": "afterPrev"
       }
     ],
     "3": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "flyIn",
-        "dir": "left",
-        "trigger": "afterPrev",
-        "dur": 400,
-        "stagger": 100
+        "trigger": "afterPrev"
       }
     ],
     "4": [
       {
         "target": "kpi-growth",
-        "effect": "fade",
+        "effect": "zoomIn",
         "trigger": "afterPrev",
         "dur": 450
       },
       {
-        "target": "growth-label",
-        "effect": "fade",
+        "target": "kpi-growth",
+        "effect": "pulse",
         "trigger": "afterPrev",
-        "dur": 350
+        "dur": 600,
+        "repeat": 1
       },
       {
-        "target": "chart-revenue",
-        "effect": "wipe",
-        "dir": "right",
-        "trigger": "afterPrev",
-        "dur": 700,
-        "chart": "category"
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev"
       }
     ],
     "5": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "fade",
-        "trigger": "afterPrev",
-        "dur": 400,
-        "stagger": 150
+        "trigger": "afterPrev"
       }
     ],
     "6": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "fade",
-        "trigger": "afterPrev",
-        "dur": 400,
-        "stagger": 120
+        "trigger": "afterPrev"
       }
     ],
     "7": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "fade",
-        "trigger": "afterPrev",
-        "dur": 350,
-        "stagger": 100
+        "trigger": "afterPrev"
       }
     ],
     "8": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "flyIn",
-        "dir": "bottom",
-        "trigger": "afterPrev",
-        "dur": 400,
-        "stagger": 150
+        "trigger": "afterPrev"
       }
     ],
     "9": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "fade",
-        "trigger": "afterPrev",
-        "dur": 400,
-        "stagger": 120
+        "trigger": "afterPrev"
       }
     ],
     "10": [
       {
+        "effect": "auto",
         "target": "*",
-        "effect": "fade",
-        "trigger": "afterPrev",
-        "dur": 400,
-        "stagger": 150
+        "trigger": "afterPrev"
       }
     ],
     "11": []
+  },
+  "static_slides": {
+    "11": "封底一次呈现结论与行动，不延后信息"
   }
 }

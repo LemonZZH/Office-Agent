@@ -1,0 +1,87 @@
+{
+  "reviewer": "Producing Office-Agent subagent, full-size per-page self review",
+  "reviewed_at": "2026-10-26T18:42:00.816329+00:00",
+  "pages": [
+    {
+      "page": 1,
+      "image": "render/slide-01.png",
+      "sha256": "cbc3d66e830d77d4d19ed8cc7a86b5fc0284abfcb9a53960a4fa24351082c8b3",
+      "verdict": "pass",
+      "observations": "主标题与产品路径形成双焦点层级，图示边距完整，统一浅背景。"
+    },
+    {
+      "page": 2,
+      "image": "render/slide-02.png",
+      "sha256": "14e5aaf799b3d7c8966989a5b16596af5ea70860b54a8582265a1b0e87da1890",
+      "verdict": "pass",
+      "observations": "三类后端汇线完整连接Grafana，再指向运维团队；线条无断裂或压字。"
+    },
+    {
+      "page": 3,
+      "image": "render/slide-03.png",
+      "sha256": "2289a26a84e397fe566a33afd857573b519948d33ccc356e54025a920dfe540b",
+      "verdict": "pass",
+      "observations": "开放四步流程保持连续读序，编号与标题对齐，没有重复卡片。"
+    },
+    {
+      "page": 4,
+      "image": "render/slide-04.png",
+      "sha256": "1b8e47b034e580b3d1da2016c835f2646a4b62f23ed4645d3021eeaafad0af82",
+      "verdict": "pass",
+      "observations": "三类值班问题并列可读，信息结构明确标为示意，无虚构数值。"
+    },
+    {
+      "page": 5,
+      "image": "render/slide-05.png",
+      "sha256": "07eaf198aea167f28e6d1c43569765913fae91265c37f9359c3a4ac2e70c339d",
+      "verdict": "pass",
+      "observations": "固定看板与Explore开放双栏对照，追问路径和例子清晰。"
+    },
+    {
+      "page": 6,
+      "image": "render/slide-06.png",
+      "sha256": "c064428bc201adad6b6fe9808c0dc0b44ac4f49076aa6f68abc26f8ab9e23d56",
+      "verdict": "pass",
+      "observations": "规则、通知、响应责任按因果顺序排列，结论与页脚间距充分。"
+    },
+    {
+      "page": 7,
+      "image": "render/slide-07.png",
+      "sha256": "2cf247d55ee1bed7fe3fa4841470e5957e90df9b592ea9f5675bd9a3b3c857b4",
+      "verdict": "pass",
+      "observations": "部署职责两列基准对齐，分隔线克制，底部共同责任易读。"
+    },
+    {
+      "page": 8,
+      "image": "render/slide-08.png",
+      "sha256": "34aead0f9dd66662beffa9e61e9bee57e4dbaf1d992e08d93f50a747e9c51176",
+      "verdict": "pass",
+      "observations": "权限职责与数据源边界分区，局部新增说明两行完整可读，来源常驻。"
+    },
+    {
+      "page": 9,
+      "image": "render/slide-09.png",
+      "sha256": "10bd7a5d1c3d3cc6db118122b6e9b8e7f643a1ec45496da7fb2174df9a7ccede",
+      "verdict": "pass",
+      "observations": "原生验收表与两个讲解提示不重叠，来源/条件完整。"
+    },
+    {
+      "page": 10,
+      "image": "render/slide-10.png",
+      "sha256": "19528ef4bec409b20194f34dce147da3455c1c0fe34a8f968953a67f0302cbb1",
+      "verdict": "pass",
+      "observations": "静态收束结论、输入角色与下一步分层明确，无内容溢出。"
+    }
+  ],
+  "blockers": [],
+  "reference_comparison": "借鉴实际浏览参考的留白、字阶、开放比较和连续读序。成品采用原创原生示意与事实表，未复制参考摄影/模板，未声称像素等同。",
+  "independent_static_review": "Two teammate Agents separately inspected Grafana+Opta 20 pages and AWS 10 pages. Their two p8 nonblocking orphan-line suggestions were corrected and re-rendered. This is not human blind review.",
+  "layers": {
+    "structure": "passed installed build and QA",
+    "static_render": "passed, all 10 pages individually inspected",
+    "converted_playback": "not_run",
+    "native_playback": "representative_wps_passed",
+    "native_playback_evidence": ".verification/native-playback-grafana.json"
+  },
+  "limitations": "The representative WPS macOS flow is recorded separately; no PowerPoint slideshow, converted playback, full-deck WPS certification, customer implementation, device test, or independent human score is claimed."
+}

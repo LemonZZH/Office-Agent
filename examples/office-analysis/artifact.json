@@ -1,0 +1,6 @@
+{
+  "artifact_type": "xlsx",
+  "title": "经营分析模板",
+  "template": "builtin-operations-v1",
+  "sources": ["sources/brief.md"]
+}

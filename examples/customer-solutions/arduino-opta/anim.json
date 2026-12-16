@@ -1,0 +1,352 @@
+{
+  "transition": {
+    "type": "fade",
+    "dur": 450
+  },
+  "static_slides": {
+    "10": "单一收束结论与下一步输入完整停留，便于客户共同讨论范围"
+  },
+  "slides": {
+    "1": [
+      {
+        "target": "cover-device",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 650
+      },
+      {
+        "target": "cover-input",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "cover-output",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "cover-input-link",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "cover-output-link",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      }
+    ],
+    "2": [
+      {
+        "target": "control-level-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "control-level-1",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 500
+      },
+      {
+        "target": "control-link-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      },
+      {
+        "target": "control-level-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "control-link-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 500
+      }
+    ],
+    "3": [
+      {
+        "target": "input-count",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "output-count",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      },
+      {
+        "target": "point-table",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      }
+    ],
+    "4": [
+      {
+        "target": "common-ports",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 500
+      },
+      {
+        "target": "variant-table",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      },
+      {
+        "target": "variant-question",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      }
+    ],
+    "5": [
+      {
+        "target": "sketch-title",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "sketch-detail",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "plc-title",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "plc-languages",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "development-check",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      }
+    ],
+    "6": [
+      {
+        "target": "local-heading",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "local-io",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "network-heading",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      },
+      {
+        "target": "network-options",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "network-link",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "network-purpose",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      }
+    ],
+    "7": [
+      {
+        "target": "rating-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 600
+      },
+      {
+        "target": "rating-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "rating-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      },
+      {
+        "target": "install-title",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 600
+      },
+      {
+        "target": "install-checks",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 600
+      }
+    ],
+    "8": [
+      {
+        "target": "gate-index-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-name-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-detail-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-index-1",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-name-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-detail-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-index-2",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-name-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-detail-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-index-3",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-name-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "gate-detail-3",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 350
+      },
+      {
+        "target": "protection-boundary",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 650
+      }
+    ],
+    "9": [
+      {
+        "target": "verify-stage-0",
+        "effect": "fade",
+        "trigger": "afterPrev",
+        "dur": 550
+      },
+      {
+        "target": "verify-index-0",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "verify-link-0",
+        "effect": "wipe",
+        "trigger": "withPrev",
+        "dur": 250,
+        "delay": 300,
+        "dir": "right"
+      },
+      {
+        "target": "verify-stage-1",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 550
+      },
+      {
+        "target": "verify-index-1",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      },
+      {
+        "target": "verify-link-1",
+        "effect": "wipe",
+        "trigger": "withPrev",
+        "dur": 250,
+        "delay": 300,
+        "dir": "right"
+      },
+      {
+        "target": "verify-stage-2",
+        "effect": "fade",
+        "trigger": "click",
+        "dur": 550
+      },
+      {
+        "target": "verify-index-2",
+        "effect": "fade",
+        "trigger": "withPrev",
+        "dur": 550
+      }
+    ],
+    "10": []
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "file": "灵犀会议机-天使轮路演.pptx",
+  "sha256": "4d9e154290a3aec61e9d70abddee6ba2790363178a80cc239e36e2c1e1713e45",
+  "structure": "passed",
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 3,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 7,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 20,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 9,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 9,
+      "static_reason": null
+    },
+    {
+      "page": 6,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 7,
+      "content_effects": 1,
+      "static_reason": null
+    },
+    {
+      "page": 8,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 9,
+      "content_effects": 9,
+      "static_reason": null
+    },
+    {
+      "page": 10,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 11,
+      "content_effects": 3,
+      "static_reason": null
+    },
+    {
+      "page": 12,
+      "content_effects": 2,
+      "static_reason": null
+    }
+  ],
+  "static_render": "not_run",
+  "style_consistency": {
+    "background_color": "0B1B33",
+    "background_art": "consistent",
+    "slides": 12
+  },
+  "local_media_paths_removed": 12,
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "fact_check": "source mapping requires review; not automatically verified"
+}

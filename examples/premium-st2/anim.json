@@ -1,15 +1,119 @@
 {
-  "transition": {"type": "fade", "speed": "slow"},
+  "transition": {
+    "type": "fade",
+    "speed": "slow"
+  },
   "slides": {
-    "1":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 900, "stagger": 300}],
-    "2":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 800, "stagger": 250}],
-    "3":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 900}],
-    "4":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 700, "stagger": 200}],
-    "5":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 800, "stagger": 250}],
-    "6":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 700, "stagger": 180}],
-    "7":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 900, "stagger": 250}],
-    "8":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 600, "stagger": 150}],
-    "9":  [{"target": "*", "effect": "fade", "trigger": "afterPrev", "dur": 900}],
-    "10": []
+    "1": [
+      {
+        "target": "amb-orb-1",
+        "effect": "move",
+        "dx": 0.14,
+        "dy": 0.06,
+        "trigger": "ambient",
+        "delay": 0,
+        "dur": 11000,
+        "autoRev": true,
+        "repeat": "indefinite"
+      },
+      {
+        "target": "amb-orb-2",
+        "effect": "move",
+        "dx": -0.12,
+        "dy": 0.09,
+        "trigger": "ambient",
+        "delay": 1500,
+        "dur": 13000,
+        "autoRev": true,
+        "repeat": "indefinite"
+      },
+      {
+        "target": "cover-title",
+        "effect": "zoomIn",
+        "trigger": "afterPrev",
+        "dur": 600
+      }
+    ],
+    "2": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "3": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "4": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "5": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "6": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "7": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "8": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "9": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ],
+    "10": [
+      {
+        "effect": "auto",
+        "target": "*",
+        "trigger": "afterPrev",
+        "dur": 650,
+        "stagger": 200
+      }
+    ]
   }
 }

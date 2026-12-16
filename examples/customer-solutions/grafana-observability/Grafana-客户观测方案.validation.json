@@ -1,0 +1,67 @@
+{
+  "file": "Grafana-客户观测方案.pptx",
+  "sha256": "ea8b5beef7e401478884ebdfdf8f5ad92168ddf3e7439ddb5fad4aef1110fd07",
+  "structure": "passed",
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 3,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 11,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 4,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 8,
+      "static_reason": null
+    },
+    {
+      "page": 6,
+      "content_effects": 6,
+      "static_reason": null
+    },
+    {
+      "page": 7,
+      "content_effects": 5,
+      "static_reason": null
+    },
+    {
+      "page": 8,
+      "content_effects": 4,
+      "static_reason": null
+    },
+    {
+      "page": 9,
+      "content_effects": 3,
+      "static_reason": null
+    },
+    {
+      "page": 10,
+      "content_effects": 0,
+      "static_reason": "单一收束结论与下一步输入完整停留，便于客户共同讨论范围"
+    }
+  ],
+  "static_render": "not_run",
+  "style_consistency": {
+    "background_color": "F3F8F5",
+    "background_art": "not_applicable",
+    "slides": 10
+  },
+  "local_media_paths_removed": 0,
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "fact_check": "source mapping requires review; not automatically verified"
+}

@@ -1,0 +1,15 @@
+{
+  "status": "pending",
+  "pptx": null,
+  "run": {
+    "tool_version": null,
+    "model": null,
+    "model_settings": {},
+    "system_prompt_or_skill_reference": null,
+    "prompt_file": null,
+    "asset_permissions": null,
+    "manual_interventions": [],
+    "human_editing_minutes": null,
+    "elapsed_seconds": null
+  }
+}

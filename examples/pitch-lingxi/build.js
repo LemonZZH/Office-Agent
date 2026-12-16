@@ -1,6 +1,6 @@
 // build.js — 灵犀会议机 · 天使轮路演 · 路演档·深空蓝金（12 页，全深色）
 const pptxgen = require("pptxgenjs");
-const T = require("./theme.js");
+const { T, writeDeck, addBackground } = require("../../.agents/skills/office-agent/scripts/deck_workspace.js")(__dirname, "灵犀会议机-天使轮路演.pptx");
 
 const p = new pptxgen();
 p.layout = "LAYOUT_WIDE";
@@ -11,7 +11,7 @@ const F = T.FONT, W = T.W, H = T.H, M = T.M;
 
 function contentSlide(title, sub, note) {
   const s = p.addSlide();
-  s.background = { color: T.BG };
+  addBackground(s);
   s.addText(title, { x: M, y: 0.42, w: W - 2 * M, h: 0.6, fontSize: 30, bold: true,
     color: T.TEXT, fontFace: F, margin: 0 });
   if (sub) s.addText(sub, { x: M, y: 1.04, w: W - 2 * M, h: 0.34, fontSize: 14,
@@ -27,7 +27,8 @@ function footer(s, num, source) {
 }
 function bigNum(s, txt, x, y, w, size, color) {
   s.addText(txt, { x, y, w, h: (size * 1.45) / 72, fontSize: size, bold: true,
-    color: color || T.ACCENT, fontFace: F, margin: 0 });
+    color: color || T.ACCENT,
+    fontFace: (T.FONT_DISPLAY && size >= 56) ? T.FONT_DISPLAY : F, margin: 0 });
 }
 function hairline(s, x, y, w) {
   s.addShape(p.shapes.LINE, { x, y, w, h: 0, line: { color: T.LINE, width: 0.75 } });
@@ -36,11 +37,7 @@ function hairline(s, x, y, w) {
 // —— p1 封面 ——
 {
   const s = p.addSlide();
-  s.background = { color: T.BG };
-  s.addShape(p.shapes.OVAL, { x: 8.9, y: -2.4, w: 6.8, h: 6.8,
-    fill: { color: T.BG, transparency: 100 }, line: { color: T.LINE, width: 1 } });
-  s.addShape(p.shapes.OVAL, { x: 10.6, y: 4.7, w: 3.9, h: 3.9,
-    fill: { color: T.BG, transparency: 100 }, line: { color: "1A3457", width: 1 } });
+  addBackground(s, "cover");
   s.addText("LINGXI · 天使轮融资路演", { x: M, y: 0.55, w: 7, h: 0.32, fontSize: 13,
     color: T.MUTED, fontFace: F, charSpacing: 3, margin: 0 });
   s.addText("灵犀会议机", { x: M, y: 2.45, w: 10, h: 1.1, fontSize: 54, bold: true,
@@ -118,7 +115,7 @@ function hairline(s, x, y, w) {
   s.addText("SAM · 60 亿", { x: cx - 1.6, y: cy - 1.38, w: 3.2, h: 0.35, fontSize: 14,
     bold: true, color: T.TEXT, fontFace: F, align: "center", margin: 0 });
   s.addText("SOM\n3 亿", { x: cx - 0.75, y: cy - 0.55, w: 1.5, h: 1.1, fontSize: 15,
-    bold: true, color: "0B1B33", fontFace: F, align: "center", valign: "middle", margin: 0 });
+    bold: true, color: T.BG, fontFace: F, align: "center", valign: "middle", margin: 0 });
   const legend = [
     ["400 亿", "TAM · 企业会议设备与效率软件", T.MUTED],
     ["60 亿", "SAM · 智能会议终端与配套 SaaS", T.PRIMARY],
@@ -195,19 +192,21 @@ function hairline(s, x, y, w) {
     ["部署成本", "低", "单台 2 万起", "硬件 2,999 · 订阅"],
   ];
   const tableData = [
-    head.map((h, i) => ({ text: h, options: { fill: { color: "1E3A5F" }, color: "FFFFFF",
+    head.map((h, i) => ({ text: h, options: { fill: { color: T.PRIMARY }, color: T.ON_DARK,
       bold: true, fontSize: 14, fontFace: F, align: i === 0 ? "left" : "left" } })),
     ...rows.map((r, ri) => r.map((c, ci) => ({
       text: c,
       options: {
-        fill: { color: ri === 1 && ci === 3 ? T.ACCENT : (ri % 2 ? "0F2747" : T.CARD) },
-        color: ci === 3 && ri === 1 ? "0B1B33" : (ci === 3 ? T.ACCENT : (ci === 0 ? T.MUTED : T.TEXT)),
+        fill: { color: ri === 1 && ci === 3 ? T.ACCENT : (ri % 2 ? T.GRID : T.CARD) },
+        color: ci === 3 && ri === 1 ? T.BG : (ci === 3 ? T.ACCENT : (ci === 0 ? T.MUTED : T.TEXT)),
         bold: ci === 3 || ci === 0,
         fontSize: 13, fontFace: F,
       },
     }))),
   ];
-  s.addTable(tableData, { x: M, y: 1.9, w: W - 2 * M, colW: [2.2, 3.4, 3.4, 3.83],
+  const tableWidth = W - 2 * M;
+  const colW = [2.2, 3.4, 3.4, 3.83].map(width => width * tableWidth / 12.83);
+  s.addTable(tableData, { x: M, y: 1.9, w: tableWidth, h: tableData.length * 0.75, colW,
     rowH: 0.75, border: { pt: 0.75, color: T.LINE }, valign: "middle" });
   s.addText("差异化的本质：别人停在「记录」，灵犀走到「跟进」。",
     { x: M, y: 5.6, w: W - 2 * M, h: 0.45, fontSize: 16, bold: true, color: T.ACCENT,
@@ -252,7 +251,7 @@ function hairline(s, x, y, w) {
     s.addShape(p.shapes.OVAL, { x: x + 1.35, y: 1.95, w: 1.2, h: 1.2,
       fill: { color: i === 1 ? T.ACCENT : T.PRIMARY } });
     s.addText(t[0], { x: x + 1.35, y: 1.95, w: 1.2, h: 1.2, fontSize: 30, bold: true,
-      color: "FFFFFF", fontFace: F, align: "center", valign: "middle", margin: 0 });
+      color: T.ON_DARK, fontFace: F, align: "center", valign: "middle", margin: 0 });
     s.addText(t[1], { x, y: 3.4, w: 3.9, h: 0.45, fontSize: 17, bold: true,
       color: T.TEXT, fontFace: F, align: "center", margin: 0 });
     s.addText(t[2], { x: x + 0.25, y: 3.9, w: 3.4, h: 1.1, fontSize: 13,
@@ -291,6 +290,7 @@ function hairline(s, x, y, w) {
 {
   const s = contentSlide("融资计划", "天使轮 · 800 万元",
     "大数字开口：800 万、出让 10%；环形图讲用途，收在里程碑。");
+  s.addImage({ objectName: "glow", path: "assets/glow.png", x: M - 1.1, y: 0.9, w: 6.8, h: 6.8, transparency: 40 });
   bigNum(s, "800 万", M, 2.0, 4.6, 56, T.ACCENT);
   s.addText("出让 10%（示例条款）", { x: M, y: 3.2, w: 4.6, h: 0.4, fontSize: 16,
     color: T.MUTED, fontFace: F, margin: 0 });
@@ -302,8 +302,8 @@ function hairline(s, x, y, w) {
     values: [50, 30, 20],
   }], {
     x: 6.4, y: 1.6, w: 6.2, h: 5.1, holeSize: 60,
-    chartColors: [T.PRIMARY, T.ACCENT, "64748B"],
-    chartArea: { fill: { color: T.BG } },
+    chartColors: [T.PRIMARY, T.ACCENT, T.SERIES[2]],
+    chartArea: { fill: { color: T.BG, transparency: 100 } },
     showPercent: false, showValue: false, showTitle: false,
     showLegend: true, legendPos: "b", legendColor: T.MUTED,
     legendFontSize: 13, legendFontFace: F,
@@ -315,9 +315,7 @@ function hairline(s, x, y, w) {
 // —— p12 封底 ——
 {
   const s = p.addSlide();
-  s.background = { color: T.BG };
-  s.addShape(p.shapes.OVAL, { x: -2.8, y: 3.6, w: 6.6, h: 6.6,
-    fill: { color: T.BG, transparency: 100 }, line: { color: T.LINE, width: 1 } });
+  addBackground(s, "end");
   s.addText("让每个会议，都有人跟进。", { x: 0, y: 2.75, w: W, h: 1.0, fontSize: 40,
     bold: true, color: T.TEXT, fontFace: F, align: "center", margin: 0 });
   s.addText("灵犀会议机 · contact@lingxi.example.com · 示例数据仅供演示",
@@ -326,4 +324,4 @@ function hairline(s, x, y, w) {
   s.addNotes("收在定位句，留问答。");
 }
 
-p.writeFile({ fileName: "灵犀会议机-天使轮路演.pptx" }).then(f => console.log("written:", f));
+writeDeck(p).catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,27 @@
+{
+  "notice": "Authorized Agent edit scenarios from the project plan. No external human or model evaluation is claimed.",
+  "round_1": {
+    "type": "local_content",
+    "page": 8,
+    "request": "第8页明确费用边界：WA Tool本身没有额外收费，但AWS底层资源、顾问工时和整改实施需分别评估，不把评审服务写成免费。",
+    "before": "工具使用、评审咨询与整改实施分别核定范围和费用，服务内容以双方协议为准。",
+    "after": "WA Tool没有额外收费；AWS底层资源按使用计费。\n顾问工时与整改实施的范围、费用另行约定。",
+    "added_claim": "WA-C06"
+  },
+  "round_2": {
+    "type": "global_brand",
+    "request": "保持奶油白底，客户品牌主色换成暖紫、强调色换成低饱和绿；全局替换，文案与对象位置不动。",
+    "tokens": {
+      "PRIMARY": "6F536D",
+      "ACCENT": "446C5C",
+      "LINE": "E3D9E1",
+      "SURFACE": "F0E7ED",
+      "SERIES": [
+        "6F536D",
+        "9A8298",
+        "C3B2C1"
+      ]
+    }
+  },
+  "typesetting_refinement": "Final independent static review: add a sentence-boundary line break to keep parallel terms together; no fact, geometry, or motion change."
+}

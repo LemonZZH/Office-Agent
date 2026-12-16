@@ -1,0 +1,16 @@
+{
+  "title": "国企智能审批合规审查系统 · 业务方案",
+  "subtitle": "结构化报告样例｜可编辑 DOCX",
+  "toc": true,
+  "blocks": [
+    {"kind": "heading", "level": 1, "text": "方案摘要"},
+    {"kind": "paragraph", "text": "本样例演示如何把业务材料组织成可追溯、可继续编辑的方案报告。具体结论应以实际材料和核验记录为准。"},
+    {"kind": "image", "path": "assets/overview.png", "caption": "图 1 · 统一来源与审批节点示意"},
+    {"kind": "heading", "level": 1, "text": "业务边界"},
+    {"kind": "table", "rows": [["模块", "输出", "核验方式"], ["材料摄入", "段落、表格、图片锚点", "来源哈希"], ["合规审查", "规则与依据清单", "人工复核"], ["审批协同", "状态与下一步", "流程演练"]]},
+    {"kind": "heading", "level": 2, "text": "落地节奏"},
+    {"kind": "paragraph", "text": "先完成材料盘点与口径确认，再以小范围流程验证规则覆盖和审查留痕，最后扩展到更多审批类型。"}
+  ],
+  "sources": [{"id": "S1", "label": "sources/brief.md · 公开样例说明"}],
+  "revisions": [{"date": "2026-10-31", "change": "创建可编辑报告样例"}]
+}

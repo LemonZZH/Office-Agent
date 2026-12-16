@@ -1,0 +1,62 @@
+{
+  "file": "动效能力演示.pptx",
+  "sha256": "231c34f29b68f16952ca2939e803a9ec24486434b424db8772c622edd0e4d767",
+  "structure": "passed",
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 2,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 24,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 5,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 2,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 0,
+      "static_reason": "本页原生图表保持静态以兼容 WPS；不启用可能隐藏图表的进退场构建"
+    },
+    {
+      "page": 6,
+      "content_effects": 4,
+      "static_reason": null
+    },
+    {
+      "page": 7,
+      "content_effects": 14,
+      "static_reason": null
+    },
+    {
+      "page": 8,
+      "content_effects": 2,
+      "static_reason": null
+    },
+    {
+      "page": 9,
+      "content_effects": 0,
+      "static_reason": "本页展示内嵌 GIF/视频素材，不叠加原生内容进场"
+    }
+  ],
+  "static_render": "not_run",
+  "style_consistency": {
+    "background_color": "0B1B33",
+    "background_art": "consistent",
+    "slides": 9
+  },
+  "local_media_paths_removed": 9,
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "fact_check": "source mapping requires review; not automatically verified"
+}

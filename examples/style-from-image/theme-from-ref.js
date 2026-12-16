@@ -1,4 +1,4 @@
-// theme-from-image — 由参考图提取: /tmp/ref-poster.jpg
+// theme-from-image — 由参考图提取: examples/style-from-image/reference-poster.jpg
 // 色值为候选；请结合参考图视觉判读：确认 PRIMARY/ACCENT 语义、替换 FONT/motif，再入库 theme.js
 module.exports = {
   "W": 13.33,
@@ -21,5 +21,8 @@ module.exports = {
     "DA331C",
     "F2A79D"
   ],
-  "FONT": "微软雅黑"
+  "FONT": "微软雅黑",
+  "FONT_DISPLAY": "宋体",
+  "SHADOW": "000000",
+  "BACKGROUND_STYLE": "architectural"
 };

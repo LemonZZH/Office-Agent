@@ -1,0 +1,72 @@
+{
+  "file": "Q3经营汇报-智能喂食器业务.pptx",
+  "sha256": "26c42f3848e1630b1906a136e9995b191b686a834a5479152e43aa66d53e5a96",
+  "structure": "passed",
+  "motion": [
+    {
+      "page": 1,
+      "content_effects": 3,
+      "static_reason": null
+    },
+    {
+      "page": 2,
+      "content_effects": 9,
+      "static_reason": null
+    },
+    {
+      "page": 3,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 4,
+      "content_effects": 4,
+      "static_reason": null
+    },
+    {
+      "page": 5,
+      "content_effects": 8,
+      "static_reason": null
+    },
+    {
+      "page": 6,
+      "content_effects": 4,
+      "static_reason": null
+    },
+    {
+      "page": 7,
+      "content_effects": 12,
+      "static_reason": null
+    },
+    {
+      "page": 8,
+      "content_effects": 16,
+      "static_reason": null
+    },
+    {
+      "page": 9,
+      "content_effects": 14,
+      "static_reason": null
+    },
+    {
+      "page": 10,
+      "content_effects": 8,
+      "static_reason": null
+    },
+    {
+      "page": 11,
+      "content_effects": 0,
+      "static_reason": "封底一次呈现结论与行动，不延后信息"
+    }
+  ],
+  "static_render": "not_run",
+  "style_consistency": {
+    "background_color": "F6F8FB",
+    "background_art": "consistent",
+    "slides": 11
+  },
+  "local_media_paths_removed": 11,
+  "converted_playback": "not_run",
+  "native_playback": "not_run",
+  "fact_check": "source mapping requires review; not automatically verified"
+}
