@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-16T18:10:38Z",
+  "provider_mode": "demo",
+  "mode_label": "Local Deterministic Demo Baseline (`--provider demo`, zero external API key; real PPTX/DOCX/XLSX compilers, LibreOffice rendering, QA gates, BM25 RAG & Pillow visual audit)",
+  "aggregate": {
+    "passed_count": 6,
+    "total_count": 6,
+    "pass_rate": 1.0,
+    "first_pass_qa_rate": 1.0,
+    "formula_self_repair_rate": 1.0,
+    "rag_top1_accuracy": 1.0,
+    "rag_token_reduction_pct": 67.4,
+    "compaction_token_reduction_pct": 56.4,
+    "avg_latency_ms": 13937,
+    "total_latency_ms": 83639,
+    "total_prompt_tokens": 72783,
+    "total_completion_tokens": 9036,
+    "total_cache_hit_tokens": 39587,
+    "cache_hit_rate": 0.5439
+  },
+  "tasks": [
+    {
+      "task_id": "pptx_executive_build",
+      "name": "7页战略汇报 PPTX 全链路构建 + 视觉审查",
+      "passed": true,
+      "latency_ms": 23515,
+      "first_pass_qa": true,
+      "checks": {
+        "artifact_ready": true,
+        "qa_passed": true,
+        "slide_count_ge_6": true,
+        "png_rendered": true,
+        "motion_present": true,
+        "visual_audit_passed": true
+      },
+      "metrics": {
+        "slide_count": 7,
+        "preview_pngs": 7,
+        "motion_entries": 7,
+        "motion_coverage_ratio": 1.0,
+        "visual_score": 9.5,
+        "visual_mode": "heuristic",
+        "prompt_tokens": 15328,
+        "completion_tokens": 2239,
+        "cache_hit_tokens": 7862,
+        "cache_hit_rate": 0.5129
+      },
+      "summary": "7 页 PPTX · 7 张 PNG · QA=passed · Visual=9.5/10 (pass)"
+    },
+    {
+      "task_id": "pptx_surgical_patch",
+      "name": "单页外科手术式 PPTX 局部改稿（零重写）",
+      "passed": true,
+      "latency_ms": 49632,
+      "first_pass_qa": true,
+      "checks": {
+        "used_patch_pptx_slide": true,
+        "avoided_full_rewrite": true,
+        "slide2_updated": true,
+        "untouched_slides_preserved": true,
+        "theme_byte_identical": true,
+        "qa_passed": true
+      },
+      "metrics": {
+        "patch_turn_latency_ms": 24693,
+        "slide_count": 7,
+        "tools_called": [
+          "patch_pptx_slide",
+          "build_and_render_artifact",
+          "propose_memory_preference"
+        ],
+        "prompt_tokens": 25149,
+        "completion_tokens": 2667,
+        "cache_hit_tokens": 15408,
+        "cache_hit_rate": 0.6127
+      },
+      "summary": "patch_pptx_slide 精准更新第 2 页 · 其余 6 页与 theme.js 零改动 · QA=passed"
+    },
+    {
+      "task_id": "docx_chart_and_diagram",
+      "name": "Word 技术方案（内嵌高清图表 + 架构图 + 渲染）",
+      "passed": true,
+      "latency_ms": 3084,
+      "first_pass_qa": true,
+      "checks": {
+        "artifact_ready": true,
+        "qa_passed": true,
+        "inline_shapes_ge_2": true,
+        "charts_ge_1": true,
+        "diagrams_ge_1": true,
+        "png_pages_rendered": true
+      },
+      "metrics": {
+        "inline_shapes": 2,
+        "charts": 1,
+        "diagrams": 1,
+        "preview_pngs": 4,
+        "visual_score": 9.5,
+        "prompt_tokens": 17296,
+        "completion_tokens": 2041,
+        "cache_hit_tokens": 9148,
+        "cache_hit_rate": 0.5289
+      },
+      "summary": "inline_shapes=2 · charts=1 · diagrams=1 · 4 页 PNG 渲染 · QA=passed"
+    },
+    {
+      "task_id": "xlsx_multi_sheet_and_self_repair",
+      "name": "3表联动 Excel 公式模型 + #DIV/0! 缺陷拦截与自修复",
+      "passed": true,
+      "latency_ms": 7323,
+      "first_pass_qa": true,
+      "formula_self_repair_ok": true,
+      "checks": {
+        "initial_3sheet_build_passed": true,
+        "qa_caught_div0_defect": true,
+        "patch_xlsx_repaired_to_passed": true
+      },
+      "metrics": {
+        "sheet_count": 4,
+        "chart_count": 2,
+        "detected_formula_errors": 1,
+        "post_repair_formula_errors": 0,
+        "prompt_tokens": 15010,
+        "completion_tokens": 2089,
+        "cache_hit_tokens": 7169,
+        "cache_hit_rate": 0.4776
+      },
+      "summary": "4 表 · 2 图表 · 成功拦截 #DIV/0! 并通过 patch_xlsx_workbook 恢复 structure=passed"
+    },
+    {
+      "task_id": "long_doc_rag_retrieval",
+      "name": "长文档双语 Hybrid BM25 RAG 精准检索与省 Token 评测",
+      "passed": true,
+      "latency_ms": 18,
+      "first_pass_qa": null,
+      "rag_top1_accuracy": 1.0,
+      "rag_token_reduction_pct": 67.4,
+      "checks": {
+        "doc_chars_ge_3500": true,
+        "indexed_multiple_chunks": true,
+        "top1_accuracy_100pct": true,
+        "token_reduction_gt_50pct": true
+      },
+      "metrics": {
+        "doc_chars": 3592,
+        "rag_chunks": 11,
+        "full_doc_tokens": 1798,
+        "avg_evidence_tokens": 586.0,
+        "rag_top1_accuracy": 1.0,
+        "rag_token_reduction_pct": 67.4,
+        "queries": [
+          {
+            "query": "Q3 营业收入 毛利率 NRR 财务实绩",
+            "expected": "第二章",
+            "top1_section": "第二章：2026 Q3 财务经营实绩与核心 KPI",
+            "top1_score": 38.154,
+            "matched": true,
+            "evidence_tokens": 697
+          },
+          {
+            "query": "Kubernetes Istio 容灾架构 RTO RPO",
+            "expected": "第三章",
+            "top1_section": "第三章：云原生多活容灾与 Kubernetes / Istio 系统架构",
+            "top1_score": 26.1234,
+            "matched": true,
+            "evidence_tokens": 398
+          },
+          {
+            "query": "ISO 27001 SOC2 AES-256 合规审计",
+            "expected": "第四章",
+            "top1_section": "第四章：信息安全、隐私隔离与国际合规认证 (1/2)",
+            "top1_score": 19.5432,
+            "matched": true,
+            "evidence_tokens": 663
+          }
+        ]
+      },
+      "summary": "Top-1 精度 3/3 (100%) · 切片数 11 · 对比全文注入节省 67.4% Token"
+    },
+    {
+      "task_id": "multi_turn_auto_compaction",
+      "name": "12轮超82%红线自动压缩 + 6槽位锚点保真评测",
+      "passed": true,
+      "latency_ms": 48,
+      "first_pass_qa": null,
+      "compaction_token_reduction_pct": 56.4,
+      "checks": {
+        "entered_red_zone_ge_82pct": true,
+        "auto_compaction_fired": true,
+        "preserved_locked_constraints": true,
+        "preserved_rejected_directions": true,
+        "preserved_verified_facts": true,
+        "reduced_context_tokens": true
+      },
+      "metrics": {
+        "turns_seeded": 12,
+        "pre_usage_ratio": 1.0,
+        "tokens_before": 2260,
+        "tokens_after": 986,
+        "tokens_saved": 1274,
+        "compaction_token_reduction_pct": 56.4,
+        "locked_constraints_count": 6,
+        "rejected_directions_count": 2,
+        "verified_facts_count": 4
+      },
+      "summary": "触发红线压缩（2260 → 986 tokens，降幅 56.4%）· 保留 6 条锁定约束 / 2 条否决方向 / 4 条核实数据"
+    }
+  ]
+}
