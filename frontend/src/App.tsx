@@ -1,0 +1,1031 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  addMemoryPreference,
+  compactSession,
+  createSession,
+  deleteSession,
+  deleteTemplate,
+  getHealth,
+  getMemoryOverview,
+  getModelSettings,
+  getSession,
+  getSessionWorkspace,
+  listSessions,
+  listTemplates,
+  normalizeArtifact,
+  normalizeContextCompacted,
+  normalizeContextStats,
+  normalizeVisualReview,
+  retractMemoryEvent,
+  saveTemplateFromSession,
+  streamChat,
+  testModelConnection,
+  updateModelSettings,
+  uploadSessionFile,
+} from './lib/api';
+import type {
+  ArtifactPayload,
+  ArtifactType,
+  ChatMessage,
+  ContextStats,
+  DoctorStatus,
+  MemoryOverview,
+  MemorySuggestion,
+  ModelSettingsPayload,
+  OutlinePreview,
+  PlanStep,
+  ProviderConfig,
+  SSEEvent,
+  SessionSummary,
+  StudioTemplate,
+  ToolCallTrace,
+  UploadedFile,
+  WorkspaceOverview,
+} from './types/studio';
+import { ChatPanel } from './components/ChatPanel';
+import { MemoryDrawer, type MemoryDrawerTab } from './components/MemoryDrawer';
+import { SettingsModal } from './components/SettingsModal';
+import { Sidebar } from './components/Sidebar';
+import { TemplateModal } from './components/TemplateModal';
+import { WorkbenchPane, type WorkbenchTab } from './components/WorkbenchPane';
+
+interface ToastMessage {
+  id: string;
+  text: string;
+  tone: 'success' | 'error' | 'info';
+}
+
+export const App: React.FC = () => {
+  // System & catalog state
+  const [provider, setProvider] = useState<ProviderConfig | null>(null);
+  const [doctor, setDoctor] = useState<DoctorStatus | null>(null);
+  const [templates, setTemplates] = useState<StudioTemplate[]>([]);
+  const [memory, setMemory] = useState<MemoryOverview | null>(null);
+  const [loadingMemory, setLoadingMemory] = useState(false);
+
+  // Session state
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [sessionTitle, setSessionTitle] = useState<string>('新建对话');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [files, setFiles] = useState<UploadedFile[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState<string[]>([]);
+  const [contextStats, setContextStats] = useState<ContextStats | undefined>(undefined);
+  const [compactedSummary, setCompactedSummary] = useState<string | null>(null);
+
+  // Composer options
+  const [artifactType, setArtifactType] = useState<ArtifactType>('auto');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [useReasoner, setUseReasoner] = useState<boolean>(false);
+  const [enableVisualCritic, setEnableVisualCritic] = useState<boolean>(false);
+  const visionDefaultInitializedRef = useRef<boolean>(false);
+  const [isStreaming, setIsStreaming] = useState<boolean>(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Right Workbench Inspector
+  const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(false);
+  const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>('preview');
+  const [activeArtifact, setActiveArtifact] = useState<ArtifactPayload | null>(null);
+  const [workspace, setWorkspace] = useState<WorkspaceOverview | null>(null);
+  const [loadingWorkspace, setLoadingWorkspace] = useState<boolean>(false);
+
+  // Modals & Drawers
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [templateModalMode, setTemplateModalMode] = useState<'browse' | 'save'>('browse');
+  const [memoryDrawerOpen, setMemoryDrawerOpen] = useState(false);
+  const [memoryDrawerTab, setMemoryDrawerTab] = useState<MemoryDrawerTab>('preferences');
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
+    const id = crypto.randomUUID();
+    setToast({ id, text, tone });
+    setTimeout(() => {
+      setToast((curr) => (curr?.id === id ? null : curr));
+    }, 3400);
+  }, []);
+
+  const refreshHealth = useCallback(async () => {
+    try {
+      const [h, settings] = await Promise.all([
+        getHealth(),
+        getModelSettings().catch(() => null),
+      ]);
+      const mergedProvider: ProviderConfig = settings
+        ? { ...h.provider, ...settings }
+        : h.provider;
+      setProvider(mergedProvider);
+      setDoctor(h.doctor);
+      if (!visionDefaultInitializedRef.current) {
+        visionDefaultInitializedRef.current = true;
+        if (typeof mergedProvider.vision_enabled === 'boolean') {
+          setEnableVisualCritic(mergedProvider.vision_enabled);
+        }
+      }
+    } catch {
+      // Backend might still be starting up in dev mode
+    }
+  }, []);
+
+  const refreshTemplates = useCallback(async () => {
+    try {
+      const list = await listTemplates();
+      setTemplates(list);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const refreshMemory = useCallback(async () => {
+    setLoadingMemory(true);
+    try {
+      const overview = await getMemoryOverview();
+      setMemory(overview);
+    } catch {
+      // ignore
+    } finally {
+      setLoadingMemory(false);
+    }
+  }, []);
+
+  const refreshSessions = useCallback(async () => {
+    try {
+      const list = await listSessions();
+      setSessions(list);
+      return list;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const refreshWorkspace = useCallback(async (sessionId: string) => {
+    setLoadingWorkspace(true);
+    try {
+      const ws = await getSessionWorkspace(sessionId);
+      setWorkspace(ws);
+      if (ws.artifact) {
+        setActiveArtifact(ws.artifact);
+      }
+    } catch {
+      // Workspace may not exist yet before first artifact generation
+    } finally {
+      setLoadingWorkspace(false);
+    }
+  }, []);
+
+  const loadSessionDetail = useCallback(
+    async (sessionId: string) => {
+      try {
+        const detail = await getSession(sessionId);
+        setActiveSessionId(detail.id);
+        setSessionTitle(detail.title || '未命名对话');
+        setMessages(detail.messages);
+        setFiles(detail.files);
+        setContextStats(detail.context_stats);
+        setCompactedSummary(detail.compacted_summary ?? null);
+        if (detail.artifact_type && ['auto', 'pptx', 'docx', 'xlsx'].includes(detail.artifact_type)) {
+          setArtifactType(detail.artifact_type as ArtifactType);
+        } else {
+          setArtifactType('auto');
+        }
+        setSelectedTemplateId(detail.template_id ?? null);
+
+        // Find latest artifact from messages or detail
+        const lastMsgArtifact =
+          [...detail.messages].reverse().find((m) => m.artifact)?.artifact ??
+          detail.last_artifact ??
+          null;
+        setActiveArtifact(lastMsgArtifact);
+        setWorkspace(null);
+        if (lastMsgArtifact || detail.workspace_name) {
+          void refreshWorkspace(detail.id);
+        }
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '加载会话失败', 'error');
+      }
+    },
+    [refreshWorkspace, showToast],
+  );
+
+  // Initial boot
+  useEffect(() => {
+    void refreshHealth();
+    void refreshTemplates();
+    void refreshMemory();
+    void refreshSessions().then((list) => {
+      if (list.length > 0) {
+        void loadSessionDetail(list[0].id);
+      }
+    });
+  }, [refreshHealth, refreshTemplates, refreshMemory, refreshSessions, loadSessionDetail]);
+
+  const handleNewSession = useCallback(async () => {
+    if (isStreaming) {
+      abortRef.current?.abort();
+      setIsStreaming(false);
+    }
+    try {
+      const created = await createSession({
+        title: '新建对话',
+        artifact_type: 'auto',
+      });
+      setActiveSessionId(created.id);
+      setSessionTitle(created.title || '新建对话');
+      setMessages([]);
+      setFiles([]);
+      setContextStats(created.context_stats);
+      setCompactedSummary(null);
+      setArtifactType('auto');
+      setSelectedTemplateId(null);
+      setActiveArtifact(null);
+      setWorkspace(null);
+      setWorkbenchOpen(false);
+      await refreshSessions();
+    } catch {
+      // Offline / backend starting fallback: reset local UI
+      setActiveSessionId(null);
+      setSessionTitle('新建对话');
+      setMessages([]);
+      setFiles([]);
+      setActiveArtifact(null);
+      setWorkspace(null);
+      setWorkbenchOpen(false);
+    }
+  }, [isStreaming, refreshSessions]);
+
+  const handleDeleteSession = useCallback(
+    async (id: string) => {
+      try {
+        await deleteSession(id);
+        const nextList = await refreshSessions();
+        if (activeSessionId === id) {
+          if (nextList.length > 0) {
+            await loadSessionDetail(nextList[0].id);
+          } else {
+            setActiveSessionId(null);
+            setSessionTitle('新建对话');
+            setMessages([]);
+            setFiles([]);
+            setActiveArtifact(null);
+            setWorkspace(null);
+            setWorkbenchOpen(false);
+          }
+        }
+        showToast('已删除对话', 'info');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '删除失败', 'error');
+      }
+    },
+    [activeSessionId, loadSessionDetail, refreshSessions, showToast],
+  );
+
+  const ensureActiveSession = useCallback(
+    async (targetType?: ArtifactType, targetTemplateId?: string | null): Promise<string> => {
+      if (activeSessionId) return activeSessionId;
+      const created = await createSession({
+        title: '新建对话',
+        artifact_type: targetType ?? artifactType,
+        template_id: targetTemplateId !== undefined ? targetTemplateId : selectedTemplateId,
+      });
+      setActiveSessionId(created.id);
+      setSessionTitle(created.title || '新建对话');
+      await refreshSessions();
+      return created.id;
+    },
+    [activeSessionId, artifactType, selectedTemplateId, refreshSessions],
+  );
+
+  const handleUploadFiles = useCallback(
+    async (fileList: FileList | File[]) => {
+      const arr = Array.from(fileList);
+      if (arr.length === 0) return;
+
+      try {
+        const sid = await ensureActiveSession();
+        for (const f of arr) {
+          setUploadingFiles((prev) => [...prev, f.name]);
+          try {
+            const uploaded = await uploadSessionFile(sid, f);
+            setFiles((prev) => [...prev, uploaded]);
+            showToast(`已解析 ${uploaded.filename}`, 'success');
+          } catch (err) {
+            showToast(
+              `上传 ${f.name} 失败: ${err instanceof Error ? err.message : '未知错误'}`,
+              'error',
+            );
+          } finally {
+            setUploadingFiles((prev) => prev.filter((name) => name !== f.name));
+          }
+        }
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '无法创建会话以上传文件', 'error');
+      }
+    },
+    [ensureActiveSession, showToast],
+  );
+
+  const handleSendMessage = useCallback(
+    async (
+      text: string,
+      overrides?: { artifactType?: ArtifactType; templateId?: string | null },
+    ) => {
+      if (isStreaming) return;
+
+      const effectiveType = overrides?.artifactType ?? artifactType;
+      const effectiveTemplateId =
+        overrides?.templateId !== undefined ? overrides.templateId : selectedTemplateId;
+
+      if (overrides?.artifactType) setArtifactType(overrides.artifactType);
+      if (overrides?.templateId !== undefined) setSelectedTemplateId(overrides.templateId);
+
+      const tplObj = templates.find((t) => t.id === effectiveTemplateId) ?? null;
+
+      let sid: string;
+      try {
+        sid = await ensureActiveSession(effectiveType, effectiveTemplateId);
+      } catch (err) {
+        showToast(
+          `无法连接后端服务 (${err instanceof Error ? err.message : '请确认 8787 端口已启动'})`,
+          'error',
+        );
+        return;
+      }
+
+      const userMsgId = `u-${crypto.randomUUID()}`;
+      const assistantMsgId = `a-${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+
+      const userMsg: ChatMessage = {
+        id: userMsgId,
+        role: 'user',
+        content: text,
+        created_at: nowIso,
+        artifact_type: effectiveType,
+        template_id: effectiveTemplateId,
+        template_name: tplObj?.name ?? null,
+        attached_files:
+          messages.length === 0 && files.length > 0
+            ? files.map((f) => ({ filename: f.filename, kind: f.kind, summary: f.summary }))
+            : undefined,
+      };
+
+      const assistantMsg: ChatMessage = {
+        id: assistantMsgId,
+        role: 'assistant',
+        content: '',
+        created_at: nowIso,
+        streaming: true,
+        plan: [],
+        tools: [],
+        memory_suggestions: [],
+      };
+
+      setMessages((prev) => [...prev, userMsg, assistantMsg]);
+      setIsStreaming(true);
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      const patchAssistant = (updater: (msg: ChatMessage) => ChatMessage) => {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantMsgId ? updater(m) : m)),
+        );
+      };
+
+      const handleEvent = (ev: SSEEvent) => {
+        const d = ev.data;
+        switch (ev.type) {
+          case 'run_start': {
+            patchAssistant((m) => ({
+              ...m,
+              model: typeof d.model === 'string' ? d.model : m.model,
+              provider: typeof d.provider === 'string' ? d.provider : m.provider,
+              memory_applied: Array.isArray(d.memory_applied)
+                ? d.memory_applied.map(String)
+                : m.memory_applied,
+            }));
+            break;
+          }
+          case 'context_compacted': {
+            const compacted = normalizeContextCompacted(d);
+            if (compacted) {
+              patchAssistant((m) => ({
+                ...m,
+                context_compacted: compacted,
+              }));
+              setContextStats((prev) => ({
+                ...(prev ?? {
+                  message_count: messages.length + 1,
+                  estimated_tokens: compacted.tokens_after,
+                }),
+                estimated_tokens: compacted.tokens_after || prev?.estimated_tokens || 0,
+                watermark_zone: compacted.zone,
+                has_summary: true,
+                anchor: compacted.anchor ?? prev?.anchor ?? null,
+              }));
+              if (compacted.trigger === 'auto') {
+                showToast(
+                  `已自动压缩上下文：归档 ${compacted.compacted_count} 条旧消息，释放 ${compacted.tokens_saved.toLocaleString()} tokens`,
+                  'info',
+                );
+              }
+            }
+            break;
+          }
+          case 'thinking': {
+            const delta = String(d.delta ?? '');
+            if (delta) {
+              patchAssistant((m) => ({
+                ...m,
+                thinking: (m.thinking ?? '') + delta,
+              }));
+            }
+            break;
+          }
+          case 'plan': {
+            if (Array.isArray(d.steps)) {
+              patchAssistant((m) => ({
+                ...m,
+                plan: d.steps as PlanStep[],
+              }));
+            }
+            break;
+          }
+          case 'tool_start': {
+            const id = String(d.tool_call_id ?? `tool-${Date.now()}`);
+            const entry: ToolCallTrace = {
+              tool_call_id: id,
+              name: String(d.name ?? 'tool'),
+              label: typeof d.label === 'string' ? d.label : undefined,
+              arguments: (d.arguments as Record<string, unknown>) ?? {},
+              status: 'running',
+            };
+            patchAssistant((m) => {
+              const existing = m.tools ?? [];
+              const idx = existing.findIndex((t) => t.tool_call_id === id);
+              if (idx >= 0) {
+                const next = [...existing];
+                next[idx] = { ...next[idx], ...entry };
+                return { ...m, tools: next };
+              }
+              return { ...m, tools: [...existing, entry] };
+            });
+            break;
+          }
+          case 'tool_result': {
+            const id = String(d.tool_call_id ?? '');
+            patchAssistant((m) => {
+              const existing = m.tools ?? [];
+              const idx = existing.findIndex((t) => t.tool_call_id === id);
+              const updated: ToolCallTrace = {
+                ...(idx >= 0
+                  ? existing[idx]
+                  : { tool_call_id: id || `tool-${existing.length}`, name: String(d.name ?? 'tool') }),
+                status: d.ok === false ? 'error' : 'done',
+                ok: d.ok !== false,
+                summary: typeof d.summary === 'string' ? d.summary : undefined,
+                duration_ms: typeof d.duration_ms === 'number' ? d.duration_ms : undefined,
+                output: d.output,
+              };
+              if (idx >= 0) {
+                const next = [...existing];
+                next[idx] = updated;
+                return { ...m, tools: next };
+              }
+              return { ...m, tools: [...existing, updated] };
+            });
+            break;
+          }
+          case 'outline_preview': {
+            const outline: OutlinePreview = {
+              title: String(d.title ?? '内容大纲'),
+              artifact_type: String(d.artifact_type ?? effectiveType),
+              template_name: typeof d.template_name === 'string' ? d.template_name : undefined,
+              items: Array.isArray(d.items) ? (d.items as OutlinePreview['items']) : [],
+            };
+            patchAssistant((m) => ({ ...m, outline }));
+            break;
+          }
+          case 'artifact_progress': {
+            patchAssistant((m) => ({
+              ...m,
+              progress: {
+                stage: String(d.stage ?? 'building'),
+                label: String(d.label ?? '处理中...'),
+                percent: Number(d.percent ?? 50),
+              },
+            }));
+            break;
+          }
+          case 'artifact_ready': {
+            const ready = normalizeArtifact(d);
+            if (ready) {
+              patchAssistant((m) => ({
+                ...m,
+                artifact: ready,
+                progress: { stage: 'rendering', label: '构建与渲染完成', percent: 100 },
+              }));
+              setActiveArtifact(ready);
+              void refreshWorkspace(sid);
+            }
+            break;
+          }
+          case 'visual_review': {
+            const review = normalizeVisualReview(d);
+            if (review) {
+              patchAssistant((m) => ({
+                ...m,
+                visual_review: review,
+              }));
+            }
+            break;
+          }
+          case 'memory_suggestion': {
+            const sug: MemorySuggestion = {
+              id: String(d.id ?? crypto.randomUUID()),
+              key: String(d.key ?? 'style'),
+              value: String(d.value ?? ''),
+              label: String(d.label ?? `${d.key}: ${d.value}`),
+              reason: typeof d.reason === 'string' ? d.reason : undefined,
+              polarity: String(d.polarity ?? 'prefer'),
+              artifact_type: typeof d.artifact_type === 'string' ? d.artifact_type : undefined,
+              scenario: typeof d.scenario === 'string' ? d.scenario : undefined,
+              status: 'pending',
+            };
+            patchAssistant((m) => {
+              const cur = m.memory_suggestions ?? [];
+              if (cur.some((x) => x.id === sug.id)) return m;
+              return { ...m, memory_suggestions: [...cur, sug] };
+            });
+            break;
+          }
+          case 'token': {
+            const delta = String(d.delta ?? '');
+            if (delta) {
+              patchAssistant((m) => ({
+                ...m,
+                content: m.content + delta,
+              }));
+            }
+            break;
+          }
+          case 'run_complete': {
+            if (typeof d.session_title === 'string' && d.session_title.trim()) {
+              setSessionTitle(d.session_title);
+            }
+            if (d.context_stats && typeof d.context_stats === 'object') {
+              const normalizedStats = normalizeContextStats(d.context_stats);
+              if (normalizedStats) {
+                setContextStats(normalizedStats);
+                if (normalizedStats.compacted_summary) {
+                  setCompactedSummary(normalizedStats.compacted_summary);
+                }
+              }
+            }
+            patchAssistant((m) => ({
+              ...m,
+              streaming: false,
+              duration_ms: typeof d.duration_ms === 'number' ? d.duration_ms : m.duration_ms,
+            }));
+            break;
+          }
+          case 'error': {
+            const msg = String(d.message ?? '生成过程中发生错误');
+            const detail = typeof d.detail === 'string' ? `\n${d.detail}` : '';
+            patchAssistant((m) => ({
+              ...m,
+              streaming: false,
+              error: `${msg}${detail}`,
+            }));
+            break;
+          }
+        }
+      };
+
+      try {
+        await streamChat(
+          sid,
+          {
+            message: text,
+            artifact_type: effectiveType,
+            template_id: effectiveTemplateId,
+            use_reasoner: useReasoner,
+            enable_visual_critic: enableVisualCritic,
+          },
+          handleEvent,
+          controller.signal,
+        );
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') {
+          patchAssistant((m) => ({
+            ...m,
+            streaming: false,
+            content: m.content || '已手动停止本次生成。',
+          }));
+        } else {
+          patchAssistant((m) => ({
+            ...m,
+            streaming: false,
+            error: err instanceof Error ? err.message : '流式连接中断',
+          }));
+        }
+      } finally {
+        patchAssistant((m) => ({ ...m, streaming: false }));
+        setIsStreaming(false);
+        abortRef.current = null;
+        void refreshSessions();
+        void refreshMemory();
+        void refreshWorkspace(sid);
+      }
+    },
+    [
+      isStreaming,
+      artifactType,
+      selectedTemplateId,
+      templates,
+      ensureActiveSession,
+      messages.length,
+      files,
+      useReasoner,
+      enableVisualCritic,
+      refreshWorkspace,
+      refreshSessions,
+      refreshMemory,
+      showToast,
+    ],
+  );
+
+  const handleStopStreaming = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  const handleAcceptMemorySuggestion = useCallback(
+    async (messageId: string, suggestion: MemorySuggestion) => {
+      try {
+        await addMemoryPreference({
+          key: suggestion.key,
+          value: suggestion.value,
+          polarity: suggestion.polarity,
+          artifact_type: suggestion.artifact_type,
+          scenario: suggestion.scenario,
+          note: suggestion.reason,
+          source: 'chat_suggestion',
+        });
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId
+              ? {
+                  ...m,
+                  memory_suggestions: m.memory_suggestions?.map((s) =>
+                    s.id === suggestion.id ? { ...s, status: 'saved' as const } : s,
+                  ),
+                }
+              : m,
+          ),
+        );
+        await refreshMemory();
+        showToast(`已记住偏好：${suggestion.label}`, 'success');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '保存偏好失败', 'error');
+      }
+    },
+    [refreshMemory, showToast],
+  );
+
+  const handleDismissMemorySuggestion = useCallback(
+    (messageId: string, suggestionId: string) => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                memory_suggestions: m.memory_suggestions?.map((s) =>
+                  s.id === suggestionId ? { ...s, status: 'dismissed' as const } : s,
+                ),
+              }
+            : m,
+        ),
+      );
+    },
+    [],
+  );
+
+  const handleOpenWorkbench = useCallback(
+    (artifact?: ArtifactPayload, tab: WorkbenchTab = 'preview') => {
+      if (artifact) setActiveArtifact(artifact);
+      setWorkbenchTab(tab);
+      setWorkbenchOpen(true);
+      if (activeSessionId) {
+        void refreshWorkspace(activeSessionId);
+      }
+    },
+    [activeSessionId, refreshWorkspace],
+  );
+
+  const handleSelectTemplate = useCallback((tpl: StudioTemplate) => {
+    setSelectedTemplateId(tpl.id);
+    setArtifactType(tpl.artifact_type);
+  }, []);
+
+  const handleSaveTemplateFromSession = useCallback(
+    async (payload: {
+      session_id: string;
+      name: string;
+      description?: string;
+      scenario?: string;
+      tags?: string[];
+    }) => {
+      await saveTemplateFromSession(payload);
+      await refreshTemplates();
+      showToast(`模板「${payload.name}」已保存到我的模板库`, 'success');
+    },
+    [refreshTemplates, showToast],
+  );
+
+  const handleDeleteTemplate = useCallback(
+    async (id: string) => {
+      await deleteTemplate(id);
+      if (selectedTemplateId === id) setSelectedTemplateId(null);
+      await refreshTemplates();
+      showToast('已删除自定义模板', 'info');
+    },
+    [refreshTemplates, selectedTemplateId, showToast],
+  );
+
+  const handleSaveSettings = useCallback(
+    async (payload: ModelSettingsPayload) => {
+      const updated = await updateModelSettings(payload);
+      setProvider(updated);
+      if (typeof updated.vision_enabled === 'boolean') {
+        setEnableVisualCritic(updated.vision_enabled);
+      }
+      await refreshHealth();
+      showToast('模型设置已更新', 'success');
+    },
+    [refreshHealth, showToast],
+  );
+
+  const handleAddMemoryPreference = useCallback(
+    async (payload: {
+      key: string;
+      value: string;
+      polarity: 'prefer' | 'avoid';
+      artifact_type?: string;
+      scenario?: string;
+      note?: string;
+    }) => {
+      await addMemoryPreference({ ...payload, source: 'studio_manual' });
+      await refreshMemory();
+      showToast('已写入长期偏好记忆', 'success');
+    },
+    [refreshMemory, showToast],
+  );
+
+  const handleRetractMemory = useCallback(
+    async (eventId: string) => {
+      await retractMemoryEvent(eventId);
+      await refreshMemory();
+      if (activeSessionId && !isStreaming) {
+        try {
+          const detail = await getSession(activeSessionId);
+          if (detail.context_stats) {
+            setContextStats(detail.context_stats);
+          }
+        } catch {
+          // ignore silent refresh errors
+        }
+      }
+      showToast('已撤回该偏好记忆', 'info');
+    },
+    [activeSessionId, isStreaming, refreshMemory, showToast],
+  );
+
+  const handleCompactContext = useCallback(async () => {
+    if (!activeSessionId) return;
+    try {
+      const res = await compactSession(activeSessionId);
+      if (res.summary) setCompactedSummary(res.summary);
+      if (res.context_stats) {
+        const normalizedStats = normalizeContextStats(res.context_stats);
+        if (normalizedStats) {
+          setContextStats(normalizedStats);
+          if (normalizedStats.compacted_summary) {
+            setCompactedSummary(normalizedStats.compacted_summary);
+          }
+        }
+      }
+      showToast('已完成当前会话上下文压缩', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '压缩上下文失败', 'error');
+    }
+  }, [activeSessionId, showToast]);
+
+  const selectedTemplate = templates.find((t) => t.id === selectedTemplateId) ?? null;
+  const hasVlmConfigured = Boolean(
+    provider?.vision_model?.trim() &&
+      (provider.has_vision_api_key ||
+        /(localhost|127\.0\.0\.1|192\.168\.)/i.test(provider.vision_base_url ?? '')),
+  );
+
+  return (
+    <div className="flex h-full w-full overflow-hidden bg-[#FAF9F6] text-[#18181B]">
+      {/* Desktop Left Sidebar */}
+      <div className="hidden h-full lg:block">
+        <Sidebar
+          sessions={sessions}
+          activeSessionId={activeSessionId}
+          provider={provider}
+          templateCount={templates.length}
+          memoryCount={memory?.preferences.length ?? 0}
+          onNewSession={handleNewSession}
+          onSelectSession={(id) => void loadSessionDetail(id)}
+          onDeleteSession={(id) => void handleDeleteSession(id)}
+          onOpenTemplates={() => {
+            setTemplateModalMode('browse');
+            setTemplateModalOpen(true);
+          }}
+          onOpenMemory={() => {
+            setMemoryDrawerTab('preferences');
+            setMemoryDrawerOpen(true);
+            void refreshMemory();
+          }}
+          onOpenSettings={() => {
+            setSettingsModalOpen(true);
+            void refreshHealth();
+          }}
+        />
+      </div>
+
+      {/* Mobile Sidebar Overlay */}
+      {mobileSidebarOpen && (
+        <div
+          onClick={() => setMobileSidebarOpen(false)}
+          className="fixed inset-0 z-40 flex bg-black/40 backdrop-blur-xs lg:hidden"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="h-full">
+            <Sidebar
+              sessions={sessions}
+              activeSessionId={activeSessionId}
+              provider={provider}
+              templateCount={templates.length}
+              memoryCount={memory?.preferences.length ?? 0}
+              onNewSession={() => {
+                void handleNewSession();
+                setMobileSidebarOpen(false);
+              }}
+              onSelectSession={(id) => void loadSessionDetail(id)}
+              onDeleteSession={(id) => void handleDeleteSession(id)}
+              onOpenTemplates={() => {
+                setTemplateModalMode('browse');
+                setTemplateModalOpen(true);
+              }}
+              onOpenMemory={() => {
+                setMemoryDrawerTab('preferences');
+                setMemoryDrawerOpen(true);
+                void refreshMemory();
+              }}
+              onOpenSettings={() => {
+                setSettingsModalOpen(true);
+                void refreshHealth();
+              }}
+              onCloseMobile={() => setMobileSidebarOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Center Live Chatroom */}
+      <ChatPanel
+        sessionTitle={sessionTitle}
+        messages={messages}
+        files={files}
+        uploadingFiles={uploadingFiles}
+        templates={templates}
+        artifactType={artifactType}
+        selectedTemplate={selectedTemplate}
+        useReasoner={useReasoner}
+        enableVisualCritic={enableVisualCritic}
+        hasVlmConfigured={hasVlmConfigured}
+        isStreaming={isStreaming}
+        contextStats={contextStats}
+        workbenchOpen={workbenchOpen}
+        hasArtifact={Boolean(activeArtifact)}
+        onArtifactTypeChange={setArtifactType}
+        onClearTemplate={() => setSelectedTemplateId(null)}
+        onSelectTemplateQuick={handleSelectTemplate}
+        onOpenTemplates={() => {
+          setTemplateModalMode('browse');
+          setTemplateModalOpen(true);
+        }}
+        onToggleReasoner={() => setUseReasoner((v) => !v)}
+        onToggleVisualCritic={() => setEnableVisualCritic((v) => !v)}
+        onSendMessage={(text, ov) => void handleSendMessage(text, ov)}
+        onStopStreaming={handleStopStreaming}
+        onUploadFiles={(fl) => void handleUploadFiles(fl)}
+        onOpenWorkbench={handleOpenWorkbench}
+        onToggleWorkbench={() => {
+          setWorkbenchOpen((v) => {
+            const next = !v;
+            if (next && activeSessionId) void refreshWorkspace(activeSessionId);
+            return next;
+          });
+        }}
+        onSaveAsTemplate={() => {
+          setTemplateModalMode('save');
+          setTemplateModalOpen(true);
+        }}
+        onAcceptMemory={handleAcceptMemorySuggestion}
+        onDismissMemory={handleDismissMemorySuggestion}
+        onOpenContextDrawer={() => {
+          setMemoryDrawerTab('context');
+          setMemoryDrawerOpen(true);
+        }}
+        onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+      />
+
+      {/* Right Toggleable Workbench Inspector */}
+      {workbenchOpen && (
+        <div className="fixed inset-y-0 right-0 z-30 w-full max-w-[640px] shadow-2xl xl:static xl:z-auto xl:w-[45%] xl:min-w-[440px] xl:max-w-[680px] xl:shadow-none">
+          <WorkbenchPane
+            sessionId={activeSessionId}
+            artifact={activeArtifact}
+            workspace={workspace}
+            loadingWorkspace={loadingWorkspace}
+            activeTab={workbenchTab}
+            onTabChange={setWorkbenchTab}
+            onRefreshWorkspace={() => {
+              if (activeSessionId) void refreshWorkspace(activeSessionId);
+            }}
+            onSaveAsTemplate={() => {
+              setTemplateModalMode('save');
+              setTemplateModalOpen(true);
+            }}
+            onClose={() => setWorkbenchOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* Template Gallery & Save Modal */}
+      <TemplateModal
+        open={templateModalOpen}
+        mode={templateModalMode}
+        templates={templates}
+        selectedTemplateId={selectedTemplateId}
+        activeSessionId={activeSessionId}
+        hasActiveArtifact={Boolean(activeArtifact)}
+        onClose={() => setTemplateModalOpen(false)}
+        onSelectTemplate={handleSelectTemplate}
+        onDeleteTemplate={handleDeleteTemplate}
+        onSaveFromSession={handleSaveTemplateFromSession}
+        onSwitchMode={setTemplateModalMode}
+      />
+
+      {/* Memory & Context Drawer */}
+      <MemoryDrawer
+        open={memoryDrawerOpen}
+        activeTab={memoryDrawerTab}
+        onTabChange={setMemoryDrawerTab}
+        onClose={() => setMemoryDrawerOpen(false)}
+        memory={memory}
+        loadingMemory={loadingMemory}
+        sessionId={activeSessionId}
+        contextStats={contextStats}
+        sessionFiles={files}
+        compactedSummary={compactedSummary}
+        onAddPreference={handleAddMemoryPreference}
+        onRetractEvent={handleRetractMemory}
+        onCompactContext={handleCompactContext}
+      />
+
+      {/* Model & Doctor Settings Modal */}
+      <SettingsModal
+        open={settingsModalOpen}
+        provider={provider}
+        doctor={doctor}
+        onClose={() => setSettingsModalOpen(false)}
+        onSave={handleSaveSettings}
+        onTest={testModelConnection}
+      />
+
+      {/* Subtle Floating Toast */}
+      {toast && (
+        <div className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 animate-studio-in">
+          <div
+            className={`rounded-xl border px-4 py-2 text-xs font-medium shadow-lg ${
+              toast.tone === 'success'
+                ? 'border-[#C7DDD8] bg-[#255E57] text-white'
+                : toast.tone === 'error'
+                  ? 'border-red-300 bg-red-600 text-white'
+                  : 'border-[#E7E5E0] bg-[#18181B] text-white'
+            }`}
+          >
+            {toast.text}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
