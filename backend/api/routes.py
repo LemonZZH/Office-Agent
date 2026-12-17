@@ -30,12 +30,13 @@ from backend.config import (
     get_runtime_model_config,
     save_runtime_model_config,
 )
-from backend.ingestion.file_reader import ingest_uploaded_bytes
+from backend.ingestion.file_reader import ingest_uploaded_bytes, load_ingested_file
 from backend.ingestion.rag_index import get_rag_stats, search_workspace_docs
 from backend.llm.provider import create_provider
 from backend.memory.store import get_store
 from backend.templates.registry import (
     create_custom_template,
+    create_template_from_theme_hint,
     delete_custom_template,
     list_templates as registry_list_templates,
     save_template_from_workspace,
@@ -95,6 +96,8 @@ class ChatRequest(BaseModel):
     use_reasoner: bool = False
     enable_visual_critic: bool | None = None
     require_outline_approval: bool = False
+    # Contextual Target Pinning: {"kind": "slide"|"section"|"sheet", "index"?: int, "name"?: str, "label": str}
+    pinned_target: dict[str, Any] | None = None
 
 
 class ResumeRunRequest(BaseModel):
@@ -115,6 +118,14 @@ class CreateTemplateRequest(BaseModel):
     theme: dict[str, Any] | None = None
     layout_highlights: list[str] | None = None
     blueprint: list[dict[str, Any]] | None = None
+
+
+class CreateTemplateFromFileRequest(BaseModel):
+    session_id: str
+    filename: str
+    name: str = Field(..., min_length=1)
+    description: str | None = None
+    tags: list[str] | None = None
 
 
 class SaveTemplateFromSessionRequest(BaseModel):
@@ -506,6 +517,7 @@ async def chat_stream(session_id: str, body: ChatRequest):
         use_reasoner=body.use_reasoner,
         enable_visual_critic=body.enable_visual_critic,
         require_outline_approval=body.require_outline_approval,
+        pinned_target=body.pinned_target,
         run_id=run_id,
         store=store,
     )
@@ -577,6 +589,26 @@ async def get_active_run_endpoint(session_id: str):
     return {"active_run": active}
 
 
+@router.post("/runs/{run_id}/cancel")
+async def cancel_run_endpoint(run_id: str):
+    """Truly cancel a live background run (LLM stream / tool execution) or a paused checkpoint."""
+    store = get_store()
+    result = await get_run_manager().cancel_run(run_id)
+    if result is None:
+        # Not in memory (e.g. server restarted): a paused approval checkpoint may still exist.
+        chk = store.get_checkpoint(run_id)
+        if chk is None or chk.get("status") != "awaiting_approval":
+            raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
+        store.update_checkpoint_status(run_id, "cancelled")
+        return {"ok": True, "run_id": run_id, "status": "cancelled"}
+
+    if result.get("cancelled"):
+        chk = store.get_checkpoint(run_id)
+        if chk is not None and chk.get("status") == "awaiting_approval":
+            store.update_checkpoint_status(run_id, "cancelled")
+    return {"ok": True, "run_id": run_id, "status": result["status"]}
+
+
 @router.get("/runs/{run_id}/events")
 async def replay_run_events(
     run_id: str,
@@ -646,6 +678,7 @@ async def upload_session_file(session_id: str, file: UploadFile = File(...)):
         "preview_text": ingested.get("preview_text", "")[:1200],
         "metadata": ingested.get("metadata"),
         "rag_chunks": ingested.get("rag_chunks", 0),
+        "pptx_theme_hint": ingested.get("pptx_theme_hint"),
     }
 
 
@@ -887,6 +920,34 @@ async def create_template_endpoint(body: CreateTemplateRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"ok": True, "template": {**saved, "is_custom": True}}
+
+
+@router.post("/templates/from-file")
+async def create_template_from_file_endpoint(body: CreateTemplateFromFileRequest):
+    """Turn an uploaded corporate ``.pptx`` (theme) or reference image (palette) into a custom PPTX template."""
+    store = get_store()
+    if store.get_session(body.session_id, include_details=False) is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    record = store.get_file(body.session_id, body.filename)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Uploaded file not found: {body.filename}")
+
+    ingested = load_ingested_file(record["parsed_json_path"]) or {}
+    hint = ingested.get("pptx_theme_hint") or ingested.get("palette_hint") or record.get("palette_hint")
+    if not isinstance(hint, dict) or not hint:
+        raise HTTPException(status_code=400, detail="该文件未包含可提取的主题配色（仅支持 .pptx 企业模板或参考图片）")
+    if not hint.get("source_file"):
+        hint = {**hint, "source_file": record["filename"]}
+    try:
+        tpl = create_template_from_theme_hint(
+            body.name,
+            hint,
+            description=body.description or "",
+            tags=body.tags,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "template": {**tpl, "is_custom": True}}
 
 
 @router.post("/templates/save-from-session")

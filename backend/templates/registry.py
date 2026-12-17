@@ -649,6 +649,8 @@ def create_custom_template(data: dict[str, Any]) -> dict[str, Any]:
         record["skeleton"] = data["skeleton"]
     if data.get("source_workspace"):
         record["source_workspace"] = str(data["source_workspace"])
+    if data.get("source_file"):
+        record["source_file"] = str(data["source_file"])
 
     CUSTOM_TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
     target = CUSTOM_TEMPLATES_DIR / f"{template_id}.json"
@@ -656,6 +658,55 @@ def create_custom_template(data: dict[str, Any]) -> dict[str, Any]:
     tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, target)
     return record
+
+
+def create_template_from_theme_hint(
+    name: str,
+    theme_hint: dict[str, Any],
+    *,
+    description: str = "",
+    tags: list[str] | None = None,
+) -> dict[str, Any]:
+    """Create a reusable custom PPTX template from an extracted theme / palette hint.
+
+    ``theme_hint`` is the ``pptx_theme_hint`` (corporate ``.pptx`` theme) or an
+    image ``palette_hint`` carrying ``bg/surface/text/muted/primary/accent`` and
+    optional ``series`` / ``font`` / ``font_display`` / ``line``.
+    """
+    if not isinstance(theme_hint, dict) or not theme_hint:
+        raise ValueError("theme_hint must be a non-empty object")
+    clean_name = (name or "").strip()
+    if not clean_name:
+        raise ValueError("Template name is required")
+
+    palette: dict[str, Any] = {}
+    for key in ("bg", "surface", "primary", "accent", "text", "muted", "line"):
+        val = theme_hint.get(key)
+        if isinstance(val, str) and val.strip():
+            palette[key] = normalize_hex(val, with_hash=True)
+    if not any(k in palette for k in ("bg", "primary", "text")):
+        raise ValueError("theme_hint has no usable colors")
+    series = theme_hint.get("series")
+    if isinstance(series, list):
+        palette["series"] = [normalize_hex(str(c), with_hash=True) for c in series if c][:8]
+    for key in ("font", "font_display"):
+        val = theme_hint.get(key)
+        if isinstance(val, str) and val.strip():
+            palette[key] = val.strip()[:80]
+
+    source_file = str(theme_hint.get("source_file") or "").strip()
+    return create_custom_template(
+        {
+            "artifact_type": "pptx",
+            "name": clean_name,
+            "subtitle": "自定义 PPTX 模板 · 企业主题提取",
+            "description": (description or "").strip()
+            or (f"从 {source_file} 提取的企业主题（配色与字体），可复用于新演示文稿。" if source_file else "从上传文件提取的主题配色，可复用于新演示文稿。"),
+            "tags": tags if tags is not None else ["自定义", "企业模板", "PPTX"],
+            "palette": palette,
+            "source_file": source_file or None,
+        }
+    )
 
 
 def _load_theme_js(theme_path: Path) -> dict[str, Any]:

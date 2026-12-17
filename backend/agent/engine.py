@@ -24,6 +24,11 @@ import time
 from typing import Any, AsyncIterator
 import uuid
 
+from backend.agent.guardrails import (
+    format_guardrail_error,
+    parse_tool_arguments,
+    validate_tool_arguments,
+)
 from backend.agent.tools import TOOL_LABELS, ToolContext, ToolRegistry, _atomic_write
 from backend.agent.visual_critic import format_visual_feedback_for_agent, review_rendered_pages
 from backend.config import get_effective_api_key, get_effective_vision_config, get_runtime_model_config
@@ -76,6 +81,190 @@ def _parse_tool_arguments(raw_args: Any) -> dict[str, Any]:
         return parsed if isinstance(parsed, dict) else {"value": parsed}
     except json.JSONDecodeError:
         return {"raw": str(raw_args)}
+
+
+def _tool_parameter_schemas(registry: ToolRegistry) -> dict[str, dict[str, Any]]:
+    """Map every registered tool name to its JSON-schema ``parameters`` object."""
+    schemas: dict[str, dict[str, Any]] = {}
+    for tool in registry.get_openai_tools():
+        fn = tool.get("function") or {}
+        if fn.get("name") and isinstance(fn.get("parameters"), dict):
+            schemas[str(fn["name"])] = fn["parameters"]
+    return schemas
+
+
+def _guard_tool_call(
+    schemas: dict[str, dict[str, Any]],
+    fn_name: str,
+    raw_args: Any,
+) -> tuple[dict[str, Any], list[str]]:
+    """Structured-output guardrail: repair/parse JSON arguments then validate vs schema.
+
+    Returns ``(args, violations)``; a non-empty ``violations`` list means the tool
+    must NOT be executed and the formatted error is fed back to the LLM.
+    """
+    args, parse_error = parse_tool_arguments(raw_args)
+    if parse_error:
+        return {}, [parse_error]
+    schema = schemas.get(fn_name)
+    if schema is None:
+        return args, []
+    return args, validate_tool_arguments(fn_name, args, schema)
+
+
+async def _rejected_tool_result(
+    fn_name: str,
+    violations: list[str],
+) -> tuple[bool, str, dict[str, Any]]:
+    """Awaitable stand-in for ``registry.execute`` when guardrails reject a call."""
+    output = json.loads(format_guardrail_error(fn_name, violations))
+    return False, f"参数校验未通过：{violations[0]}"[:200], output
+
+
+def _normalize_pinned_target(raw: Any) -> dict[str, Any] | None:
+    """Sanitize the UI-provided ``pinned_target`` (``@Slide N`` / ``@Sheet: x``)."""
+    if not isinstance(raw, dict):
+        return None
+    kind = str(raw.get("kind") or "").strip().lower()
+    if kind not in {"slide", "section", "sheet"}:
+        return None
+    target: dict[str, Any] = {"kind": kind}
+    try:
+        index = int(raw["index"]) if raw.get("index") is not None else None
+    except (TypeError, ValueError):
+        index = None
+    if index is not None and index >= 1:
+        target["index"] = index
+    name = str(raw.get("name") or "").strip()
+    if name:
+        target["name"] = name[:120]
+    if "index" not in target and "name" not in target:
+        return None
+    label = str(raw.get("label") or "").strip()
+    if not label:
+        label = (
+            f"Slide {target['index']}" if kind == "slide" and "index" in target
+            else f"Sheet: {target.get('name', target.get('index'))}" if kind == "sheet"
+            else f"Section {target.get('name') or target.get('index')}"
+        )
+    target["label"] = label[:120]
+    return target
+
+
+def _read_json_file(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _extract_pinned_slice(workspace_dir: Path, target: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+    """Return ``(json_slice, extra_meta)`` for the pinned slide/section/sheet from workspace IR."""
+    kind = target["kind"]
+    index = target.get("index")
+    name = str(target.get("name") or "").strip()
+    extra: dict[str, Any] = {}
+
+    if kind == "slide":
+        spec = _read_json_file(workspace_dir / "deck-spec.json")
+        slides = spec.get("slides") if isinstance(spec, dict) else None
+        if isinstance(slides, list) and index and 1 <= index <= len(slides):
+            extra["total"] = len(slides)
+            return slides[index - 1], extra
+        if isinstance(slides, list):
+            extra["total"] = len(slides)
+        return None, extra
+
+    if kind == "sheet":
+        wb = _read_json_file(workspace_dir / "workbook.json")
+        sheets = wb.get("sheets") if isinstance(wb, dict) else None
+        if not isinstance(sheets, list):
+            return None, extra
+        found = None
+        for i, sh in enumerate(sheets, 1):
+            if not isinstance(sh, dict):
+                continue
+            if (name and str(sh.get("name") or "").strip() == name) or (not name and index == i):
+                found = sh
+                break
+        if found is None and name:
+            for sh in sheets:
+                if isinstance(sh, dict) and name.lower() in str(sh.get("name") or "").lower():
+                    found = sh
+                    break
+        if found is None:
+            return None, extra
+        rows = found.get("rows") if isinstance(found.get("rows"), list) else []
+        extra["row_count"] = len(rows)
+        extra["name"] = found.get("name")
+        sliced = dict(found)
+        if len(rows) > 40:
+            sliced["rows"] = rows[:40]
+            sliced["rows_truncated"] = f"仅展示前 40 行，共 {len(rows)} 行"
+        return sliced, extra
+
+    # section: group document.json blocks by level-1 headings
+    doc = _read_json_file(workspace_dir / "document.json")
+    blocks = doc.get("blocks") if isinstance(doc, dict) else None
+    if not isinstance(blocks, list):
+        return None, extra
+    sections: list[dict[str, Any]] = []
+    for blk in blocks:
+        if not isinstance(blk, dict):
+            continue
+        if blk.get("kind") == "heading" and int(blk.get("level") or 1) == 1:
+            sections.append({"heading": blk.get("text"), "blocks": [blk]})
+        elif sections:
+            sections[-1]["blocks"].append(blk)
+    extra["total"] = len(sections)
+    chosen = None
+    if index and 1 <= index <= len(sections):
+        chosen = sections[index - 1]
+    elif name:
+        for sec in sections:
+            if name.lower() in str(sec.get("heading") or "").lower():
+                chosen = sec
+                break
+    return chosen, extra
+
+
+def _build_pinned_target_block(workspace_dir: Path, target: dict[str, Any], *, max_chars: int = 4000) -> str:
+    """Layer-3 ``## 本轮用户定向锚定目标`` block with only the pinned IR slice."""
+    kind = target["kind"]
+    tool_hint = {
+        "slide": f"`patch_pptx_slide`（slide_number={target.get('index', '?')}）",
+        "section": "`patch_docx_section`（优先 action=replace_section，并带上 section_index 或 target 章节标题）",
+        "sheet": f"`patch_xlsx_workbook`（sheet_name=\"{target.get('name', '')}\"，如 update_cells / upsert_formulas / update_sheet_rows / add_chart）",
+    }[kind]
+    sliced, extra = _extract_pinned_slice(workspace_dir, target)
+    lines = [
+        "## 本轮用户定向锚定目标",
+        f"用户已在界面锚定改稿目标：**{target['label']}**。本轮修改只允许作用于该目标，其余内容必须保持不变。",
+        f"请直接调用 {tool_hint} 完成修改，无需先调用 read_memory_context / list_templates，也不要整篇重写；改完后调用 build_and_render_artifact 验证。",
+    ]
+    if sliced is not None:
+        raw = json.dumps(sliced, ensure_ascii=False, indent=2)
+        if len(raw) > max_chars:
+            raw = json.dumps(sliced, ensure_ascii=False)[:max_chars] + "…(truncated)"
+        lines.append("该目标当前的 JSON 切片：")
+        lines.append("```json\n" + raw + "\n```")
+    else:
+        lines.append("（未能在当前工作区源码中定位该目标切片，请先调用 inspect_current_artifact 确认其存在。）")
+    marker = {**target, **{k: v for k, v in extra.items() if k in {"row_count", "total"}}}
+    lines.append("锚定参数 JSON：" + json.dumps(marker, ensure_ascii=False))
+    return "\n".join(lines)
+
+
+def _inject_pinned_target_block(llm_messages: list[dict[str, Any]], block: str) -> list[dict[str, Any]]:
+    """Insert the pinned block as a system message right before the final user message."""
+    result = list(llm_messages)
+    msg = {"role": "system", "content": block}
+    for i in range(len(result) - 1, -1, -1):
+        if result[i].get("role") == "user":
+            result.insert(i, msg)
+            return result
+    result.append(msg)
+    return result
 
 
 def _sanitize_tool_output_for_trace(output: dict[str, Any]) -> dict[str, Any]:
@@ -425,6 +614,7 @@ async def run_agent_turn(
     use_reasoner: bool = False,
     enable_visual_critic: bool | None = None,
     require_outline_approval: bool = False,
+    pinned_target: dict[str, Any] | None = None,
     run_id: str | None = None,
     store: StudioStore | None = None,
     max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS,
@@ -621,8 +811,18 @@ async def run_agent_turn(
         reasoner_plan_note=reasoner_plan_note or None,
     )
 
+    # 5b. Contextual Target Pinning: inject ONLY the pinned slide/section/sheet IR slice (Layer 3)
+    pinned = _normalize_pinned_target(pinned_target)
+    if pinned is not None and pinned_workspace_card:
+        llm_messages = _inject_pinned_target_block(
+            llm_messages,
+            _build_pinned_target_block(workspace_dir, pinned),
+        )
+        yield record("thinking", {"delta": f"已锚定改稿目标：{pinned['label']}，仅注入该目标源码切片。\n"})
+
     # 6. ReAct Tool-Calling Loop with Dynamic Tool Filtering & Intra-Turn Tool Observation Masking
     registry = ToolRegistry()
+    tool_schemas = _tool_parameter_schemas(registry)
     tool_filter_atype = (
         prompt_artifact_hint
         if prompt_artifact_hint in {"pptx", "docx", "xlsx"}
@@ -648,6 +848,7 @@ async def run_agent_turn(
     temperature = float(model_cfg.get("temperature", 0.3))
     visual_repair_count = 0
     last_outline_preview: dict[str, Any] | None = None
+    active_exec_task: asyncio.Task[Any] | None = None
 
     try:
         for iteration in range(MAX_TOOL_ITERATIONS):
@@ -699,7 +900,10 @@ async def run_agent_turn(
                 tc_id = str(tc.get("id") or f"call_{uuid.uuid4().hex[:10]}")
                 fn = tc.get("function") or {}
                 fn_name = str(fn.get("name") or "")
-                fn_args = _parse_tool_arguments(fn.get("arguments"))
+                fn_args, guard_violations = _guard_tool_call(tool_schemas, fn_name, fn.get("arguments"))
+                if isinstance(tc.get("function"), dict):
+                    # Keep assistant history valid JSON even when arguments were repaired/rejected
+                    tc["function"]["arguments"] = json.dumps(fn_args, ensure_ascii=False)
 
                 yield record(
                     "tool_start",
@@ -712,7 +916,12 @@ async def run_agent_turn(
                 )
 
                 t_tool = time.perf_counter()
-                exec_task = asyncio.create_task(registry.execute(fn_name, fn_args, tool_ctx))
+                exec_task = asyncio.create_task(
+                    _rejected_tool_result(fn_name, guard_violations)
+                    if guard_violations
+                    else registry.execute(fn_name, fn_args, tool_ctx)
+                )
+                active_exec_task = exec_task
 
                 # Stream any live side-channel events (e.g. artifact_progress / outline_preview) while tool runs
                 while not exec_task.done():
@@ -940,6 +1149,22 @@ async def run_agent_turn(
             },
         )
 
+    except asyncio.CancelledError:
+        # True cancellation: stop any in-flight tool, persist a clean marker, then
+        # re-raise so RunManager records ``run_cancelled`` and the task ends cancelled.
+        if active_exec_task is not None and not active_exec_task.done():
+            active_exec_task.cancel()
+        try:
+            store.append_message(
+                session_id,
+                "assistant",
+                "（已中止本次生成）",
+                events=recorded_events,
+                artifact=tool_ctx.last_artifact,
+            )
+        except Exception:
+            pass
+        raise
     except Exception as exc:
         err_text = str(exc) or "Agent 执行异常"
         yield ("error", {"message": err_text, "detail": repr(exc)})
@@ -1104,6 +1329,7 @@ async def resume_agent_turn(
     pinned_workspace_card = build_pinned_workspace_card(workspace_dir)
     uploaded_files = store.list_files(session_id)
     registry = ToolRegistry()
+    tool_schemas = _tool_parameter_schemas(registry)
     openai_tools = registry.get_openai_tools(
         artifact_type=resolved_atype if resolved_atype in {"pptx", "docx", "xlsx"} else None,
         has_existing_artifact=bool(pinned_workspace_card),
@@ -1123,6 +1349,7 @@ async def resume_agent_turn(
     final_answer_parts: list[str] = []
     temperature = float(model_cfg.get("temperature", 0.3))
     visual_repair_count = 0
+    active_exec_task: asyncio.Task[Any] | None = None
 
     try:
         for iteration in range(MAX_TOOL_ITERATIONS):
@@ -1171,7 +1398,10 @@ async def resume_agent_turn(
                 tc_id = str(tc.get("id") or f"call_{uuid.uuid4().hex[:10]}")
                 fn = tc.get("function") or {}
                 fn_name = str(fn.get("name") or "")
-                fn_args = _parse_tool_arguments(fn.get("arguments"))
+                fn_args, guard_violations = _guard_tool_call(tool_schemas, fn_name, fn.get("arguments"))
+                if isinstance(tc.get("function"), dict):
+                    # Keep assistant history valid JSON even when arguments were repaired/rejected
+                    tc["function"]["arguments"] = json.dumps(fn_args, ensure_ascii=False)
 
                 yield record(
                     "tool_start",
@@ -1184,7 +1414,12 @@ async def resume_agent_turn(
                 )
 
                 t_tool = time.perf_counter()
-                exec_task = asyncio.create_task(registry.execute(fn_name, fn_args, tool_ctx))
+                exec_task = asyncio.create_task(
+                    _rejected_tool_result(fn_name, guard_violations)
+                    if guard_violations
+                    else registry.execute(fn_name, fn_args, tool_ctx)
+                )
+                active_exec_task = exec_task
 
                 while not exec_task.done():
                     try:
@@ -1327,6 +1562,20 @@ async def resume_agent_turn(
                 "context_stats": updated_stats,
             },
         )
+    except asyncio.CancelledError:
+        if active_exec_task is not None and not active_exec_task.done():
+            active_exec_task.cancel()
+        try:
+            store.append_message(
+                session_id,
+                "assistant",
+                "（已中止本次生成）",
+                events=recorded_events,
+                artifact=tool_ctx.last_artifact,
+            )
+        except Exception:
+            pass
+        raise
     except Exception as exc:
         err_text = str(exc) or "Agent 恢复执行异常"
         yield ("error", {"message": err_text, "detail": repr(exc)})

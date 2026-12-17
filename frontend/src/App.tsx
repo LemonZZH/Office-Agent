@@ -13,6 +13,8 @@ import {
   getSessionVersions,
   getSessionWorkspace,
   listSessions,
+  cancelRun,
+  createTemplateFromFile,
   listTemplates,
   normalizeApprovalRequired,
   normalizeArtifact,
@@ -41,6 +43,7 @@ import type {
   MemorySuggestion,
   ModelSettingsPayload,
   OutlinePreview,
+  PinnedTarget,
   PlanStep,
   ProviderConfig,
   SSEEvent,
@@ -90,6 +93,8 @@ export const App: React.FC = () => {
   const visionDefaultInitializedRef = useRef<boolean>(false);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const abortRef = useRef<AbortController | null>(null);
+  const activeRunIdRef = useRef<string | null>(null);
+  const [pinnedTarget, setPinnedTarget] = useState<PinnedTarget | null>(null);
   const sessionLoadTokenRef = useRef<number>(0);
 
   // Right Workbench Inspector
@@ -216,6 +221,7 @@ export const App: React.FC = () => {
         const d = ev.data;
         switch (ev.type) {
           case 'run_start': {
+            if (typeof d.run_id === 'string') activeRunIdRef.current = d.run_id;
             patchAssistant((m) => ({
               ...m,
               run_id: typeof d.run_id === 'string' ? d.run_id : m.run_id,
@@ -427,6 +433,16 @@ export const App: React.FC = () => {
               approval_status:
                 m.approval_status === 'submitting' ? 'approved' : m.approval_status,
               duration_ms: typeof d.duration_ms === 'number' ? d.duration_ms : m.duration_ms,
+            }));
+            break;
+          }
+          case 'run_cancelled': {
+            activeRunIdRef.current = null;
+            patchAssistant((m) => ({
+              ...m,
+              streaming: false,
+              content: m.content || '已中止本次生成。',
+              duration_ms: m.duration_ms,
             }));
             break;
           }
@@ -752,6 +768,8 @@ export const App: React.FC = () => {
         return;
       }
 
+      const sentPinned = pinnedTarget;
+      setPinnedTarget(null);
       const userMsgId = `u-${crypto.randomUUID()}`;
       const assistantMsgId = `a-${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
@@ -805,6 +823,7 @@ export const App: React.FC = () => {
             use_reasoner: useReasoner,
             enable_visual_critic: enableVisualCritic,
             require_outline_approval: requireOutlineApproval,
+            pinned_target: sentPinned,
           },
           handleEvent,
           controller.signal,
@@ -827,6 +846,7 @@ export const App: React.FC = () => {
         patchAssistant((m) => ({ ...m, streaming: false }));
         setIsStreaming(false);
         abortRef.current = null;
+        activeRunIdRef.current = null;
         void refreshSessions();
         void refreshMemory();
         void refreshWorkspace(sid);
@@ -844,6 +864,7 @@ export const App: React.FC = () => {
       useReasoner,
       enableVisualCritic,
       requireOutlineApproval,
+      pinnedTarget,
       createStreamEventHandler,
       refreshWorkspace,
       refreshVersions,
@@ -983,8 +1004,45 @@ export const App: React.FC = () => {
   );
 
   const handleStopStreaming = useCallback(() => {
+    const runId = activeRunIdRef.current;
+    activeRunIdRef.current = null;
+    if (runId) {
+      void cancelRun(runId).catch(() => undefined);
+    }
     abortRef.current?.abort();
   }, []);
+
+  const handlePinTarget = useCallback(
+    (target: PinnedTarget) => {
+      setPinnedTarget(target);
+      showToast(`已锚定 ${target.label}，下一条消息将仅修改该目标`, 'info');
+    },
+    [showToast],
+  );
+
+  const handleExtractTemplateFromFile = useCallback(
+    async (file: UploadedFile) => {
+      if (!activeSessionId) {
+        showToast('请先创建会话后再提取模板', 'error');
+        throw new Error('no session');
+      }
+      const baseName = file.filename.replace(/\.[^.]+$/, '') || file.filename;
+      try {
+        const tpl = await createTemplateFromFile({
+          session_id: activeSessionId,
+          filename: file.filename,
+          name: `${baseName} 模板`,
+          description: `从 ${file.filename} 提取的企业主题`,
+        });
+        await refreshTemplates();
+        showToast(`已提取为模板「${tpl.name ?? baseName}」`, 'success');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '提取模板失败', 'error');
+        throw err;
+      }
+    },
+    [activeSessionId, refreshTemplates, showToast],
+  );
 
   const handleAcceptMemorySuggestion = useCallback(
     async (messageId: string, suggestion: MemorySuggestion) => {
@@ -1270,6 +1328,10 @@ export const App: React.FC = () => {
           setTemplateModalMode('save');
           setTemplateModalOpen(true);
         }}
+        pinnedTarget={pinnedTarget}
+        onPinTarget={handlePinTarget}
+        onClearPinnedTarget={() => setPinnedTarget(null)}
+        onExtractTemplateFromFile={handleExtractTemplateFromFile}
         onAcceptMemory={handleAcceptMemorySuggestion}
         onDismissMemory={handleDismissMemorySuggestion}
         onOpenContextDrawer={() => {
@@ -1303,6 +1365,7 @@ export const App: React.FC = () => {
               setTemplateModalMode('save');
               setTemplateModalOpen(true);
             }}
+            onPinTarget={handlePinTarget}
             onClose={() => setWorkbenchOpen(false)}
           />
         </div>

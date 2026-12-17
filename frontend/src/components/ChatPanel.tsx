@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowUp,
   Brain,
+  Check,
   FileSpreadsheet,
   FileText,
   Layers,
@@ -16,7 +17,9 @@ import {
   ScanEye,
   Sparkles,
   Square,
+  Target,
   UploadCloud,
+  Wand2,
   X,
 } from 'lucide-react';
 import type {
@@ -26,6 +29,7 @@ import type {
   ContextStats,
   MemorySuggestion,
   OutlinePreview,
+  PinnedTarget,
   StudioTemplate,
   UploadedFile,
 } from '../types/studio';
@@ -100,6 +104,10 @@ interface ChatPanelProps {
   contextStats?: ContextStats;
   workbenchOpen: boolean;
   hasArtifact: boolean;
+  pinnedTarget?: PinnedTarget | null;
+  onPinTarget: (target: PinnedTarget) => void;
+  onClearPinnedTarget: () => void;
+  onExtractTemplateFromFile: (file: UploadedFile) => Promise<void>;
   onArtifactTypeChange: (type: ArtifactType) => void;
   onClearTemplate: () => void;
   onSelectTemplateQuick: (tpl: StudioTemplate) => void;
@@ -145,6 +153,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   contextStats,
   workbenchOpen,
   hasArtifact,
+  pinnedTarget,
+  onPinTarget,
+  onClearPinnedTarget,
+  onExtractTemplateFromFile,
   onArtifactTypeChange,
   onClearTemplate,
   onSelectTemplateQuick,
@@ -169,11 +181,32 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [extractState, setExtractState] = useState<Record<string, 'loading' | 'done'>>({});
+
+  const handleExtract = async (f: UploadedFile) => {
+    if (extractState[f.id]) return;
+    setExtractState((prev) => ({ ...prev, [f.id]: 'loading' }));
+    try {
+      await onExtractTemplateFromFile(f);
+      setExtractState((prev) => ({ ...prev, [f.id]: 'done' }));
+    } catch {
+      setExtractState((prev) => {
+        const next = { ...prev };
+        delete next[f.id];
+        return next;
+      });
+    }
+  };
 
   // Auto-scroll when messages update
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: isStreaming ? 'auto' : 'smooth' });
   }, [messages, isStreaming]);
+
+  // Focus composer when a target gets pinned
+  useEffect(() => {
+    if (pinnedTarget) textareaRef.current?.focus();
+  }, [pinnedTarget]);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -499,6 +532,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                           artifact={msg.artifact}
                           onOpenWorkbench={(tab) => onOpenWorkbench(msg.artifact!, tab)}
                           onSaveAsTemplate={onSaveAsTemplate}
+                          onPinTarget={onPinTarget}
                           onQuickPrompt={(prompt) => onSendMessage(prompt)}
                           disabled={isStreaming}
                         />
@@ -572,6 +606,28 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                   <span className="shrink-0 font-mono text-[10px] text-[#6B7280]">
                     {formatBytes(f.size_bytes)}
                   </span>
+                  {((f.palette_hint && f.palette_hint.length > 0) || f.pptx_theme_hint) && (
+                    <button
+                      type="button"
+                      onClick={() => void handleExtract(f)}
+                      disabled={Boolean(extractState[f.id])}
+                      title="将该文件的配色与主题提取为可复用模板"
+                      className={`ml-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium transition ${
+                        extractState[f.id] === 'done'
+                          ? 'bg-[#EBF3F1] text-[#255E57]'
+                          : 'bg-[#255E57]/10 text-[#255E57] hover:bg-[#255E57]/20 disabled:opacity-60'
+                      }`}
+                    >
+                      {extractState[f.id] === 'loading' ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : extractState[f.id] === 'done' ? (
+                        <Check className="h-3 w-3" />
+                      ) : (
+                        <Wand2 className="h-3 w-3" />
+                      )}
+                      {extractState[f.id] === 'done' ? '已提取' : '提取为模板'}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -579,6 +635,22 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
           {/* Composer Card */}
           <div className="overflow-hidden rounded-2xl border border-[#DFDDD6] bg-white shadow-[0_2px_12px_rgba(24,24,27,0.05)] transition-colors focus-within:border-[#255E57]">
+            {pinnedTarget && (
+              <div className="flex items-center gap-2 border-b border-[#255E57]/15 bg-[#EBF3F1]/70 px-3 py-1.5">
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#255E57] px-2 py-0.5 text-[11.5px] font-semibold text-white">
+                  <Target className="h-3 w-3" />@{pinnedTarget.label}
+                  <button
+                    type="button"
+                    onClick={onClearPinnedTarget}
+                    title="取消锚定"
+                    className="ml-0.5 rounded p-0.5 text-white/80 transition hover:bg-white/20 hover:text-white"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+                <span className="truncate text-[11px] text-[#255E57]">仅针对该目标修改，其余内容保持不变</span>
+              </div>
+            )}
             {/* Top Controls Row */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0]/80 bg-[#FAF9F6]/70 px-3 py-2">
               {/* Artifact Mode Segmented Control */}
@@ -722,7 +794,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="描述你想做的 PPT、Word 或 Excel，或者拖入参考资料让我基于内容改稿... (Enter 发送，Shift+Enter 换行)"
+                placeholder={
+                  pinnedTarget
+                    ? `针对当前锚定的 ${pinnedTarget.label} 输入修改要求...`
+                    : '描述你想做的 PPT、Word 或 Excel，或者拖入参考资料让我基于内容改稿... (Enter 发送，Shift+Enter 换行)'
+                }
                 className="max-h-42 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-[14px] leading-relaxed text-[#18181B] placeholder:text-[#9CA3AF] outline-none"
               />
 

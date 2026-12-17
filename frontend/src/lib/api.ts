@@ -20,6 +20,8 @@ import type {
   MemorySuggestion,
   ModelSettingsPayload,
   ModelTestResult,
+  PinnedTarget,
+  CancelRunResponse,
   OutlineItem,
   OutlinePreview,
   PinnedWorkspaceCard,
@@ -764,6 +766,10 @@ export async function uploadSessionFile(sessionId: string, file: File): Promise<
     summary: String(item.summary ?? '已解析上传文件'),
     preview_text: typeof item.preview_text === 'string' ? item.preview_text : undefined,
     palette_hint: Array.isArray(item.palette_hint) ? item.palette_hint.map(String) : undefined,
+    pptx_theme_hint:
+      item.pptx_theme_hint && typeof item.pptx_theme_hint === 'object'
+        ? (item.pptx_theme_hint as Record<string, unknown>)
+        : null,
     metadata: (item.metadata as Record<string, unknown>) ?? undefined,
     created_at: typeof item.created_at === 'string' ? item.created_at : new Date().toISOString(),
   };
@@ -1027,6 +1033,7 @@ export async function streamChat(
     use_reasoner: boolean;
     enable_visual_critic?: boolean;
     require_outline_approval?: boolean;
+    pinned_target?: PinnedTarget | null;
   },
   onEvent: (event: SSEEvent) => void,
   signal?: AbortSignal,
@@ -1204,4 +1211,30 @@ export async function rollbackVersion(
       .filter((v): v is Record<string, unknown> => Boolean(v && typeof v === 'object'))
       .map(normalizeVersionSummary),
   };
+}
+
+export async function cancelRun(runId: string): Promise<CancelRunResponse> {
+  const raw = await request<Record<string, unknown>>(`/runs/${encodeURIComponent(runId)}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  return {
+    ok: raw.ok !== false,
+    run_id: String(raw.run_id ?? runId),
+    status: String(raw.status ?? 'cancelled'),
+  };
+}
+
+export async function createTemplateFromFile(payload: {
+  session_id: string;
+  filename: string;
+  name: string;
+  description?: string;
+}): Promise<StudioTemplate> {
+  const raw = await request<Record<string, unknown>>('/templates/from-file', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  const t = (raw.template ?? raw) as unknown as StudioTemplate;
+  return { ...t, is_custom: true, palette: t.palette ?? t.theme ?? {} };
 }

@@ -111,6 +111,7 @@ export interface UploadedFile {
   summary: string;
   preview_text?: string;
   palette_hint?: string[];
+  pptx_theme_hint?: Record<string, unknown> | null;
   metadata?: Record<string, unknown>;
   created_at?: string;
 }
@@ -474,10 +475,24 @@ export type SSEEventType =
   | 'visual_review'
   | 'memory_suggestion'
   | 'token'
+  | 'run_cancelled'
   | 'run_complete'
   | 'error';
 
 export interface SSEEvent {
   type: SSEEventType;
   data: Record<string, unknown>;
+}
+
+export interface PinnedTarget {
+  kind: 'slide' | 'section' | 'sheet';
+  index?: number;
+  name?: string;
+  label: string;
+}
+
+export interface CancelRunResponse {
+  ok: boolean;
+  run_id: string;
+  status: string;
 }

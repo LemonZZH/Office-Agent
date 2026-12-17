@@ -23,12 +23,14 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Target,
   X,
 } from 'lucide-react';
 import type {
   ArtifactPayload,
   ArtifactVersionDiff,
   ArtifactVersionSummary,
+  PinnedTarget,
   WorkspaceOverview,
 } from '../types/studio';
 import { getVersionDiff, getWorkspaceFileContent } from '../lib/api';
@@ -49,6 +51,7 @@ interface WorkbenchPaneProps {
   onRefreshVersions: () => void;
   onVersionRollback: (version: number) => Promise<void>;
   onSaveAsTemplate: () => void;
+  onPinTarget?: (target: PinnedTarget) => void;
   onClose: () => void;
 }
 
@@ -98,6 +101,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
   onRefreshVersions,
   onVersionRollback,
   onSaveAsTemplate,
+  onPinTarget,
   onClose,
 }) => {
   const effectiveArtifact = artifact ?? workspace?.artifact ?? null;
@@ -437,6 +441,25 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                         <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
+                    {onPinTarget && (
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onPinTarget({
+                              kind: 'slide',
+                              index: safeSlideIdx + 1,
+                              label: `Slide ${safeSlideIdx + 1}`,
+                            })
+                          }
+                          title={`锚定 Slide ${safeSlideIdx + 1}，仅针对该页改稿`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#255E57]/30 bg-[#EBF3F1] px-3 py-1.5 text-xs font-semibold text-[#255E57] transition hover:bg-[#255E57] hover:text-white"
+                        >
+                          <Target className="h-3.5 w-3.5" />
+                          定向修改此页
+                        </button>
+                      </div>
+                    )}
 
                     {/* Thumbnail Grid */}
                     <div className="grid grid-cols-3 gap-2 pt-1">
@@ -523,6 +546,23 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                           {s.name}
                         </button>
                       ))}
+                      {onPinTarget && activeSheet && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onPinTarget({
+                              kind: 'sheet',
+                              name: activeSheet.name,
+                              label: `Sheet: ${activeSheet.name}`,
+                            })
+                          }
+                          title={`锚定 Sheet: ${activeSheet.name}，仅针对该表改稿`}
+                          className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#255E57]/30 bg-[#EBF3F1] px-2.5 py-1.5 text-xs font-semibold text-[#255E57] transition hover:bg-[#255E57] hover:text-white"
+                        >
+                          <Target className="h-3.5 w-3.5" />
+                          定向修改此表
+                        </button>
+                      )}
                     </div>
 
                     {activeSheet && (

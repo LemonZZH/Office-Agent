@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 import json
+import random
 import re
 import time
 from typing import Any, AsyncIterator, Literal
@@ -61,6 +62,10 @@ class BaseLLMProvider:
 
     async def test_connection(self, model: str | None = None) -> dict[str, Any]:
         raise NotImplementedError
+
+
+RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+MAX_RETRY_AFTER_SECONDS = 30.0
 
 
 def _normalize_completions_url(base_url: str) -> str:
@@ -147,6 +152,9 @@ class OpenAICompatibleProvider(BaseLLMProvider):
         reasoner_model: str = "deepseek-reasoner",
         provider_name: str = "deepseek",
         timeout_seconds: float = 120.0,
+        max_retries: int = 3,
+        retry_base_delay: float = 0.5,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
         self.base_url = (base_url or "https://api.deepseek.com").strip()
@@ -154,6 +162,19 @@ class OpenAICompatibleProvider(BaseLLMProvider):
         self.reasoner_model = (reasoner_model or "deepseek-reasoner").strip()
         self.provider_name = provider_name
         self.timeout_seconds = timeout_seconds
+        # Transient-failure retry policy (HTTP 429/5xx, timeouts, connect errors).
+        self.max_retries = max(0, int(max_retries))
+        self.retry_base_delay = max(0.0, float(retry_base_delay))
+        self._transport = transport
+
+    def _retry_delay(self, attempt: int, retry_after: str | None = None) -> float:
+        """Honor a numeric ``Retry-After`` header, else jittered exponential backoff."""
+        if retry_after:
+            try:
+                return min(max(0.0, float(retry_after.strip())), MAX_RETRY_AFTER_SECONDS)
+            except ValueError:
+                pass
+        return self.retry_base_delay * (2 ** attempt) * random.uniform(0.85, 1.15)
 
     def _headers(self) -> dict[str, str]:
         headers = {
@@ -198,8 +219,30 @@ class OpenAICompatibleProvider(BaseLLMProvider):
         usage: dict[str, Any] = {}
 
         timeout = httpx.Timeout(self.timeout_seconds, connect=15.0)
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            async with client.stream("POST", url, headers=self._headers(), json=payload) as resp:
+        async with httpx.AsyncClient(timeout=timeout, transport=self._transport) as client:
+            # Establish the HTTP response with bounded retries for transient failures.
+            # Retrying is only safe here: no stream chunk has been yielded yet.
+            attempt = 0
+            while True:
+                stream_cm = client.stream("POST", url, headers=self._headers(), json=payload)
+                try:
+                    resp = await stream_cm.__aenter__()
+                except (httpx.TimeoutException, httpx.ConnectError):
+                    if attempt >= self.max_retries:
+                        raise
+                    await asyncio.sleep(self._retry_delay(attempt))
+                    attempt += 1
+                    continue
+                if resp.status_code in RETRYABLE_STATUS_CODES and attempt < self.max_retries:
+                    delay = self._retry_delay(attempt, resp.headers.get("Retry-After"))
+                    await resp.aread()
+                    await stream_cm.__aexit__(None, None, None)
+                    await asyncio.sleep(delay)
+                    attempt += 1
+                    continue
+                break
+
+            try:
                 if resp.status_code >= 400:
                     raw = (await resp.aread()).decode("utf-8", errors="replace")[:600]
                     # Safe fallback if a third-party compatible endpoint rejects `stream_options`
@@ -286,6 +329,9 @@ class OpenAICompatibleProvider(BaseLLMProvider):
                             slot["function"]["name"] += fn["name"]
                         if fn.get("arguments"):
                             slot["function"]["arguments"] += fn["arguments"]
+
+            finally:
+                await stream_cm.__aexit__(None, None, None)
 
         if tool_call_acc:
             finalized = [tool_call_acc[i] for i in sorted(tool_call_acc)]
@@ -410,6 +456,17 @@ def _extract_turn_state(messages: list[dict[str, Any]]) -> dict[str, Any]:
     if m_uploads:
         uploaded_files = re.findall(r"^- `([^`]+)` \(", m_uploads.group(1), flags=re.M)
 
+    # Contextual Target Pinning block injected by engine.py (Layer 3)
+    pinned_target: dict[str, Any] | None = None
+    m_pin = re.search(r"^锚定参数 JSON：(\{.*\})\s*$", system_text, flags=re.M)
+    if m_pin:
+        try:
+            parsed_pin = json.loads(m_pin.group(1))
+            if isinstance(parsed_pin, dict) and parsed_pin.get("kind") in {"slide", "section", "sheet"}:
+                pinned_target = parsed_pin
+        except json.JSONDecodeError:
+            pinned_target = None
+
     # Also detect earlier user topic across turns (for follow-up commands like "换深色" or "导出配套Word")
     first_substantive_user = user_text
     for msg in messages:
@@ -429,6 +486,7 @@ def _extract_turn_state(messages: list[dict[str, Any]]) -> dict[str, Any]:
         "uploaded_files": uploaded_files,
         "called_tools": called_tools,
         "tool_outputs": tool_outputs,
+        "pinned_target": pinned_target,
     }
 
 
@@ -715,6 +773,74 @@ def _detect_xlsx_patch(user_text: str, existing_artifact: str) -> dict[str, Any]
                 {"cell": "D3", "value": "=IFERROR(C3/B3,0)"},
             ],
         }
+
+    return None
+
+
+def _pinned_patch_request(
+    pinned: dict[str, Any] | None,
+    user_text: str,
+    existing_artifact: str,
+) -> tuple[str, dict[str, Any]] | None:
+    """Route a UI-pinned ``@Slide N`` / ``@Section`` / ``@Sheet`` target straight to its patch tool."""
+    if not pinned:
+        return None
+    kind = pinned.get("kind")
+    expected = {"slide": "pptx", "section": "docx", "sheet": "xlsx"}.get(str(kind))
+    if expected is None or existing_artifact != expected:
+        return None
+
+    clean = re.sub(r"@\s*(?:Slide|Section|Sheet)\s*[:：]?\s*\S*", "", user_text, flags=re.I).strip() or user_text.strip()
+    index = pinned.get("index") if isinstance(pinned.get("index"), int) else None
+    name = str(pinned.get("name") or "").strip()
+
+    if kind == "slide" and index and index >= 1:
+        req = _detect_single_slide_patch(f"修改第{index}页 {clean}", "pptx")
+        if req is None:
+            req = {"slide_number": index, "patch": {"takeaway": f"本页修订要点：{clean[:64]}"}}
+        req["slide_number"] = index
+        return "slide", req
+
+    if kind == "section":
+        req = _detect_docx_patch(clean, "docx")
+        if req is not None and req.get("action") in {"add_chart", "add_diagram"}:
+            pass
+        else:
+            summary_text = clean if len(clean) >= 4 else "已根据最新业务要求更新本节核心论述与落地细则，强化量化指标与可执行性。"
+            req = {
+                "action": "replace_section",
+                "blocks": [
+                    {"kind": "paragraph", "text": summary_text},
+                    {
+                        "kind": "callout",
+                        "title": "本节修订说明",
+                        "text": f"本节已执行定向精准修订：{summary_text[:120]}（其余章节与图表保持完整不变）。",
+                    },
+                ],
+                "revision_note": f"定向修订{pinned.get('label') or '目标章节'}",
+            }
+        if index:
+            req["section_index"] = index
+        if name:
+            req["target"] = name
+        if "section_index" not in req and "target" not in req:
+            return None
+        return "section", req
+
+    if kind == "sheet" and name:
+        req = _detect_xlsx_patch(clean, "xlsx")
+        if req is not None and req.get("action") in {"add_chart", "upsert_formulas"}:
+            req["sheet_name"] = name
+        elif req is not None and req.get("action") == "add_sheet":
+            pass  # user explicitly asked for a brand-new sheet while a sheet is pinned
+        else:
+            row_count = pinned.get("row_count") if isinstance(pinned.get("row_count"), int) else 1
+            req = {
+                "action": "update_cells",
+                "sheet_name": name,
+                "cells": [{"cell": f"A{row_count + 2}", "value": f"修订备注：{clean[:48]}"}],
+            }
+        return "sheet", req
 
     return None
 
@@ -1617,9 +1743,19 @@ class DemoRuleProvider(BaseLLMProvider):
         slide_patch_req = _detect_single_slide_patch(user_text, state["existing_artifact"])
         docx_patch_req = _detect_docx_patch(user_text, state["existing_artifact"])
         xlsx_patch_req = _detect_xlsx_patch(user_text, state["existing_artifact"])
+        pinned_req = _pinned_patch_request(state["pinned_target"], user_text, state["existing_artifact"])
+        if pinned_req is not None:
+            # Contextual Target Pinning: UI-anchored target overrides free-text detection
+            slide_patch_req = docx_patch_req = xlsx_patch_req = None
+            if pinned_req[0] == "slide":
+                slide_patch_req = pinned_req[1]
+            elif pinned_req[0] == "section":
+                docx_patch_req = pinned_req[1]
+            else:
+                xlsx_patch_req = pinned_req[1]
         any_surgical_patch = bool(slide_patch_req or docx_patch_req or xlsx_patch_req)
         is_cross_format = bool(state["existing_artifact"]) and artifact_type != state["existing_artifact"]
-        is_retheme = _is_retheme_request(user_text, state["existing_artifact"])
+        is_retheme = _is_retheme_request(user_text, state["existing_artifact"]) and pinned_req is None
 
         available_templates: list[dict[str, Any]] = []
         for out in tool_outputs.get("list_templates", []):

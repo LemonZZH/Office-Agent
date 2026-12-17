@@ -13,9 +13,10 @@ import {
   ShieldCheck,
   Sparkles,
   Table2,
+  Target,
   AlertTriangle,
 } from 'lucide-react';
-import type { ArtifactPayload } from '../types/studio';
+import type { ArtifactPayload, PinnedTarget } from '../types/studio';
 import { ArtifactBadge } from './ArtifactBadge';
 
 interface InlineArtifactCardProps {
@@ -23,6 +24,7 @@ interface InlineArtifactCardProps {
   onOpenWorkbench: (tab?: 'preview' | 'source' | 'qa') => void;
   onSaveAsTemplate: () => void;
   onQuickPrompt: (prompt: string) => void;
+  onPinTarget?: (target: PinnedTarget) => void;
   disabled?: boolean;
 }
 
@@ -41,6 +43,7 @@ export const InlineArtifactCard: React.FC<InlineArtifactCardProps> = ({
   onOpenWorkbench,
   onSaveAsTemplate,
   onQuickPrompt,
+  onPinTarget,
   disabled = false,
 }) => {
   const [slideIdx, setSlideIdx] = useState(0);
@@ -187,6 +190,24 @@ export const InlineArtifactCard: React.FC<InlineArtifactCardProps> = ({
                   <div className="absolute bottom-3 right-3 rounded-full bg-[#18181B]/80 px-2.5 py-0.5 font-mono text-[11px] font-medium text-white backdrop-blur-xs">
                     {safeSlideIdx + 1} / {previews.length}
                   </div>
+                  {onPinTarget && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() =>
+                        onPinTarget({
+                          kind: 'slide',
+                          index: safeSlideIdx + 1,
+                          label: `Slide ${safeSlideIdx + 1}`,
+                        })
+                      }
+                      title={`锚定 Slide ${safeSlideIdx + 1}，仅针对该页改稿`}
+                      className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-1 text-[11px] font-semibold text-[#255E57] shadow-md ring-1 ring-black/10 transition hover:bg-[#255E57] hover:text-white disabled:opacity-50"
+                    >
+                      <Target className="h-3 w-3" />
+                      定向修改此页
+                    </button>
+                  )}
                 </div>
 
                 {/* Thumbnail Strip */}
@@ -319,6 +340,24 @@ export const InlineArtifactCard: React.FC<InlineArtifactCardProps> = ({
                     )}
                   </button>
                 ))}
+                {onPinTarget && activeSheet && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() =>
+                      onPinTarget({
+                        kind: 'sheet',
+                        name: activeSheet.name,
+                        label: `Sheet: ${activeSheet.name}`,
+                      })
+                    }
+                    title={`锚定 Sheet: ${activeSheet.name}，仅针对该表改稿`}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#255E57] ring-1 ring-[#255E57]/30 transition hover:bg-[#255E57] hover:text-white disabled:opacity-50"
+                  >
+                    <Target className="h-3 w-3" />
+                    定向修改此表
+                  </button>
+                )}
               </div>
 
               {previews.length > 0 && (

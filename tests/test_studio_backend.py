@@ -7,17 +7,22 @@ paths so zero files or SQLite state leak into repository ``memory/`` or ``decks/
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+import zipfile
 from typing import Any
 from unittest.mock import patch
 
 from docx import Document as DocxDocument
+import httpx
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 from PIL import Image, ImageDraw
@@ -33,8 +38,19 @@ import backend.api.routes as api_routes
 import backend.config as studio_config
 import backend.memory.store as memory_store
 import backend.templates.registry as template_registry
-from backend.agent.engine import _summarize_tool_result_for_llm, resume_agent_turn, run_agent_turn
-from backend.agent.run_manager import RunManager
+from backend.agent.engine import (
+    _build_pinned_target_block,
+    _summarize_tool_result_for_llm,
+    resume_agent_turn,
+    run_agent_turn,
+)
+from backend.agent.guardrails import (
+    format_guardrail_error,
+    parse_tool_arguments,
+    repair_json_string,
+    validate_tool_arguments,
+)
+from backend.agent.run_manager import RunManager, RunState
 from backend.agent.tools import ToolContext, ToolRegistry
 from backend.ingestion.file_reader import (
     format_file_for_prompt,
@@ -43,7 +59,7 @@ from backend.ingestion.file_reader import (
     sanitize_filename,
 )
 from backend.llm.prompts import CORE_SYSTEM_INSTRUCTIONS, build_layered_messages
-from backend.llm.provider import OpenAICompatibleProvider
+from backend.llm.provider import BaseLLMProvider, OpenAICompatibleProvider, StreamChunk
 from backend.main import create_app
 from backend.memory.context_engine import (
     auto_compact_if_needed,
@@ -2903,6 +2919,609 @@ class TestResumableRunManager(unittest.TestCase, _IsolatedStudioMixin):
 
             # 3. Unknown run_id returns 404
             self.assertEqual(client.get("/api/runs/run-nonexistent/events").status_code, 404)
+
+
+# ---------------------------------------------------------------------------
+# v0.5.0 Production Robustness: Guardrails, Retry, Cancellation, Pinning, BYO Theme
+# ---------------------------------------------------------------------------
+
+
+def _sse_body(*events: dict[str, Any]) -> bytes:
+    lines = [f"data: {json.dumps(ev, ensure_ascii=False)}\n\n" for ev in events]
+    lines.append("data: [DONE]\n\n")
+    return "".join(lines).encode("utf-8")
+
+
+async def _collect(agen: Any) -> list[Any]:
+    return [item async for item in agen]
+
+
+class _ScriptedProvider(BaseLLMProvider):
+    """Provider replaying scripted per-iteration tool calls (for engine guardrail tests)."""
+
+    provider_name = "scripted"
+    default_model = "scripted-model"
+    reasoner_model = "scripted-reasoner"
+
+    def __init__(self, scripts: list[list[tuple[str, str]]], final_text: str = "完成") -> None:
+        self._scripts = scripts
+        self._final_text = final_text
+        self.calls = 0
+        self.seen_messages: list[list[dict[str, Any]]] = []
+
+    async def stream_chat(self, messages, *, tools=None, model=None, temperature=0.3):
+        self.seen_messages.append(list(messages))
+        idx = self.calls
+        self.calls += 1
+        if idx < len(self._scripts):
+            calls = [
+                {
+                    "id": f"call_{idx}_{n}",
+                    "type": "function",
+                    "function": {"name": name, "arguments": args},
+                }
+                for n, (name, args) in enumerate(self._scripts[idx])
+            ]
+            yield StreamChunk(type="tool_calls", tool_calls=calls, finish_reason="tool_calls")
+            yield StreamChunk(type="done", finish_reason="tool_calls")
+            return
+        yield StreamChunk(type="content", delta=self._final_text)
+        yield StreamChunk(type="done", finish_reason="stop")
+
+
+class TestProductionGuardrailsAndRetry(unittest.TestCase, _IsolatedStudioMixin):
+    def setUp(self) -> None:
+        self.tmp_root, self.store = self.enter_isolated_env()
+
+    # -- JSON repair ---------------------------------------------------------
+
+    def test_repair_json_markdown_fence_trailing_comma_and_smart_quotes(self) -> None:
+        fenced = '```json\n{"title": "季度复盘", "items": [1, 2, 3,],}\n```'
+        self.assertEqual(
+            json.loads(repair_json_string(fenced)),
+            {"title": "季度复盘", "items": [1, 2, 3]},
+        )
+
+        smart = '{“title”: “品牌升级”, "note": "他说“可以”"}'
+        self.assertEqual(
+            json.loads(repair_json_string(smart)),
+            {"title": "品牌升级", "note": "他说“可以”"},
+        )
+
+    def test_repair_json_truncated_output_balances_brackets(self) -> None:
+        truncated = '{"title": "T", "slides": [{"layout": "cover", "title": "封面"}, {"layout": "cards", "title": "未完'
+        parsed, err = parse_tool_arguments(truncated)
+        self.assertIsNone(err)
+        self.assertEqual(parsed["title"], "T")
+        self.assertEqual(len(parsed["slides"]), 2)
+        self.assertTrue(parsed["slides"][1]["title"].startswith("未完"))
+
+    def test_parse_tool_arguments_strict_empty_and_unrepairable(self) -> None:
+        self.assertEqual(parse_tool_arguments('{"a": 1}'), ({"a": 1}, None))
+        self.assertEqual(parse_tool_arguments(""), ({}, None))
+        self.assertEqual(parse_tool_arguments(None), ({}, None))
+        self.assertEqual(parse_tool_arguments({"x": 1}), ({"x": 1}, None))
+        parsed, err = parse_tool_arguments("this is not json at all")
+        self.assertEqual(parsed, {})
+        self.assertIn("JSON", err or "")
+        parsed, err = parse_tool_arguments("[1, 2, 3]")
+        self.assertEqual(parsed, {})
+        self.assertIn("对象", err or "")
+
+    # -- Schema validation & error formatting ---------------------------------
+
+    def test_validate_tool_arguments_and_format_error(self) -> None:
+        schemas = {
+            t["function"]["name"]: t["function"]["parameters"]
+            for t in ToolRegistry().get_openai_tools()
+        }
+
+        errs = validate_tool_arguments("generate_pptx_project", {"title": 7, "slides": []}, schemas["generate_pptx_project"])
+        self.assertTrue(any("`title`" in e and "字符串" in e for e in errs), errs)
+        self.assertTrue(any("`slides`" in e and "不能为空" in e for e in errs), errs)
+
+        errs = validate_tool_arguments("generate_xlsx_project", {"title": "x"}, schemas["generate_xlsx_project"])
+        self.assertTrue(any("缺少必填字段 `sheets`" in e for e in errs), errs)
+        errs = validate_tool_arguments("generate_xlsx_project", {"title": "x", "sheets": []}, schemas["generate_xlsx_project"])
+        self.assertTrue(any("`sheets`" in e and "不能为空" in e for e in errs), errs)
+        errs = validate_tool_arguments(
+            "generate_xlsx_project",
+            {"title": "x", "sheets": [{"name": "A"}]},
+            schemas["generate_xlsx_project"],
+        )
+        self.assertTrue(any("sheets[0].rows" in e for e in errs), errs)
+
+        errs = validate_tool_arguments("patch_pptx_slide", {"slide_number": 0, "patch": {"title": "x"}}, schemas["patch_pptx_slide"])
+        self.assertTrue(any("slide_number" in e and ">= 1" in e for e in errs), errs)
+        errs = validate_tool_arguments("patch_pptx_slide", {"slide_number": "3", "patch": {"title": "x"}}, schemas["patch_pptx_slide"])
+        self.assertTrue(any("slide_number" in e and "整数" in e for e in errs), errs)
+
+        errs = validate_tool_arguments("patch_xlsx_workbook", {"action": "explode"}, schemas["patch_xlsx_workbook"])
+        self.assertTrue(any("action" in e and "不在允许范围" in e for e in errs), errs)
+
+        # Valid calls (including oneOf-typed fields) produce zero violations
+        self.assertEqual(
+            validate_tool_arguments(
+                "patch_xlsx_workbook",
+                {"action": "update_cells", "sheet_name": "S", "cells": {"A1": 1}},
+                schemas["patch_xlsx_workbook"],
+            ),
+            [],
+        )
+        self.assertEqual(
+            validate_tool_arguments("patch_pptx_slide", {"slide_number": 2, "patch": {"title": "新标题"}}, schemas["patch_pptx_slide"]),
+            [],
+        )
+
+        payload = json.loads(format_guardrail_error("generate_pptx_project", errs[:1] or ["x"]))
+        self.assertFalse(payload["ok"])
+        self.assertEqual(payload["error"], "invalid_tool_arguments")
+        self.assertEqual(payload["tool"], "generate_pptx_project")
+        self.assertTrue(payload["violations"])
+        self.assertIn("重新调用", payload["instruction"])
+
+    def test_engine_rejects_invalid_args_without_executing_and_repairs_fenced_json(self) -> None:
+        sess = self.store.create_session(title="护栏测试", artifact_type="pptx")
+        fenced_args = '```json\n{"artifact_type": "pptx",}\n```'
+        provider = _ScriptedProvider(
+            [
+                [
+                    ("generate_pptx_project", json.dumps({"title": "X", "slides": []})),
+                    ("read_memory_context", fenced_args),
+                ],
+            ]
+        )
+
+        async def _run() -> list[tuple[str, dict[str, Any]]]:
+            with patch("backend.agent.engine.create_provider", return_value=provider):
+                return await _collect(
+                    run_agent_turn(session_id=sess["id"], user_message="做一份汇报", store=self.store)
+                )
+
+        events = asyncio.run(_run())
+        results = {d["name"]: d for t, d in events if t == "tool_result"}
+        starts = {d["name"]: d for t, d in events if t == "tool_start"}
+
+        rejected = results["generate_pptx_project"]
+        self.assertFalse(rejected["ok"])
+        self.assertEqual(rejected["output"]["error"], "invalid_tool_arguments")
+        self.assertTrue(any("slides" in v for v in rejected["output"]["violations"]))
+        self.assertFalse((Path(sess["workspace_path"]) / "deck-spec.json").exists())
+
+        repaired = results["read_memory_context"]
+        self.assertTrue(repaired["ok"], repaired)
+        self.assertEqual(starts["read_memory_context"]["arguments"], {"artifact_type": "pptx"})
+
+        # The LLM saw the actionable guardrail error on its next iteration
+        self.assertEqual(provider.calls, 2)
+        tool_msgs = [m["content"] for m in provider.seen_messages[1] if m.get("role") == "tool"]
+        self.assertTrue(any("invalid_tool_arguments" in c for c in tool_msgs))
+        self.assertEqual(events[-1][0], "run_complete")
+
+    # -- Transient HTTP retry --------------------------------------------------
+
+    def _provider(self, handler: Any, **kwargs: Any) -> OpenAICompatibleProvider:
+        return OpenAICompatibleProvider(
+            api_key="sk-test-1234567890",
+            base_url="https://api.deepseek.com",
+            default_model="deepseek-chat",
+            retry_base_delay=0.01,
+            transport=httpx.MockTransport(handler),
+            **kwargs,
+        )
+
+    def test_http_429_then_200_retries_and_streams(self) -> None:
+        attempts: list[int] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            attempts.append(1)
+            if len(attempts) == 1:
+                return httpx.Response(429, headers={"Retry-After": "0"}, json={"error": "rate limited"})
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/event-stream"},
+                content=_sse_body(
+                    {"choices": [{"delta": {"content": "你好"}, "finish_reason": None}]},
+                    {"choices": [{"delta": {}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 5, "completion_tokens": 2}},
+                ),
+            )
+
+        provider = self._provider(handler)
+        t0 = time.perf_counter()
+        chunks = asyncio.run(_collect(provider.stream_chat([{"role": "user", "content": "hi"}])))
+        self.assertEqual(len(attempts), 2)
+        self.assertLess(time.perf_counter() - t0, 3.0)
+        self.assertEqual("".join(c.delta for c in chunks if c.type == "content"), "你好")
+        self.assertEqual(chunks[-1].type, "done")
+
+    def test_http_503_exhausts_retries_but_400_is_not_retried(self) -> None:
+        calls_503: list[int] = []
+
+        def always_503(request: httpx.Request) -> httpx.Response:
+            calls_503.append(1)
+            return httpx.Response(503, json={"error": "overloaded"})
+
+        provider = self._provider(always_503, max_retries=2)
+        with self.assertRaises(RuntimeError) as ctx:
+            asyncio.run(_collect(provider.stream_chat([{"role": "user", "content": "hi"}], tools=[{"type": "function", "function": {"name": "t", "parameters": {}}}], model="deepseek-chat")))
+        self.assertIn("503", str(ctx.exception))
+        self.assertEqual(len(calls_503), 3)  # 1 initial + 2 retries
+
+        calls_401: list[int] = []
+
+        def unauthorized(request: httpx.Request) -> httpx.Response:
+            calls_401.append(1)
+            return httpx.Response(401, json={"error": "bad key"})
+
+        with self.assertRaises(RuntimeError):
+            asyncio.run(_collect(self._provider(unauthorized).stream_chat([{"role": "user", "content": "hi"}])))
+        self.assertEqual(len(calls_401), 1)
+
+    def test_connect_error_is_retried(self) -> None:
+        attempts: list[int] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            attempts.append(1)
+            if len(attempts) < 3:
+                raise httpx.ConnectError("boom", request=request)
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/event-stream"},
+                content=_sse_body({"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]}),
+            )
+
+        chunks = asyncio.run(_collect(self._provider(handler).stream_chat([{"role": "user", "content": "hi"}])))
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual("".join(c.delta for c in chunks if c.type == "content"), "ok")
+
+
+class TestRunCancellationAndTTL(unittest.TestCase, _IsolatedStudioMixin):
+    def setUp(self) -> None:
+        self.tmp_root, self.store = self.enter_isolated_env()
+
+    def test_run_manager_cancel_run_records_event_and_stops_task(self) -> None:
+        flags: dict[str, bool] = {}
+
+        async def slow_gen():
+            yield ("run_start", {"run_id": "run-slow"})
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                flags["cleaned_up"] = True
+                raise
+            yield ("run_complete", {"run_id": "run-slow"})
+
+        async def _scenario() -> tuple[Any, ...]:
+            mgr = RunManager()
+            state = mgr.start_run("run-slow", "sess-1", slow_gen())
+            await asyncio.sleep(0.05)
+            self.assertEqual(state.status, "running")
+            self.assertIsNone(await mgr.cancel_run("run-unknown"))
+            res = await mgr.cancel_run("run-slow", reason="测试中止")
+            replay = [(t, d) async for _, t, d in mgr.subscribe("run-slow")]
+            again = await mgr.cancel_run("run-slow")
+            return res, state, replay, again
+
+        res, state, replay, again = asyncio.run(_scenario())
+        self.assertTrue(res["cancelled"])
+        self.assertEqual(res["status"], "cancelled")
+        self.assertEqual(state.status, "cancelled")
+        self.assertTrue(state.task.done())
+        self.assertTrue(flags.get("cleaned_up"))
+        self.assertEqual(replay[-1], ("run_cancelled", {"run_id": "run-slow", "reason": "测试中止"}))
+        self.assertEqual(sum(1 for t, _ in replay if t == "run_cancelled"), 1)
+        self.assertFalse(again["cancelled"])  # idempotent no-op
+
+    def test_cancel_endpoint_stops_slow_background_run_and_emits_run_cancelled(self) -> None:
+        flags: dict[str, bool] = {}
+
+        async def slow_turn(**kwargs: Any):
+            rid = kwargs["run_id"]
+            yield ("run_start", {"run_id": rid, "session_id": kwargs["session_id"]})
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                flags["cancelled"] = True
+                raise
+            yield ("run_complete", {"run_id": rid})
+
+        app = create_app()
+        with patch.object(api_routes, "run_agent_turn", slow_turn):
+            with TestClient(app) as client:
+                sid = client.post("/api/sessions", json={"title": "取消测试", "artifact_type": "pptx"}).json()["id"]
+                self.assertEqual(client.post("/api/runs/run-nope/cancel").status_code, 404)
+
+                holder: dict[str, Any] = {}
+
+                def _chat() -> None:
+                    holder["resp"] = client.post(f"/api/sessions/{sid}/chat", json={"message": "做个很慢的汇报"})
+
+                worker = threading.Thread(target=_chat, daemon=True)
+                worker.start()
+                mgr = run_manager_mod.get_run_manager()
+                deadline = time.time() + 10
+                while not mgr._runs and time.time() < deadline:
+                    time.sleep(0.02)
+                self.assertTrue(mgr._runs, "background run never started")
+                run_id = next(iter(mgr._runs))
+                time.sleep(0.1)
+
+                t_cancel = time.perf_counter()
+                cancel_resp = client.post(f"/api/runs/{run_id}/cancel")
+                worker.join(timeout=10)
+                self.assertFalse(worker.is_alive(), "SSE stream must terminate after cancel")
+                self.assertLess(time.perf_counter() - t_cancel, 8.0)
+
+                self.assertEqual(cancel_resp.status_code, 200)
+                self.assertEqual(
+                    cancel_resp.json(),
+                    {"ok": True, "run_id": run_id, "status": "cancelled"},
+                )
+                seen = _parse_sse_stream(holder["resp"].text)
+                self.assertEqual(seen[-1][0], "run_cancelled")
+                self.assertEqual(seen[-1][1]["run_id"], run_id)
+                self.assertTrue(seen[-1][1]["reason"])
+                self.assertTrue(flags.get("cancelled"))
+                self.assertEqual(run_manager_mod.get_run_manager().get_run(run_id).status, "cancelled")
+                self.assertIsNone(client.get(f"/api/sessions/{sid}/active-run").json()["active_run"])
+
+                # Replay of a cancelled run terminates with run_cancelled too
+                replay = _parse_sse_stream(client.get(f"/api/runs/{run_id}/events").text)
+                self.assertEqual(replay[-1][0], "run_cancelled")
+
+    def test_cancel_endpoint_cancels_pending_outline_checkpoint(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sid = client.post("/api/sessions", json={"title": "审批取消", "artifact_type": "pptx"}).json()["id"]
+            r = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={"message": "帮我做一份云原生平台方案 PPT", "artifact_type": "pptx", "require_outline_approval": True},
+            )
+            approval = next(d for t, d in _parse_sse_stream(r.text) if t == "approval_required")
+            run_id = approval["run_id"]
+            self.assertEqual(self.store.get_checkpoint(run_id)["status"], "awaiting_approval")
+
+            cancel = client.post(f"/api/runs/{run_id}/cancel")
+            self.assertEqual(cancel.status_code, 200)
+            self.assertEqual(cancel.json()["status"], "cancelled")
+            self.assertEqual(self.store.get_checkpoint(run_id)["status"], "cancelled")
+            self.assertIsNone(client.get(f"/api/sessions/{sid}/active-run").json()["active_run"])
+
+    def test_cleanup_expired_runs_evicts_stale_and_keeps_active(self) -> None:
+        mgr = RunManager()
+        now = time.time()
+
+        def add(run_id: str, status: str, age: float) -> RunState:
+            st = RunState(run_id=run_id, session_id=f"s-{run_id}", status=status)
+            st.updated_at = now - age
+            mgr._runs[run_id] = st
+            mgr._session_latest_run[st.session_id] = run_id
+            return st
+
+        add("old-done", "completed", 4000)
+        add("old-error", "error", 3000)
+        add("old-cancelled", "cancelled", 2500)
+        add("fresh-done", "completed", 10)
+        add("active-old", "running", 99999)
+        add("awaiting-old", "awaiting_approval", 99999)
+
+        evicted = mgr.cleanup_expired_runs(ttl_seconds=1800.0, max_runs=100)
+        self.assertEqual(evicted, 3)
+        self.assertEqual(set(mgr._runs), {"fresh-done", "active-old", "awaiting-old"})
+        self.assertNotIn("s-old-done", mgr._session_latest_run)
+
+        # LRU cap: never evicts running / awaiting runs, drops oldest finished first
+        for i in range(5):
+            add(f"extra-{i}", "completed", 100 - i)
+        evicted_cap = mgr.cleanup_expired_runs(ttl_seconds=1800.0, max_runs=4)
+        self.assertGreaterEqual(evicted_cap, 4)
+        self.assertIn("active-old", mgr._runs)
+        self.assertIn("awaiting-old", mgr._runs)
+        self.assertNotIn("extra-0", mgr._runs)  # oldest of the finished runs goes first
+
+    def test_start_run_triggers_automatic_cleanup(self) -> None:
+        async def quick():
+            yield ("run_complete", {"run_id": "x"})
+
+        async def _scenario() -> RunManager:
+            mgr = RunManager()
+            stale = RunState(run_id="stale", session_id="s-stale", status="completed")
+            stale.updated_at = time.time() - 10_000
+            mgr._runs["stale"] = stale
+            mgr.start_run("fresh", "s-fresh", quick())
+            await asyncio.sleep(0.05)
+            return mgr
+
+        mgr = asyncio.run(_scenario())
+        self.assertNotIn("stale", mgr._runs)
+        self.assertIn("fresh", mgr._runs)
+
+
+def _make_corporate_pptx_bytes(primary_hex: str = "0B6E4F", font: str = "Microsoft YaHei") -> bytes:
+    """Build a real .pptx whose ``ppt/theme/theme1.xml`` carries custom brand colors/fonts."""
+    prs = Presentation()
+    prs.slides.add_slide(prs.slide_layouts[0]).shapes.title.text = "企业汇报模板"
+    buf = io.BytesIO()
+    prs.save(buf)
+    src = zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "ppt/theme/theme1.xml":
+                xml = data.decode("utf-8")
+                xml = xml.replace('<a:srgbClr val="4F81BD"/>', f'<a:srgbClr val="{primary_hex}"/>')
+                xml = xml.replace('<a:latin typeface="Calibri"/>', f'<a:latin typeface="{font}"/>')
+                data = xml.encode("utf-8")
+            dst.writestr(item, data)
+    return out.getvalue()
+
+
+class TestContextualPinningAndBYOPptxTheme(unittest.TestCase, _IsolatedStudioMixin):
+    def setUp(self) -> None:
+        self.tmp_root, self.store = self.enter_isolated_env()
+
+    def test_pinned_slide_routes_directly_to_patch_pptx_slide(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sess = client.post("/api/sessions", json={"title": "定向改稿", "artifact_type": "pptx"}).json()
+            sid, ws = sess["id"], Path(sess["workspace_path"])
+            r1 = client.post(f"/api/sessions/{sid}/chat", json={"message": "帮我做一份季度复盘汇报 PPT", "artifact_type": "pptx"})
+            self.assertEqual(r1.status_code, 200)
+            spec_before = json.loads((ws / "deck-spec.json").read_text(encoding="utf-8"))
+            self.assertGreaterEqual(len(spec_before["slides"]), 3)
+
+            r2 = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={
+                    "message": "把标题改成 定向锚定验证页",
+                    "artifact_type": "pptx",
+                    "pinned_target": {"kind": "slide", "index": 2, "label": "Slide 2"},
+                },
+            )
+            self.assertEqual(r2.status_code, 200)
+            events = _parse_sse_stream(r2.text)
+            starts = [d for t, d in events if t == "tool_start"]
+            names = [d["name"] for d in starts]
+            self.assertEqual(names[0], "patch_pptx_slide")  # no memory/template detour
+            self.assertNotIn("read_memory_context", names)
+            self.assertNotIn("generate_pptx_project", names)
+            self.assertEqual(starts[0]["arguments"]["slide_number"], 2)
+            self.assertEqual(starts[0]["arguments"]["patch"]["title"], "定向锚定验证页")
+            self.assertIn("build_and_render_artifact", names)
+            self.assertEqual(events[-1][0], "run_complete")
+
+            spec_after = json.loads((ws / "deck-spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(spec_after["slides"][1]["title"], "定向锚定验证页")
+            self.assertEqual(spec_after["slides"][0], spec_before["slides"][0])
+            self.assertEqual(spec_after["slides"][2], spec_before["slides"][2])
+
+    def test_pinned_sheet_routes_to_patch_xlsx_workbook_and_block_injects_only_slice(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sess = client.post("/api/sessions", json={"title": "定向改表", "artifact_type": "xlsx"}).json()
+            sid, ws = sess["id"], Path(sess["workspace_path"])
+            r1 = client.post(f"/api/sessions/{sid}/chat", json={"message": "帮我做一份经营分析 Excel 看板", "artifact_type": "xlsx"})
+            self.assertEqual(r1.status_code, 200)
+            wb = json.loads((ws / "workbook.json").read_text(encoding="utf-8"))
+            self.assertGreaterEqual(len(wb["sheets"]), 2)
+            target_name = wb["sheets"][1]["name"]
+            other_name = wb["sheets"][0]["name"]
+
+            # Layer-3 block carries ONLY the pinned sheet slice
+            block = _build_pinned_target_block(
+                ws, {"kind": "sheet", "name": target_name, "label": f"Sheet: {target_name}"}
+            )
+            self.assertIn("## 本轮用户定向锚定目标", block)
+            self.assertIn("patch_xlsx_workbook", block)
+            self.assertIn(f'"name": "{target_name}"', block)
+            self.assertNotIn(f'"name": "{other_name}"', block)
+
+            r2 = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={
+                    "message": "在这张表补充一条修订备注",
+                    "artifact_type": "xlsx",
+                    "pinned_target": {"kind": "sheet", "name": target_name, "label": f"Sheet: {target_name}"},
+                },
+            )
+            events = _parse_sse_stream(r2.text)
+            starts = [d for t, d in events if t == "tool_start"]
+            self.assertEqual(starts[0]["name"], "patch_xlsx_workbook")
+            self.assertEqual(starts[0]["arguments"]["sheet_name"], target_name)
+            results = [d for t, d in events if t == "tool_result" and d["name"] == "patch_xlsx_workbook"]
+            self.assertTrue(results and results[0]["ok"], results)
+            self.assertEqual(events[-1][0], "run_complete")
+
+    def test_invalid_pinned_target_is_ignored(self) -> None:
+        app = create_app()
+        with TestClient(app) as client:
+            sid = client.post("/api/sessions", json={"title": "非法锚定", "artifact_type": "pptx"}).json()["id"]
+            r = client.post(
+                f"/api/sessions/{sid}/chat",
+                json={"message": "帮我做一份产品发布 PPT", "artifact_type": "pptx", "pinned_target": {"kind": "bogus"}},
+            )
+            events = _parse_sse_stream(r.text)
+            self.assertEqual(events[-1][0], "run_complete")
+            self.assertIn("generate_pptx_project", [d["name"] for t, d in events if t == "tool_start"])
+
+    def test_byo_pptx_theme_extraction_and_template_from_file(self) -> None:
+        pptx_bytes = _make_corporate_pptx_bytes("0B6E4F", "Microsoft YaHei")
+        app = create_app()
+        with TestClient(app) as client:
+            sid = client.post("/api/sessions", json={"title": "企业模板", "artifact_type": "pptx"}).json()["id"]
+            up = client.post(
+                f"/api/sessions/{sid}/files",
+                files={"file": ("corp-brand.pptx", pptx_bytes, "application/vnd.openxmlformats-officedocument.presentationml.presentation")},
+            )
+            self.assertEqual(up.status_code, 200, up.text)
+            body = up.json()
+            hint = body["pptx_theme_hint"]
+            self.assertEqual(hint["primary"], "#0B6E4F")
+            self.assertEqual(hint["font"], "Microsoft YaHei")
+            self.assertEqual(hint["source_file"], "corp-brand.pptx")
+            for key in ("bg", "surface", "text", "muted", "accent", "font_display"):
+                self.assertTrue(hint.get(key), key)
+            self.assertEqual(len(hint["series"]), 6)
+            self.assertEqual(body["palette_hint"]["primary"], "#0B6E4F")  # persisted on the file record
+
+            # Ingested JSON on disk carries both hints
+            ingested = json.loads(Path(self.store.get_file(sid, "corp-brand.pptx")["parsed_json_path"]).read_text(encoding="utf-8"))
+            self.assertEqual(ingested["pptx_theme_hint"]["primary"], "#0B6E4F")
+            self.assertEqual(ingested["palette_hint"]["primary"], "#0B6E4F")
+
+            res = client.post(
+                "/api/templates/from-file",
+                json={"session_id": sid, "filename": "corp-brand.pptx", "name": "集团品牌模板", "tags": ["集团", "品牌"]},
+            )
+            self.assertEqual(res.status_code, 200, res.text)
+            tpl = res.json()["template"]
+            self.assertEqual(tpl["artifact_type"], "pptx")
+            self.assertEqual(tpl["name"], "集团品牌模板")
+            self.assertEqual(tpl["palette"]["primary"], "#0B6E4F")
+            self.assertEqual(tpl["palette"]["font"], "Microsoft YaHei")
+            self.assertFalse(tpl["builtin"])
+            self.assertEqual(tpl["tags"], ["集团", "品牌"])
+            self.assertTrue((studio_config.CUSTOM_TEMPLATES_DIR / f"{tpl['id']}.json").is_file())
+
+            listed = client.get("/api/templates", params={"artifact_type": "pptx"}).json()["templates"]
+            self.assertIn(tpl["id"], [t["id"] for t in listed])
+
+            # Error handling
+            self.assertEqual(
+                client.post("/api/templates/from-file", json={"session_id": sid, "filename": "nope.pptx", "name": "x"}).status_code,
+                404,
+            )
+            client.post(f"/api/sessions/{sid}/files", files={"file": ("notes.txt", "纯文本".encode("utf-8"), "text/plain")})
+            self.assertEqual(
+                client.post("/api/templates/from-file", json={"session_id": sid, "filename": "notes.txt", "name": "x"}).status_code,
+                400,
+            )
+
+    def test_create_template_from_theme_hint_registry_api(self) -> None:
+        tpl = template_registry.create_template_from_theme_hint(
+            "品牌色板",
+            {"bg": "#FFFFFF", "primary": "#123456", "accent": "#ABCDEF", "series": ["#123456", "#ABCDEF"], "font": "Arial", "source_file": "a.pptx"},
+            description="测试",
+        )
+        self.assertEqual(tpl["palette"]["primary"], "#123456")
+        self.assertEqual(tpl["palette"]["series"], ["#123456", "#ABCDEF"])
+        self.assertEqual(tpl["source_file"], "a.pptx")
+        self.assertIsNotNone(template_registry.get_template(tpl["id"]))
+        with self.assertRaises(ValueError):
+            template_registry.create_template_from_theme_hint("", {"primary": "#123456"})
+        with self.assertRaises(ValueError):
+            template_registry.create_template_from_theme_hint("x", {})
+
+    def test_non_theme_pptx_without_theme_part_yields_no_hint(self) -> None:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("ppt/presentation.xml", "<x/>")
+        from backend.ingestion.file_reader import extract_pptx_theme_hint
+
+        tmp = self.tmp_root / "broken.pptx"
+        tmp.write_bytes(buf.getvalue())
+        self.assertIsNone(extract_pptx_theme_hint(tmp))
 
 
 if __name__ == "__main__":

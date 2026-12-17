@@ -23,8 +23,12 @@ from typing import Any, AsyncIterator
 
 from backend.memory.store import StudioStore, get_store
 
-TERMINAL_EVENTS: frozenset[str] = frozenset({"run_complete", "approval_required", "error"})
-TERMINAL_STATUSES: frozenset[str] = frozenset({"completed", "awaiting_approval", "error"})
+TERMINAL_EVENTS: frozenset[str] = frozenset({"run_complete", "approval_required", "error", "run_cancelled"})
+TERMINAL_STATUSES: frozenset[str] = frozenset({"completed", "awaiting_approval", "error", "cancelled"})
+# Statuses whose run is finished and may be evicted from memory.
+EVICTABLE_STATUSES: frozenset[str] = frozenset({"completed", "error", "cancelled"})
+DEFAULT_CANCEL_REASON = "用户主动中止生成"
+DEFAULT_RUN_TTL_SECONDS = 1800.0
 DEFAULT_APPROVAL_MESSAGE = "大纲已规划完成，可直接编辑条目后点击「确认大纲并继续生成」"
 
 
@@ -34,7 +38,7 @@ class RunState:
 
     run_id: str
     session_id: str
-    status: str = "running"  # running | awaiting_approval | completed | error
+    status: str = "running"  # running | awaiting_approval | completed | error | cancelled
     events: list[tuple[int, str, dict[str, Any]]] = field(default_factory=list)
     condition: asyncio.Condition = field(default_factory=asyncio.Condition)
     task: asyncio.Task[Any] | None = None
@@ -55,22 +59,82 @@ class RunManager:
         self._session_latest_run: dict[str, str] = {}
         self._max_retained_runs = max(16, int(max_retained_runs))
 
+    def _evict(self, victim: RunState) -> None:
+        self._runs.pop(victim.run_id, None)
+        if self._session_latest_run.get(victim.session_id) == victim.run_id:
+            self._session_latest_run.pop(victim.session_id, None)
+
+    @staticmethod
+    def _is_evictable(state: RunState) -> bool:
+        return state.status in EVICTABLE_STATUSES and (state.task is None or state.task.done())
+
+    def cleanup_expired_runs(
+        self,
+        ttl_seconds: float = DEFAULT_RUN_TTL_SECONDS,
+        max_runs: int = 100,
+    ) -> int:
+        """Evict finished/cancelled/error runs older than ``ttl_seconds`` and cap total size.
+
+        Running and awaiting-approval runs are never evicted. When the number of
+        retained runs still exceeds ``max_runs`` the oldest finished runs are
+        dropped first. Returns the number of evicted runs.
+        """
+        now = time.time()
+        evicted = 0
+        for state in list(self._runs.values()):
+            if self._is_evictable(state) and now - state.updated_at >= ttl_seconds:
+                self._evict(state)
+                evicted += 1
+        if len(self._runs) > max_runs:
+            candidates = sorted(
+                (r for r in self._runs.values() if self._is_evictable(r)),
+                key=lambda r: r.updated_at,
+            )
+            while len(self._runs) > max_runs and candidates:
+                self._evict(candidates.pop(0))
+                evicted += 1
+        return evicted
+
     def _evict_if_needed(self) -> None:
-        if len(self._runs) <= self._max_retained_runs:
-            return
-        candidates = sorted(
-            (
-                r for r in self._runs.values()
-                if r.status in ("completed", "error")
-                and (r.task is None or r.task.done())
-            ),
-            key=lambda r: r.updated_at,
-        )
-        while len(self._runs) > self._max_retained_runs and candidates:
-            victim = candidates.pop(0)
-            self._runs.pop(victim.run_id, None)
-            if self._session_latest_run.get(victim.session_id) == victim.run_id:
-                self._session_latest_run.pop(victim.session_id, None)
+        self.cleanup_expired_runs(ttl_seconds=float("inf"), max_runs=self._max_retained_runs)
+
+    async def cancel_run(
+        self,
+        run_id: str,
+        reason: str = DEFAULT_CANCEL_REASON,
+    ) -> dict[str, Any] | None:
+        """Cancel a live run: stop its task, mark it cancelled and emit ``run_cancelled``.
+
+        Returns ``None`` for an unknown run. For a run that already reached a
+        final state (completed / error / cancelled) nothing changes and the
+        current status is reported with ``cancelled=False``. A run paused at an
+        approval checkpoint is also cancelled (its task has already ended).
+        """
+        state = self._runs.get(run_id)
+        if state is None:
+            return None
+
+        async with state.condition:
+            if state.status not in ("running", "awaiting_approval"):
+                return {"run_id": run_id, "status": state.status, "cancelled": False}
+            was_awaiting = state.status == "awaiting_approval"
+            state.status = "cancelled"
+            state.checkpoint = None
+            state.updated_at = time.time()
+            seq = len(state.events) + 1
+            state.events.append((seq, "run_cancelled", {"run_id": run_id, "reason": reason}))
+            state.condition.notify_all()
+            task = state.task
+
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.wait({task}, timeout=5.0)
+        return {
+            "run_id": run_id,
+            "status": "cancelled",
+            "cancelled": True,
+            "was_awaiting_approval": was_awaiting,
+        }
 
     async def _pump(
         self,
@@ -81,6 +145,8 @@ class RunManager:
             async for event_type, data in async_gen:
                 payload = data if isinstance(data, dict) else {"value": data}
                 async with state.condition:
+                    if state.status == "cancelled":
+                        break  # cancelled concurrently: drop late events
                     seq = len(state.events) + 1
                     state.events.append((seq, event_type, payload))
                     state.updated_at = time.time()
@@ -94,9 +160,13 @@ class RunManager:
                         state.status = "error"
                     state.condition.notify_all()
         except asyncio.CancelledError:
+            # ``cancel_run`` already recorded ``run_cancelled``; for any other
+            # cancellation source (e.g. server shutdown) record it here.
             async with state.condition:
                 if state.status == "running":
-                    state.status = "error"
+                    state.status = "cancelled"
+                    seq = len(state.events) + 1
+                    state.events.append((seq, "run_cancelled", {"run_id": state.run_id, "reason": "后台任务被取消"}))
                 state.updated_at = time.time()
                 state.condition.notify_all()
             raise
@@ -121,11 +191,11 @@ class RunManager:
         async_gen: AsyncIterator[tuple[str, dict[str, Any]]],
     ) -> RunState:
         """Start a new background run task decoupled from the caller's HTTP stream."""
+        self.cleanup_expired_runs(max_runs=max(0, self._max_retained_runs - 1))
         state = RunState(run_id=run_id, session_id=session_id, status="running")
         self._runs[run_id] = state
         self._session_latest_run[session_id] = run_id
         state.task = asyncio.create_task(self._pump(state, async_gen), name=f"studio-run-{run_id}")
-        self._evict_if_needed()
         return state
 
     def continue_run(

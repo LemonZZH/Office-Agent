@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from defusedxml import ElementTree as SafeET
 from openpyxl import load_workbook
 from PIL import Image
 from pptx import Presentation
@@ -238,6 +239,110 @@ def _ingest_xlsx(path: Path, sources_dir: Path) -> dict[str, Any]:
     }
 
 
+_THEME_NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+_THEME_COLOR_KEYS = ("dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6")
+_HEX6_RE = re.compile(r"^[0-9A-Fa-f]{6}$")
+
+
+def _hex_to_rgb(color: str) -> tuple[int, int, int]:
+    c = color.lstrip("#")
+    return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
+
+
+def _mix_hex(a: str, b: str, ratio: float) -> str:
+    """Blend ``a`` toward ``b`` by ``ratio`` (0 = a, 1 = b); returns ``#RRGGBB``."""
+    ra, rb = _hex_to_rgb(a), _hex_to_rgb(b)
+    mixed = tuple(round(x + (y - x) * ratio) for x, y in zip(ra, rb))
+    return "#{:02X}{:02X}{:02X}".format(*mixed)
+
+
+def _is_dark_hex(color: str) -> bool:
+    r, g, b = _hex_to_rgb(color)
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 130
+
+
+def extract_pptx_theme_hint(path: str | Path, filename: str | None = None) -> dict[str, Any] | None:
+    """Parse ``ppt/theme/theme1.xml`` of a ``.pptx`` into a normalized theme hint.
+
+    Reads ``a:clrScheme`` (dk1/lt1/dk2/lt2/accent1..6 via ``srgbClr/@val`` or
+    ``sysClr/@lastClr``) and ``a:fontScheme`` (major/minor ``a:ea`` / ``a:latin``).
+    XML is parsed with ``defusedxml`` (no entity expansion / external fetches).
+    Returns ``None`` when the file has no usable theme.
+    """
+    path = Path(path)
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = archive.namelist()
+            theme_name = "ppt/theme/theme1.xml" if "ppt/theme/theme1.xml" in names else next(
+                (n for n in sorted(names) if re.fullmatch(r"ppt/theme/theme\d+\.xml", n)), None
+            )
+            if theme_name is None:
+                return None
+            info = archive.getinfo(theme_name)
+            if info.file_size > 2 * 1024 * 1024:
+                return None
+            root = SafeET.fromstring(archive.read(theme_name))
+    except (OSError, zipfile.BadZipFile, KeyError, SafeET.ParseError, ValueError):
+        return None
+
+    scheme = root.find(".//a:clrScheme", _THEME_NS)
+    colors: dict[str, str] = {}
+    if scheme is not None:
+        for key in _THEME_COLOR_KEYS:
+            node = scheme.find(f"a:{key}", _THEME_NS)
+            if node is None:
+                continue
+            val = None
+            srgb = node.find("a:srgbClr", _THEME_NS)
+            if srgb is not None:
+                val = srgb.get("val")
+            else:
+                sysc = node.find("a:sysClr", _THEME_NS)
+                if sysc is not None:
+                    val = sysc.get("lastClr")
+            if val and _HEX6_RE.match(val):
+                colors[key] = "#" + val.upper()
+    if len(colors) < 4:
+        return None
+
+    def _font(group: str) -> str:
+        node = root.find(f".//a:fontScheme/a:{group}", _THEME_NS)
+        if node is None:
+            return ""
+        for tag in ("ea", "latin"):
+            el = node.find(f"a:{tag}", _THEME_NS)
+            face = (el.get("typeface") or "").strip() if el is not None else ""
+            if face and not face.startswith("+"):
+                return face
+        return ""
+
+    font = _font("minorFont")
+    font_display = _font("majorFont") or font
+
+    bg = colors.get("lt1", "#FFFFFF")
+    text = colors.get("dk1", "#1F2937")
+    dk2 = colors.get("dk2")
+    muted = dk2 if dk2 and dk2 != text else _mix_hex(text, bg, 0.45)
+    primary = colors.get("accent1") or dk2 or text
+    accent = colors.get("accent2") or colors.get("accent3") or primary
+    series = [colors[k] for k in ("accent1", "accent2", "accent3", "accent4", "accent5", "accent6") if k in colors]
+    hint: dict[str, Any] = {
+        "bg": bg,
+        "surface": colors.get("lt2") or _mix_hex(bg, text, 0.04),
+        "text": text,
+        "muted": muted,
+        "primary": primary,
+        "accent": accent,
+        "series": series,
+        "source_file": filename or path.name,
+    }
+    if font:
+        hint["font"] = font
+    if font_display:
+        hint["font_display"] = font_display
+    return hint
+
+
 def _ingest_pptx(path: Path) -> dict[str, Any]:
     prs = Presentation(str(path))
     chunks: list[dict[str, str]] = []
@@ -276,16 +381,30 @@ def _ingest_pptx(path: Path) -> dict[str, Any]:
         })
         preview_parts.append(f"### Slide {idx} · {slide_label}\n{slide_body[:500]}")
 
+    theme_hint = extract_pptx_theme_hint(path, path.name)
+    palette_hint: dict[str, Any] | None = None
+    summary_suffix = ""
+    if theme_hint is not None:
+        palette_hint = {
+            **theme_hint,
+            "is_dark": _is_dark_hex(theme_hint["bg"]),
+            "line": _mix_hex(theme_hint["bg"], theme_hint["text"], 0.14),
+        }
+        summary_suffix = f" · 主题色 {theme_hint['primary']} / {theme_hint['accent']}" + (
+            f" · 字体 {theme_hint['font']}" if theme_hint.get("font") else ""
+        )
+
     return {
         "kind": "pptx",
-        "summary": f"PowerPoint 演示文稿 · {len(prs.slides)} 页 · {total_tables} 张表格",
+        "pptx_theme_hint": theme_hint,
+        "summary": f"PowerPoint 演示文稿 · {len(prs.slides)} 页 · {total_tables} 张表格{summary_suffix}",
         "preview_text": "\n\n".join(preview_parts)[:_MAX_PREVIEW_CHARS],
         "chunks": chunks,
         "metadata": {
             "slide_count": len(prs.slides),
             "table_count": total_tables,
         },
-        "palette_hint": None,
+        "palette_hint": palette_hint,
     }
 
 
@@ -537,6 +656,7 @@ def ingest_file(file_path: str | Path, workspace_dir: str | Path | None = None) 
         "chunks": parsed["chunks"],
         "metadata": parsed["metadata"],
         "palette_hint": parsed["palette_hint"],
+        "pptx_theme_hint": parsed.get("pptx_theme_hint"),
     }
     rag_chunks = 0
     if workspace_dir is not None:
