@@ -1,0 +1,31 @@
+# One-command Office-Agent Chatroom Studio:
+#   docker compose up --build        ->  http://127.0.0.1:8787
+# Without any API key Studio runs in the full-pipeline zero-key Demo mode.
+# Optional: `cp .env.example .env` and set DEEPSEEK_API_KEY (or any OpenAI-compatible endpoint).
+services:
+  office-agent-studio:
+    build: .
+    image: office-agent-studio:0.5.0
+    ports:
+      - "8787:8787"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Explicit values below take precedence over env_file; STUDIO_HOST must be
+      # 0.0.0.0 inside the container so the published port is reachable.
+      STUDIO_HOST: "0.0.0.0"
+      STUDIO_PORT: "8787"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      LLM_PROVIDER: "${LLM_PROVIDER:-auto}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.deepseek.com}"
+      LLM_MODEL: "${LLM_MODEL:-deepseek-chat}"
+      LLM_REASONER_MODEL: "${LLM_REASONER_MODEL:-deepseek-reasoner}"
+      VISION_ENABLED: "${VISION_ENABLED:-false}"
+      VISION_BASE_URL: "${VISION_BASE_URL:-}"
+      VISION_API_KEY: "${VISION_API_KEY:-}"
+      VISION_MODEL: "${VISION_MODEL:-}"
+    volumes:
+      - ./memory:/app/memory
+      - ./decks:/app/decks
+    restart: unless-stopped

@@ -12,7 +12,7 @@
 
 | 痛点维度 | 黑盒在线生成工具 | Office-Agent（透明 Agent Runtime + 源码工作区） |
 |---|---|---|
-| **过程透明度** | 只能看到“正在生成…”，规划逻辑、资料引用与修改原因全部黑盒 | 15 类 SSE 事件实时直播 ReAct 思考、计划步骤、自动上下文压缩、工具参数/耗时、结构大纲、HITL 大纲审批断点（`approval_required`）、构建质检与视觉审查（`visual_review`）结果 |
+| **过程透明度** | 只能看到“正在生成…”，规划逻辑、资料引用与修改原因全部黑盒 | 16 类 SSE 事件实时直播 ReAct 思考、计划步骤、自动上下文压缩、工具参数/耗时、结构大纲、HITL 大纲审批断点（`approval_required`）、构建质检与视觉审查（`visual_review`）结果 |
 | **二次可编辑性** | 生成的版式或导出文件难以精准局部改稿，改一页常导致全局走样 | 每个会话对应独立源码工作区（`outline.md` / `theme.js` / `build.js` / `anim.json` / `document.json` / `workbook.json`），改稿 = 改源码后重建，可 Diff、可版本管理、可人工接管 |
 | **确定性质量门禁** | 无自动化排版、动效或公式断链检查，错位与 `#REF!` 靠人眼兜底 | 强制经过编译、原生 OOXML 动效覆盖检查、背景漂移校验、`qa_check.py` 几何溢出检测、XLSX 公式/循环引用检查与 LibreOffice 渲染 |
 | **风格一致性与记忆** | 每次新对话从零开始，难以沉淀品牌模板与个人偏好 | 内置 14 套设计模板 + 支持将任意成品一键沉淀为自定义模板；长期偏好采用可审计、可撤回的事件溯源记忆系统 |
@@ -41,7 +41,7 @@ flowchart TB
 
     subgraph GW["2. FastAPI REST + SSE 网关 & 标准 MCP 入口 (backend/main.py · routes.py · mcp_server.py)"]
         REST["REST API (/api/sessions, /versions, /files/search, /templates, /memory, /settings)"]
-        SSE["Resumable SSE & RunManager Gateway<br/>(POST /chat · /runs/{id}/resume · /runs/{id}/events · 15 类事件)"]
+        SSE["Resumable SSE & RunManager Gateway<br/>(POST /chat · /runs/{id}/resume · /runs/{id}/events · /runs/{id}/cancel · 16 类事件)"]
         MCP["Standard MCP JSON-RPC 2.0 Stdio Server<br/>(backend/mcp_server.py · 15 Tools + 3 Resources)"]
         Static["Safe Download & Render Server<br/>(_safe_workspace_dir / _safe_child_path 防路径穿越)"]
     end
@@ -202,11 +202,11 @@ flowchart LR
 
 ---
 
-### 4.2 聊天室实时可观测性：15 类 SSE 事件流协议设计
+### 4.2 聊天室实时可观测性：16 类 SSE 事件流协议设计
 
 - **核心文件**：[`backend/api/routes.py`](../backend/api/routes.py)（`chat_stream`、`resume_run_stream`、`stream_run_events`）、[`backend/agent/run_manager.py`](../backend/agent/run_manager.py)、[`backend/agent/engine.py`](../backend/agent/engine.py)、[`frontend/src/lib/api.ts`](../frontend/src/lib/api.ts)、[`frontend/src/components/ProcessTimeline.tsx`](../frontend/src/components/ProcessTimeline.tsx)
 
-与普通聊天应用只推送纯文本 `token` 不同，Studio 在 `POST /api/sessions/{session_id}/chat`、`POST /api/sessions/{session_id}/runs/{run_id}/resume` 与 `GET /api/runs/{run_id}/events` 上统一输出 **15 类语义化、带单调序号 `id: <seq>` 的可续流 SSE 协议**（`id: <seq>\nevent: <type>\ndata: <json>\n\n`），并在响应头中显式关闭代理缓冲（`Cache-Control: no-cache`, `X-Accel-Buffering: no`）：
+与普通聊天应用只推送纯文本 `token` 不同，Studio 在 `POST /api/sessions/{session_id}/chat`、`POST /api/sessions/{session_id}/runs/{run_id}/resume` 与 `GET /api/runs/{run_id}/events` 上统一输出 **16 类语义化、带单调序号 `id: <seq>` 的可续流 SSE 协议**（`id: <seq>\nevent: <type>\ndata: <json>\n\n`），并在响应头中显式关闭代理缓冲（`Cache-Control: no-cache`, `X-Accel-Buffering: no`）：
 
 | SSE 事件类型 | 关键 Payload 字段 | 前端对应渲染组件 | 是否写入 SQLite 历史回放 |
 |---|---|---|---|
@@ -224,6 +224,7 @@ flowchart LR
 | `memory_suggestion` | `id, key, value, label, reason, polarity, artifact_type?, scenario?` | `MemorySuggestionCard`（`[记住到长期记忆]` / `[忽略]`） | 是 |
 | `token` | `delta` | 流式 Markdown 助手正文 | 合并为 `messages.content` |
 | `run_complete` | `run_id, message_id, session_title, duration_ms, context_stats` | 结束流式状态、刷新会话标题与上下文占用条 | 是 |
+| `run_cancelled` | `run_id, reason?` | 聊天内显示「已中止本次生成」并结束流式状态（v0.5.0 新增，由 `POST /api/runs/{run_id}/cancel` 触发） | 否（终止信号） |
 | `error` | `message, detail?` | 聊天内错误提示并安全落地中断状态 | 异常时落盘部分事件 |
 
 **回放一致性设计**：在 `engine.py` 结束本轮对话时，会把合并后的 `thinking`、所有结构化追踪事件 `recorded_events` 以及最终产物对象 `last_artifact` 一并存入 SQLite `messages` 表的 `events_json` 和 `artifact_json` 列。因此用户刷新浏览器或切换历史会话时，`ProcessTimeline` 与 `InlineArtifactCard` 可以**像素级还原当时的完整推理与构建过程**。
@@ -364,6 +365,21 @@ Office-Agent 内置 **14 套高审美精选模板**（全部通过统一元数�
 
 ---
 
+### 4.8 生产加固：JSON 护栏、退避重试、真取消、定向改稿与主题提取（v0.5.0）
+
+`v0.4.0` 解决了“能暂停、能回滚、能续流”，`v0.5.0` 继续补齐真实使用中最常踩的五个坑，并提供 Docker 一键部署：
+
+1. **模型输出 JSON 护栏**：模型返回的工具调用参数与 JSON 回复不被无条件信任，先经 [`backend/agent/guardrails.py`](../backend/agent/guardrails.py) 做 JSON 修复（去 Markdown 围栏、补全截断等）与按工具 Schema 的参数校验，失败时把明确的错误回流给 ReAct 循环让模型重试，而不是抛异常中断整轮。
+2. **`429` / `5xx` 退避重试**：`OpenAICompatibleProvider` 对 `429 / 500 / 502 / 503 / 504`、超时与连接错误做带抖动的指数退避重试（优先遵循 `Retry-After`，上限 30 秒），且仅在尚未产出任何流式分片时重试以保证安全；其余 `4xx` 配置类错误（如 Key 无效）不重试，直接给用户可读提示。
+3. **真·取消 + TTL**：`POST /api/runs/{run_id}/cancel` 让 `RunManager` 取消后台 `asyncio.Task`，真正停止 DeepSeek 流式调用与 LibreOffice 子进程（避免继续消耗 Token / CPU），并广播第 16 类 SSE 事件 **`run_cancelled`**；已结束（完成 / 出错 / 取消）Run 的事件缓冲默认保留 30 分钟（`DEFAULT_RUN_TTL_SECONDS = 1800`）后回收并限制总数，避免长驻内存增长。
+4. **`@Slide N` / `@Sheet: 名称` 定向改稿**：前端在幻灯片 / 工作表预览上提供「定向修改此页 / 此表」，`POST /api/sessions/{id}/chat` 携带 `pinned_target`（`{ kind: 'slide' | 'section' | 'sheet', index?, name?, label }`），Agent 据此优先调用对应的 `patch_*` 手术刀工具，把改动范围锁定在被锚定的对象。
+5. **自带企业 `.pptx` / 参考图主题提取**：上传的 `.pptx` 会解析主题色与字体（`pptx_theme_hint`），参考图沿用 `palette_hint`；`POST /api/templates/from-file`（`{ session_id, filename, name, description? }`）将其沉淀为自定义模板，复用现有的模板与换肤链路。
+6. **Docker 一键部署**：根目录 [`Dockerfile`](../Dockerfile)（前端构建 + Python 3.12 运行时，内置 Node 22、LibreOffice、Poppler 与 Noto CJK 字体）与 [`docker-compose.yml`](../docker-compose.yml)；`docker compose up --build` 即可启动，`./memory` 与 `./decks` 挂载为卷，容器内以 `STUDIO_HOST=0.0.0.0` 监听并提供 `/api/health` 健康检查。
+
+详见 [v0.5.0 发布说明](RELEASE_NOTES_v0.5.0.md)。
+
+---
+
 ## 五、DeepSeek 单模型接入深度剖析
 
 ### 5.1 为什么「只用 DeepSeek」就能跑通完整的 Office Agent？
@@ -434,9 +450,9 @@ Studio 后端（默认监听 `127.0.0.1:8787`）同时提供完整 REST/SSE API 
 | 类别 | 关键端点 | 说明 |
 |---|---|---|
 | **健康与模型配置** | `GET /api/health`<br/>`GET/PUT /api/settings/model`<br/>`POST /api/settings/model/test` | 返回 Provider / Vision Critic 状态与 Doctor 依赖自检（Python/Node/pptxgenjs/LibreOffice/Poppler/CJK 字体）；API Key 仅以脱敏形式返回前端（`mask_api_key`），保存其他字段不会覆盖已存密钥 |
-| **会话、HITL 恢复与断线续流** | `GET/POST /api/sessions`<br/>`GET/PATCH/DELETE /api/sessions/{id}`<br/>`POST /api/sessions/{id}/compact`<br/>`GET /api/sessions/{id}/compaction-logs`<br/>`POST /api/sessions/{id}/chat`<br/>`POST /api/sessions/{id}/runs/{run_id}/resume`<br/>`GET /api/sessions/{id}/active-run`<br/>`GET /api/runs/{run_id}/events?after_seq=0` | 会话生命周期管理、手动/自动 6 槽结构化压缩与审计日志、15 类带 `id: <seq>` 序号的可续流 SSE 聊天流（含 `require_outline_approval` HITL 断点与 `Last-Event-ID` 重连补放） |
+| **会话、HITL 恢复与断线续流** | `GET/POST /api/sessions`<br/>`GET/PATCH/DELETE /api/sessions/{id}`<br/>`POST /api/sessions/{id}/compact`<br/>`GET /api/sessions/{id}/compaction-logs`<br/>`POST /api/sessions/{id}/chat`<br/>`POST /api/sessions/{id}/runs/{run_id}/resume`<br/>`GET /api/sessions/{id}/active-run`<br/>`GET /api/runs/{run_id}/events?after_seq=0`<br/>`POST /api/runs/{run_id}/cancel` | 会话生命周期管理、手动/自动 6 槽结构化压缩与审计日志、16 类带 `id: <seq>` 序号的可续流 SSE 聊天流（含 `require_outline_approval` HITL 断点、`pinned_target` 定向改稿与 `Last-Event-ID` 重连补放） |
 | **资料上传、RAG、版本与工作区** | `POST /api/sessions/{id}/files`<br/>`GET /api/sessions/{id}/files/search`<br/>`GET /api/sessions/{id}/workspace`<br/>`GET /api/sessions/{id}/workspace/file?path=...`<br/>`GET /api/sessions/{id}/versions`<br/>`GET /api/sessions/{id}/versions/diff`<br/>`POST /api/sessions/{id}/versions/{version}/rollback`<br/>`GET /api/workspaces/{name}/download/{file}`<br/>`GET /api/workspaces/{name}/render/{subpath}` | 文件上传解析、本地 Hybrid BM25 RAG 证据检索、源码文件树与代码预览、`.versions/vN/` 产物版本列表/语义 Diff/非破坏性一键回滚、产物下载与渲染图静态服务；所有路径严格经 `_safe_workspace_dir` 与 `_safe_child_path` 校验，阻断 `..` 与符号链接目录穿越 |
-| **模板库与长期记忆** | `GET/POST /api/templates`<br/>`POST /api/templates/save-from-session`<br/>`DELETE /api/templates/{id}`<br/>`GET /api/memory`<br/>`POST /api/memory/preference`<br/>`POST /api/memory/retract/{event_id}` | 14 套内置模板 + 自定义模板管理；长期偏好查询、确认写入与可审计撤回 |
+| **模板库与长期记忆** | `GET/POST /api/templates`<br/>`POST /api/templates/save-from-session`<br/>`POST /api/templates/from-file`<br/>`DELETE /api/templates/{id}`<br/>`GET /api/memory`<br/>`POST /api/memory/preference`<br/>`POST /api/memory/retract/{event_id}` | 14 套内置模板 + 自定义模板管理；长期偏好查询、确认写入与可审计撤回 |
 
 所有配置文件与工作区源码写入均采用 **同目录临时文件 + `os.replace()` 原子替换**，避免并发读取或中途崩溃留下半截损坏文件。
 
@@ -449,6 +465,7 @@ Studio 后端（默认监听 `127.0.0.1:8787`）同时提供完整 REST/SSE API 
 - ✅ **标准 MCP Server**（`backend/mcp_server.py`，零 SDK 依赖 JSON-RPC 2.0 `stdio`，15 Tools + 3 Resources，`npm run studio:mcp`）；
 - ✅ **可选多 Agent 视觉审查官**（`backend/agent/visual_critic.py` + SSE `visual_review`，默认 Pillow 启发式审计 + 可选 VLM Critic 自动返工闭环）；
 - ✅ **6 项端到端自动化 Eval 基准**（`benchmarks/run_studio_eval.py`，支持 `--provider demo` 与 `--provider live`，并接入 GitHub Actions `studio-frontend-eval` 门禁）；
+- ✅ **生产加固与 Docker 部署（`v0.5.0`）**：JSON 护栏、`429/5xx` 退避重试、真取消 + TTL（SSE `run_cancelled`）、`@Slide/@Sheet` 定向改稿、BYO `.pptx` 主题提取与 `docker compose up --build`；
 - ✅ **生产级可恢复 Agent 状态机（`v0.4.0`）**：HITL 大纲先审断点审批（`pending_checkpoints` + 第 15 类 SSE `approval_required` + `OutlineApprovalCard`）、工作区版本快照/语义 Diff/一键回滚（`versioning.py` + Workbench「版本」页签）与后台解耦 `RunManager` 断线续流 SSE（`Last-Event-ID` + `active-run` 跨重启恢复）。
 
 如果你想基于 `v0.4.0` 继续二次开发，下一阶段最自然的四个演进方向为：
@@ -462,6 +479,7 @@ Studio 后端（默认监听 `127.0.0.1:8787`）同时提供完整 REST/SSE API 
 
 ### 延伸阅读
 
+- [v0.5.0 发布说明（生产加固、真取消、定向改稿、主题提取与 Docker 部署）](RELEASE_NOTES_v0.5.0.md)
 - [v0.4.0 发布说明（HITL 断点审批、版本回滚、断线续流与全栈 CI）](RELEASE_NOTES_v0.4.0.md)
 - [v0.3.0 发布说明与实测指标](RELEASE_NOTES_v0.3.0.md)
 - [MCP Server 集成指南（Claude Code / Cursor / Codex / Antigravity）](mcp-server-guide.md)
