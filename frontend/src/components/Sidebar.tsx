@@ -50,10 +50,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     : `${provider.model || 'deepseek-chat'}`;
 
   return (
-    <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-black/[0.08] bg-[#F7F7F8]">
+    <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-hairline bg-chrome">
       {/* Drawer Header */}
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-black/[0.07] px-3.5">
-        <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#0F1115]">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-hairline px-3.5">
+        <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">
           所有文档项目
         </span>
 
@@ -63,7 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onNewSession}
             title="新建文档项目"
             aria-label="新建对话"
-            className="press-tactile inline-flex h-7 items-center gap-1 rounded-md bg-[#0F1115] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#23262E]"
+            className="press-tactile inline-flex h-7 items-center gap-1 rounded-md bg-ink px-2.5 text-[11.5px] font-medium text-ink-inverse hover:bg-accent"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" />
             <span>新建</span>
@@ -72,7 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="rounded-md p-1.5 text-[#525866] hover:bg-black/[0.06] hover:text-[#0F1115]"
+              className="rounded-md p-1.5 text-ink-secondary hover:bg-black/[0.06] hover:text-ink"
               aria-label="收起侧栏"
             >
               <X className="h-4 w-4" />
@@ -82,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Model Connection Row */}
-      <div className="border-b border-black/[0.06] px-2.5 py-2">
+      <div className="border-b border-hairline px-2.5 py-2">
         <button
           type="button"
           onClick={() => {
@@ -90,13 +90,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onCloseMobile?.();
           }}
           title="点击切换模型或配置接口"
-          className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[11px] text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+          className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[11px] text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            <Cpu className={`h-3.5 w-3.5 shrink-0 ${isDemo ? 'text-[#C2410C]' : 'text-[#047857]'}`} />
+            <Cpu className={`h-3.5 w-3.5 shrink-0 ${isDemo ? 'text-warning' : 'text-success'}`} />
             <span className="truncate font-mono">{modelLabel}</span>
           </span>
-          <span className="shrink-0 text-[10.5px] text-[#868C98]">
+          <span className="shrink-0 text-[10.5px] text-ink-muted">
             {isDemo ? 'Demo' : '已连接'}
           </span>
         </button>
@@ -104,13 +104,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Document Projects List */}
       <div className="flex-1 overflow-y-auto px-2 py-2.5">
-        <div className="mb-1.5 flex items-center justify-between px-2 text-[11px] font-medium text-[#868C98]">
+        <div className="mb-1.5 flex items-center justify-between px-2 text-[11px] font-medium text-ink-muted">
           <span>最近文档</span>
           <span className="font-mono tabular-nums">{sessions.length}</span>
         </div>
 
         {sessions.length === 0 ? (
-          <div className="px-2.5 py-8 text-[12px] leading-relaxed text-[#868C98]">
+          <div className="px-2.5 py-8 text-[12px] leading-relaxed text-ink-muted">
             暂无历史项目，点击右上角「新建」开始制作 PPT、Word 或 Excel。
           </div>
         ) : (
@@ -142,24 +142,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }}
                   className={`group flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition-colors ${
                     active
-                      ? 'bg-black/[0.07] text-[#0F1115]'
-                      : 'text-[#373C47] hover:bg-black/[0.04] hover:text-[#0F1115]'
+                      ? 'bg-black/[0.065] text-ink'
+                      : 'text-ink-secondary hover:bg-black/[0.04] hover:text-ink'
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                    <span className={`mt-0.5 shrink-0 ${meta ? meta.text : 'text-[#868C98]'}`}>
+                    <span className={`mt-0.5 shrink-0 ${meta ? meta.text : 'text-ink-muted'}`}>
                       <ArtifactIcon type={badgeType} className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div
                         title={session.title || '未命名文档'}
                         className={`truncate text-[13px] leading-snug ${
-                          active ? 'font-semibold text-[#0F1115]' : 'font-normal'
+                          active ? 'font-semibold text-ink' : 'font-normal'
                         }`}
                       >
                         {session.title || '未命名文档'}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#868C98]">
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
                         {meta && <span className="font-mono text-[10px]">{meta.short}</span>}
                         {meta && <span aria-hidden="true">·</span>}
                         <span className="truncate tabular-nums">
@@ -176,7 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       e.stopPropagation();
                       onDeleteSession(session.id);
                     }}
-                    className="shrink-0 rounded-md p-1 text-[#868C98] opacity-60 transition-opacity hover:bg-red-500/10 hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+                    className="shrink-0 rounded-md p-1 text-ink-muted opacity-60 transition-opacity hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -188,20 +188,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Workspace Utilities */}
-      <div className="space-y-0.5 border-t border-black/[0.07] p-2">
+      <div className="space-y-0.5 border-t border-hairline p-2">
         <button
           type="button"
           onClick={() => {
             onOpenTemplates();
             onCloseMobile?.();
           }}
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
         >
           <span className="inline-flex items-center gap-2">
-            <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
             模板库
           </span>
-          <span className="font-mono text-[11px] tabular-nums text-[#868C98]">
+          <span className="font-mono text-[11px] tabular-nums text-ink-muted">
             {templateCount}
           </span>
         </button>
@@ -212,14 +212,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onOpenMemory();
             onCloseMobile?.();
           }}
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
         >
           <span className="inline-flex items-center gap-2">
-            <Brain className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
+            <Brain className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
             记忆与上下文
           </span>
           {memoryCount > 0 && (
-            <span className="font-mono text-[11px] tabular-nums text-[#868C98]">
+            <span className="font-mono text-[11px] tabular-nums text-ink-muted">
               {memoryCount}
             </span>
           )}
@@ -231,13 +231,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onOpenSettings();
             onCloseMobile?.();
           }}
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
         >
           <span className="inline-flex items-center gap-2">
-            <Settings className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
+            <Settings className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
             模型设置
           </span>
-          <span className="text-[11px] text-[#868C98]">
+          <span className="text-[11px] text-ink-muted">
             {isDemo ? 'Demo' : '已连接'}
           </span>
         </button>

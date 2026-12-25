@@ -144,19 +144,19 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
     watermarkZone === 'red'
       ? {
           label: '红区 · 已自动压缩',
-          pillClass: 'bg-[#FBF1EB] text-[#B25429] ring-1 ring-[#E7C2AE]',
-          barClass: 'bg-[#C26B3F]',
+          pillClass: 'bg-danger-soft text-danger ring-1 ring-danger/25',
+          barClass: 'bg-danger',
         }
       : watermarkZone === 'yellow'
         ? {
             label: '黄区 · 软裁剪省流',
-            pillClass: 'bg-[#FEF7EC] text-[#B45309] ring-1 ring-[#F3D5A5]',
-            barClass: 'bg-[#D97706]',
+            pillClass: 'bg-warning-soft text-warning ring-1 ring-warning/25',
+            barClass: 'bg-warning',
           }
         : {
             label: '绿区 · 全量窗口',
-            pillClass: 'bg-[#EBF3F1] text-[#255E57] ring-1 ring-[#C7DDD8]',
-            barClass: 'bg-[#255E57]',
+            pillClass: 'bg-success-soft text-success ring-1 ring-success/25',
+            barClass: 'bg-success',
           };
 
   const tokenEconomy = contextStats?.token_economy ?? null;
@@ -171,25 +171,25 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
           key: 'system_static',
           label: '静态指令(缓存)',
           tokens: tokenEconomy.budget_breakdown.system_static ?? 0,
-          color: '#255E57',
+          color: 'var(--color-accent)',
         },
         {
           key: 'workspace_memory',
           label: '工作区真源+记忆',
           tokens: tokenEconomy.budget_breakdown.workspace_memory ?? 0,
-          color: '#5B8A82',
+          color: 'var(--color-docx)',
         },
         {
           key: 'compacted_anchor',
           label: '压缩锚点',
           tokens: tokenEconomy.budget_breakdown.compacted_anchor ?? 0,
-          color: '#C26B3F',
+          color: 'var(--color-pptx)',
         },
         {
           key: 'recent_turns',
           label: '近期对话',
           tokens: tokenEconomy.budget_breakdown.recent_turns ?? 0,
-          color: '#D9A05B',
+          color: 'var(--color-xlsx)',
         },
       ]
     : [];
@@ -257,13 +257,13 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
         className="fixed inset-0 bg-black/40 backdrop-blur-xs"
       />
       <div
-        className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-black/[0.08] bg-white shadow-2xl animate-drawer-in motion-reduce:animate-none"
+        className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-hairline bg-canvas shadow-[var(--shadow-modal)] animate-drawer-in motion-reduce:animate-none"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-black/[0.07] bg-white px-5 py-4">
+        <div className="flex items-center justify-between border-b border-hairline bg-surface px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#141413]">记忆与上下文</h2>
-            <p className="mt-0.5 text-[11.5px] text-[#66635E]">
+            <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-ink">记忆与上下文</h2>
+            <p className="mt-0.5 text-[11.5px] text-ink-secondary">
               审计长期偏好与当前会话 Token 窗口
             </p>
           </div>
@@ -271,14 +271,14 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="关闭记忆与上下文"
-            className="rounded-md p-1.5 text-[#66635E] transition-colors hover:bg-black/[0.05] hover:text-[#141413]"
+            className="rounded-md p-1.5 text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-black/[0.07] bg-white px-4">
+        <div className="flex border-b border-hairline bg-surface px-4">
           {(
             [
               { id: 'preferences', label: `长期偏好 (${preferences.length})`, icon: SlidersHorizontal },
@@ -294,13 +294,13 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                 type="button"
                 onClick={() => onTabChange(t.id)}
                 className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
-                  active ? 'text-[#141413]' : 'text-[#848079] hover:text-[#141413]'
+                  active ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {t.label}
                 {active && (
-                  <span className="absolute right-2 bottom-0 left-2 h-[1.5px] bg-[#141413]" />
+                  <span className="absolute right-2 bottom-0 left-2 h-[2px] bg-accent" />
                 )}
               </button>
             );
@@ -316,7 +316,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddForm((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#255E57] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4B45]"
+                  className="press-tactile inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-xs font-semibold text-ink-inverse hover:bg-accent"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   新增偏好
@@ -325,7 +325,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowProfileMd((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#52525B] hover:bg-[#F4F2EC]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-hairline-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-chrome"
                   >
                     <FileText className="h-3 w-3" />
                     {showProfileMd ? '返回卡片视图' : '查看 profile.md'}
@@ -336,17 +336,17 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
               {showAddForm && (
                 <form
                   onSubmit={handleAddSubmit}
-                  className="space-y-3 rounded-xl border border-[#255E57]/30 bg-white p-3.5 shadow-xs"
+                  className="space-y-3 rounded-xl border border-accent-border bg-surface p-3.5 shadow-xs"
                 >
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                      <label className="mb-1 block text-[11px] font-semibold text-ink-secondary">
                         偏好维度 Key
                       </label>
                       <select
                         value={prefKey}
                         onChange={(e) => setPrefKey(e.target.value)}
-                        className="w-full rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-[#18181B]"
+                        className="w-full rounded-lg border border-hairline-strong bg-canvas px-2.5 py-1.5 text-xs text-ink"
                       >
                         <option value="visual_style">视觉风格 (visual_style)</option>
                         <option value="color_palette">配色倾向 (color_palette)</option>
@@ -357,17 +357,17 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                      <label className="mb-1 block text-[11px] font-semibold text-ink-secondary">
                         极性 Polarity
                       </label>
-                      <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-0.5 text-xs">
+                      <div className="grid grid-cols-2 gap-1 rounded-lg border border-hairline bg-chrome p-0.5 text-xs">
                         <button
                           type="button"
                           onClick={() => setPrefPolarity('prefer')}
                           className={`rounded-md py-1 font-medium ${
                             prefPolarity === 'prefer'
-                              ? 'bg-[#255E57] text-white'
-                              : 'text-[#6B7280]'
+                              ? 'bg-ink text-ink-inverse'
+                              : 'text-ink-muted'
                           }`}
                         >
                           偏好
@@ -377,8 +377,8 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                           onClick={() => setPrefPolarity('avoid')}
                           className={`rounded-md py-1 font-medium ${
                             prefPolarity === 'avoid'
-                              ? 'bg-[#C26B3F] text-white'
-                              : 'text-[#6B7280]'
+                              ? 'bg-danger text-ink-inverse'
+                              : 'text-ink-muted'
                           }`}
                         >
                           避免
@@ -388,7 +388,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor="memory-pref-value" className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                    <label htmlFor="memory-pref-value" className="mb-1 block text-[11px] font-semibold text-ink-secondary">
                       具体内容 Value
                     </label>
                     <input
@@ -398,21 +398,21 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                       required
                       value={prefValue}
                       onChange={(e) => setPrefValue(e.target.value)}
-                      placeholder="例如：极简留白暖象牙色调，每页不超过3个核心观点"
-                      className="w-full rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
+                      placeholder="例如：极简留白冷岩色调，每页不超过3个核心观点"
+                      className="w-full rounded-lg border border-hairline-strong bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label htmlFor="memory-pref-artifact" className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                      <label htmlFor="memory-pref-artifact" className="mb-1 block text-[11px] font-semibold text-ink-secondary">
                         适用产物（可选）
                       </label>
                       <select
                         id="memory-pref-artifact"
                         value={prefArtifactType}
                         onChange={(e) => setPrefArtifactType(e.target.value)}
-                        className="w-full rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-[#18181B]"
+                        className="w-full rounded-lg border border-hairline-strong bg-canvas px-2.5 py-1.5 text-xs text-ink"
                       >
                         <option value="">全局通用</option>
                         <option value="pptx">仅 PPTX</option>
@@ -421,7 +421,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="memory-pref-note" className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                      <label htmlFor="memory-pref-note" className="mb-1 block text-[11px] font-semibold text-ink-secondary">
                         备注说明（可选）
                       </label>
                       <input
@@ -431,7 +431,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         value={prefNote}
                         onChange={(e) => setPrefNote(e.target.value)}
                         placeholder="高管汇报场景优先"
-                        className="w-full rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
+                        className="w-full rounded-lg border border-hairline-strong bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                       />
                     </div>
                   </div>
@@ -440,14 +440,14 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowAddForm(false)}
-                      className="rounded-lg border border-[#E7E5E0] px-3 py-1 text-xs text-[#6B7280] hover:bg-[#FAF9F6]"
+                      className="rounded-lg border border-hairline-strong px-3 py-1 text-xs text-ink-secondary hover:bg-chrome"
                     >
                       取消
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#255E57] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1D4B45]"
+                      className="press-tactile inline-flex items-center gap-1 rounded-lg bg-ink px-3 py-1 text-xs font-semibold text-ink-inverse hover:bg-accent"
                     >
                       {submitting && <Loader2 className="h-3 w-3 animate-spin" />}
                       写入长期记忆
@@ -458,32 +458,32 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
 
               {/* Ambiguous Preference Conflict Alert */}
               {ambiguousPreferences.length > 0 && (
-                <div className="rounded-xl border border-[#F3D5A5] bg-[#FEF7EC] p-3.5">
+                <div className="rounded-xl border border-warning/30 bg-warning-soft p-3.5">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-[#92400E]">
+                      <div className="text-xs font-semibold text-warning">
                         检测到 {ambiguousPreferences.length} 项冲突偏好
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-[#A16207]">
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-ink-secondary">
                         以下维度存在相近或冲突的长期偏好，建议在下方撤回不需要的一条，避免多轮输出风格摇摆。
                       </p>
                       <div className="mt-2 space-y-1">
                         {ambiguousPreferences.map((item, idx) => (
                           <div
                             key={`${item.key}-${idx}`}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px] ring-1 ring-[#F3D5A5]/80"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface/90 px-2.5 py-1.5 text-[11px] ring-1 ring-warning/25"
                           >
                             <div className="flex min-w-0 items-center gap-1.5">
-                              <code className="rounded bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#92400E]">
+                              <code className="rounded bg-warning-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-warning">
                                 {item.key}
                               </code>
-                              <span className="truncate text-[#3F3F46]">
+                              <span className="truncate text-ink-secondary">
                                 {formatUnknownValue(item.value) || '存在相反记录'}
                               </span>
                             </div>
                             {typeof item.score === 'number' && (
-                              <span className="shrink-0 font-mono text-[10px] text-[#B45309]">
+                              <span className="shrink-0 font-mono text-[10px] text-warning">
                                 权重 {item.score.toFixed(2)}
                               </span>
                             )}
@@ -496,16 +496,16 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
               )}
 
               {showProfileMd && memory?.profile_md ? (
-                <pre className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white p-4 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-[#27272A]">
+                <pre className="overflow-x-auto rounded-xl border border-hairline bg-surface p-4 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-ink">
                   {memory.profile_md}
                 </pre>
               ) : loadingMemory ? (
-                <div className="flex items-center justify-center py-12 text-xs text-[#6B7280]">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <div className="flex items-center justify-center py-12 text-xs text-ink-muted">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent" />
                   读取长期记忆中...
                 </div>
               ) : preferences.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#DFDDD6] bg-white px-4 py-10 text-center text-xs text-[#6B7280]">
+                <div className="rounded-xl border border-dashed border-hairline-strong bg-surface px-4 py-10 text-center text-xs text-ink-muted">
                   当前还没有长期偏好记录。
                   <br />
                   <span className="text-[11px]">
@@ -521,8 +521,8 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                     return (
                       <div
                         key={pref.event_id}
-                        className={`rounded-xl border bg-white p-3.5 shadow-2xs ${
-                          isAmbiguous ? 'border-[#F3D5A5] ring-1 ring-[#FEF3C7]' : 'border-[#E7E5E0]'
+                        className={`rounded-xl border bg-surface p-3.5 shadow-2xs ${
+                          isAmbiguous ? 'border-warning/40 ring-1 ring-warning-soft' : 'border-hairline'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -531,30 +531,30 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                               <span
                                 className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                                   isAvoid
-                                    ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
-                                    : 'bg-[#EBF3F1] text-[#255E57] ring-1 ring-[#C7DDD8]'
+                                    ? 'bg-danger-soft text-danger ring-1 ring-danger/20'
+                                    : 'bg-success-soft text-success ring-1 ring-success/20'
                                 }`}
                               >
                                 {isAvoid ? '避免' : '偏好'}
                               </span>
-                              <code className="rounded bg-[#FAF9F6] px-1.5 py-0.5 font-mono text-[10.5px] text-[#52525B] ring-1 ring-[#E7E5E0]">
+                              <code className="rounded bg-chrome px-1.5 py-0.5 font-mono text-[10.5px] text-ink-secondary ring-1 ring-hairline">
                                 {pref.key}
                               </code>
                               {pref.artifact_type && (
                                 <ArtifactBadge type={pref.artifact_type} size="xs" />
                               )}
                               {isAmbiguous && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-[#FEF7EC] px-1.5 py-0.5 text-[10px] font-medium text-[#B45309] ring-1 ring-[#F3D5A5]">
+                                <span className="inline-flex items-center gap-0.5 rounded bg-warning-soft px-1.5 py-0.5 text-[10px] font-medium text-warning ring-1 ring-warning/25">
                                   <AlertTriangle className="h-2.5 w-2.5" />
                                   存在冲突
                                 </span>
                               )}
                             </div>
-                            <div className="mt-1.5 text-[13px] font-medium text-[#18181B]">
+                            <div className="mt-1.5 text-[13px] font-medium text-ink">
                               {pref.value}
                             </div>
                             {pref.note && (
-                              <p className="mt-0.5 text-[11px] text-[#6B7280]">{pref.note}</p>
+                              <p className="mt-0.5 text-[11px] text-ink-muted">{pref.note}</p>
                             )}
                           </div>
 
@@ -563,7 +563,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                             disabled={retractingId === pref.event_id}
                             onClick={() => handleRetract(pref.event_id)}
                             title="从事件日志撤回该偏好"
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-45"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-hairline bg-chrome px-2 py-1 text-[11px] font-medium text-ink-secondary transition hover:border-danger/30 hover:bg-danger-soft hover:text-danger disabled:opacity-45"
                           >
                             {retractingId === pref.event_id ? (
                               <Loader2 className="h-3 w-3 animate-spin" />
@@ -574,7 +574,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                           </button>
                         </div>
 
-                        <div className="mt-2.5 flex flex-wrap items-center gap-3 border-t border-[#E7E5E0]/70 pt-2 text-[10.5px] text-[#6B7280]">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-3 border-t border-hairline pt-2 text-[10.5px] text-ink-muted">
                           {typeof score === 'number' && (
                             <span className="font-mono">权重 {score.toFixed(2)}</span>
                           )}
@@ -594,17 +594,17 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
           {activeTab === 'context' && (
             <div className="space-y-4">
               {!sessionId ? (
-                <div className="rounded-xl border border-dashed border-[#DFDDD6] bg-white p-8 text-center text-xs text-[#6B7280]">
+                <div className="rounded-xl border border-dashed border-hairline-strong bg-surface p-8 text-center text-xs text-ink-muted">
                   请先选择一个会话查看其上下文统计。
                 </div>
               ) : (
                 <>
                   {/* 1. 3-Zone Watermark Meter */}
-                  <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
+                  <div className="rounded-xl border border-hairline bg-surface p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-semibold text-[#18181B]">
+                          <span className="text-xs font-semibold text-ink">
                             会话上下文水位
                           </span>
                           <span
@@ -613,9 +613,9 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                             {zoneMeta.label}
                           </span>
                         </div>
-                        <div className="mt-1 text-[11px] text-[#6B7280]">
+                        <div className="mt-1 text-[11px] text-ink-muted">
                           共 {contextStats?.message_count ?? 0} 条消息 · 约{' '}
-                          <span className="font-mono font-medium text-[#3F3F46]">
+                          <span className="font-mono font-medium text-ink-secondary">
                             {estTokens.toLocaleString()}
                           </span>{' '}
                           / {maxTokens.toLocaleString()} tokens
@@ -625,7 +625,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         type="button"
                         disabled={compacting || (contextStats?.message_count ?? 0) < 2}
                         onClick={handleCompact}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#255E57] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4B45] disabled:opacity-45"
+                        className="press-tactile inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-xs font-semibold text-ink-inverse hover:bg-accent disabled:opacity-45"
                       >
                         {compacting ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -637,37 +637,37 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                     </div>
 
                     <div className="mt-3.5">
-                      <div className="mb-1.5 flex items-center justify-between font-mono text-[10.5px] text-[#6B7280]">
+                      <div className="mb-1.5 flex items-center justify-between font-mono text-[10.5px] text-ink-muted">
                         <span>Token 预算进度</span>
-                        <span className="font-semibold text-[#18181B]">{usagePct}%</span>
+                        <span className="font-semibold text-ink">{usagePct}%</span>
                       </div>
 
                       {/* Bar with 65% & 82% threshold markers */}
-                      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#F4F2EC]">
+                      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-subtle">
                         <div
                           className={`h-full w-full origin-left rounded-full transition-transform duration-300 motion-reduce:transition-none ${zoneMeta.barClass}`}
                           style={{ transform: `scaleX(${usagePct === 0 ? 0 : Math.max(0.04, usagePct / 100)})` }}
                         />
                         <div
                           title={`软裁剪阈值 (${softTrimPct}%)`}
-                          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[#B45309]/70"
+                          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-warning/70"
                           style={{ left: `${softTrimPct}%` }}
                         />
                         <div
                           title={`自动结构化压缩阈值 (${autoCompactPct}%)`}
-                          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[#B25429]/85"
+                          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-danger/85"
                           style={{ left: `${autoCompactPct}%` }}
                         />
                       </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#6B7280]">
-                        <span className="font-medium text-[#255E57]">
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-ink-muted">
+                        <span className="font-medium text-success">
                           0–{softTrimPct}% 全量
                         </span>
-                        <span className="font-medium text-[#B45309]">
+                        <span className="font-medium text-warning">
                           {softTrimPct}% 软裁剪
                         </span>
-                        <span className="font-medium text-[#B25429]">
+                        <span className="font-medium text-danger">
                           {autoCompactPct}% 自动结构化压缩
                         </span>
                       </div>
@@ -676,15 +676,15 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
 
                   {/* 2. Token Economy & DeepSeek Cache Panel */}
                   {tokenEconomy && (
-                    <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
+                    <div className="rounded-xl border border-hairline bg-surface p-4">
                       <div className="mb-3 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
-                          <Cpu className="h-3.5 w-3.5 text-[#255E57]" />
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                          <Cpu className="h-3.5 w-3.5 text-accent" />
                           Token 经济性与 DeepSeek Prefix Cache
                         </div>
                         {typeof tokenEconomy.cache_hit_tokens_total === 'number' &&
                           tokenEconomy.cache_hit_tokens_total > 0 && (
-                            <span className="rounded-full bg-[#EBF3F1] px-2 py-0.5 font-mono text-[10px] font-medium text-[#255E57]">
+                            <span className="rounded-full bg-success-soft px-2 py-0.5 font-mono text-[10px] font-medium text-success">
                               {tokenEconomy.cache_hit_tokens_total.toLocaleString()} hit
                             </span>
                           )}
@@ -692,40 +692,40 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
 
                       {/* 3-Metric Grid */}
                       <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-2.5">
-                          <div className="text-[10px] font-medium text-[#6B7280]">
+                        <div className="rounded-lg border border-hairline bg-chrome p-2.5">
+                          <div className="text-[10px] font-medium text-ink-muted">
                             Prefix Cache 命中率
                           </div>
-                          <div className="mt-1 font-mono text-base font-bold text-[#255E57]">
+                          <div className="mt-1 font-mono text-base font-bold text-success">
                             {cacheHitRatePct !== null ? `${cacheHitRatePct}%` : '—'}
                           </div>
                         </div>
 
-                        <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-2.5">
-                          <div className="text-[10px] font-medium text-[#6B7280]">
+                        <div className="rounded-lg border border-hairline bg-chrome p-2.5">
+                          <div className="text-[10px] font-medium text-ink-muted">
                             累计节省 Token
                           </div>
-                          <div className="mt-1 font-mono text-base font-bold text-[#C26B3F]">
+                          <div className="mt-1 font-mono text-base font-bold text-accent">
                             {totalSavedTokens.toLocaleString()}
                           </div>
                           {(tokenEconomy.tokens_saved_by_compaction ||
                             tokenEconomy.tokens_saved_by_pruning) ? (
-                            <div className="mt-0.5 truncate font-mono text-[9.5px] text-[#6B7280]">
+                            <div className="mt-0.5 truncate font-mono text-[9.5px] text-ink-muted">
                               压{(tokenEconomy.tokens_saved_by_compaction ?? 0).toLocaleString()} · 剪
                               {(tokenEconomy.tokens_saved_by_pruning ?? 0).toLocaleString()}
                             </div>
                           ) : null}
                         </div>
 
-                        <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-2.5">
-                          <div className="text-[10px] font-medium text-[#6B7280]">
+                        <div className="rounded-lg border border-hairline bg-chrome p-2.5">
+                          <div className="text-[10px] font-medium text-ink-muted">
                             总消耗 Token
                           </div>
-                          <div className="mt-1 font-mono text-base font-bold text-[#18181B]">
+                          <div className="mt-1 font-mono text-base font-bold text-ink">
                             {totalConsumedTokens.toLocaleString()}
                           </div>
                           {totalConsumedTokens > 0 && (
-                            <div className="mt-0.5 truncate font-mono text-[9.5px] text-[#6B7280]">
+                            <div className="mt-0.5 truncate font-mono text-[9.5px] text-ink-muted">
                               入{(tokenEconomy.prompt_tokens_total ?? 0).toLocaleString()} · 出
                               {(tokenEconomy.completion_tokens_total ?? 0).toLocaleString()}
                             </div>
@@ -735,12 +735,12 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
 
                       {/* 4-Segment Stacked Budget Bar */}
                       {budgetTotal > 0 && (
-                        <div className="mt-3 border-t border-[#E7E5E0]/80 pt-3">
-                          <div className="mb-1.5 flex items-center justify-between text-[10.5px] text-[#6B7280]">
-                            <span className="font-medium text-[#3F3F46]">Prompt 分层预算构成</span>
+                        <div className="mt-3 border-t border-hairline pt-3">
+                          <div className="mb-1.5 flex items-center justify-between text-[10.5px] text-ink-muted">
+                            <span className="font-medium text-ink-secondary">Prompt 分层预算构成</span>
                             <span className="font-mono">{budgetTotal.toLocaleString()} tok</span>
                           </div>
-                          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#F4F2EC]">
+                          <div className="flex h-2 w-full overflow-hidden rounded-full bg-subtle">
                             {budgetSegments.map((seg) => {
                               const pct = (Math.max(0, seg.tokens) / budgetTotal) * 100;
                               if (pct <= 0) return null;
@@ -758,7 +758,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                             {budgetSegments.map((seg) => (
                               <div
                                 key={seg.key}
-                                className="flex items-center justify-between gap-1.5 text-[#52525B]"
+                                className="flex items-center justify-between gap-1.5 text-ink-secondary"
                               >
                                 <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
                                   <span
@@ -767,7 +767,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                                   />
                                   <span className="truncate">{seg.label}</span>
                                 </span>
-                                <span className="shrink-0 font-mono text-[10px] text-[#6B7280]">
+                                <span className="shrink-0 font-mono text-[10px] text-ink-muted">
                                   {seg.tokens.toLocaleString()}
                                 </span>
                               </div>
@@ -780,11 +780,11 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
 
                   {/* 3. Pinned Workspace Ground-Truth Card */}
                   {pinnedCard && (
-                    <div className="rounded-xl border border-[#C7DDD8] bg-white p-4">
+                    <div className="rounded-xl border border-accent-border bg-surface p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <Pin className="h-3.5 w-3.5 shrink-0 text-[#255E57]" />
-                          <span className="text-xs font-semibold text-[#18181B]">
+                          <Pin className="h-3.5 w-3.5 shrink-0 text-accent" />
+                          <span className="text-xs font-semibold text-ink">
                             磁盘工作区真源 (Pinned Ground Truth)
                           </span>
                         </div>
@@ -793,17 +793,17 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         )}
                       </div>
 
-                      <div className="mt-2 rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-3">
+                      <div className="mt-2 rounded-lg border border-hairline bg-chrome p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="truncate text-[13px] font-semibold text-[#18181B]">
+                          <div className="truncate text-[13px] font-semibold text-ink">
                             {pinnedCard.title || '当前工作区产物'}
                           </div>
                           {pinnedCard.qa_status && (
                             <span
                               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
                                 pinnedCard.qa_status === 'passed'
-                                  ? 'bg-[#EBF3F1] text-[#255E57]'
-                                  : 'bg-[#FEF7EC] text-[#B45309]'
+                                  ? 'bg-success-soft text-success'
+                                  : 'bg-warning-soft text-warning'
                               }`}
                             >
                               {pinnedCard.qa_status === 'passed' && (
@@ -814,9 +814,9 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                           )}
                         </div>
 
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10.5px] text-[#6B7280]">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10.5px] text-ink-muted">
                           {pinnedCard.template_id && (
-                            <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[#3F3F46] ring-1 ring-[#E7E5E0]">
+                            <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-ink-secondary ring-1 ring-hairline">
                               {pinnedCard.template_id}
                             </span>
                           )}
@@ -826,37 +826,37 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         </div>
 
                         {pinnedCard.items_preview && pinnedCard.items_preview.length > 0 && (
-                          <div className="mt-2.5 space-y-1 border-t border-[#E7E5E0]/80 pt-2">
+                          <div className="mt-2.5 space-y-1 border-t border-hairline pt-2">
                             {pinnedCard.items_preview.slice(0, 8).map((item, idx) => (
                               <div
                                 key={idx}
-                                className="flex items-center gap-2 text-[11px] text-[#3F3F46]"
+                                className="flex items-center gap-2 text-[11px] text-ink-secondary"
                               >
-                                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#EBF3F1] font-mono text-[9.5px] font-semibold text-[#255E57]">
+                                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-accent-soft font-mono text-[9.5px] font-semibold text-accent">
                                   {idx + 1}
                                 </span>
                                 <span className="truncate">{item}</span>
                               </div>
                             ))}
                             {pinnedCard.items_preview.length > 8 && (
-                              <div className="pl-6 text-[10.5px] text-[#6B7280]">
+                              <div className="pl-6 text-[10.5px] text-ink-muted">
                                 另有 {pinnedCard.items_preview.length - 8} 项...
                               </div>
                             )}
                           </div>
                         )}
                       </div>
-                      <p className="mt-2 text-[10.5px] leading-relaxed text-[#6B7280]">
+                      <p className="mt-2 text-[10.5px] leading-relaxed text-ink-muted">
                         每轮均从磁盘实时读取产物状态注入 Layer 2，即便多轮压缩也不会发生内容漂移。
                       </p>
                     </div>
                   )}
 
                   {/* 4. 6-Slot Structured Anchor Viewer & Compaction Log */}
-                  <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
+                  <div className="rounded-xl border border-hairline bg-surface p-4">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
-                        <Archive className="h-3.5 w-3.5 text-[#255E57]" />
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                        <Archive className="h-3.5 w-3.5 text-accent" />
                         {hasStructuredAnchor(structuredAnchor)
                           ? '6 槽结构化工作记忆锚点'
                           : '历史对话压缩摘要'}
@@ -865,7 +865,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowRawSummary((v) => !v)}
-                          className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-[#6B7280] hover:text-[#255E57]"
+                          className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-ink-muted hover:text-accent"
                         >
                           {showRawSummary ? '隐藏文本摘要' : '查看文本摘要'}
                           {showRawSummary ? (
@@ -880,22 +880,22 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                     {hasStructuredAnchor(structuredAnchor) && structuredAnchor ? (
                       <div className="space-y-2.5 text-xs">
                         {structuredAnchor.goal_and_audience && (
-                          <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-2.5">
-                            <div className="text-[11px] font-semibold text-[#6B7280]">
+                          <div className="rounded-lg border border-hairline bg-chrome p-2.5">
+                            <div className="text-[11px] font-semibold text-ink-muted">
                               目标受众
                             </div>
-                            <p className="mt-1 leading-relaxed text-[#27272A]">
+                            <p className="mt-1 leading-relaxed text-ink">
                               {structuredAnchor.goal_and_audience}
                             </p>
                           </div>
                         )}
 
                         {structuredAnchor.artifact_state && (
-                          <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-2.5">
-                            <div className="text-[11px] font-semibold text-[#6B7280]">
+                          <div className="rounded-lg border border-hairline bg-chrome p-2.5">
+                            <div className="text-[11px] font-semibold text-ink-muted">
                               产物状态
                             </div>
-                            <p className="mt-1 leading-relaxed text-[#27272A]">
+                            <p className="mt-1 leading-relaxed text-ink">
                               {structuredAnchor.artifact_state}
                             </p>
                           </div>
@@ -904,14 +904,14 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.locked_constraints &&
                           structuredAnchor.locked_constraints.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[11px] font-semibold text-[#255E57]">
+                              <div className="mb-1 text-[11px] font-semibold text-success">
                                 锁定约束
                               </div>
                               <div className="flex flex-wrap gap-1.5">
                                 {structuredAnchor.locked_constraints.map((c, idx) => (
                                   <span
                                     key={idx}
-                                    className="rounded-md bg-[#EBF3F1] px-2 py-0.5 text-[11px] font-medium text-[#1F4E48] ring-1 ring-[#C7DDD8]"
+                                    className="rounded-md bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success ring-1 ring-success/20"
                                   >
                                     {c}
                                   </span>
@@ -923,10 +923,10 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.verified_facts &&
                           structuredAnchor.verified_facts.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[11px] font-semibold text-[#6B7280]">
+                              <div className="mb-1 text-[11px] font-semibold text-ink-muted">
                                 已核验事实
                               </div>
-                              <ul className="space-y-0.5 text-[11.5px] text-[#3F3F46]">
+                              <ul className="space-y-0.5 text-[11.5px] text-ink-secondary">
                                 {structuredAnchor.verified_facts.map((fact, idx) => (
                                   <li key={idx} className="leading-relaxed">
                                     · {fact}
@@ -939,14 +939,14 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.pending_decisions &&
                           structuredAnchor.pending_decisions.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[11px] font-semibold text-[#B45309]">
+                              <div className="mb-1 text-[11px] font-semibold text-warning">
                                 待决项
                               </div>
                               <div className="flex flex-wrap gap-1.5">
                                 {structuredAnchor.pending_decisions.map((item, idx) => (
                                   <span
                                     key={idx}
-                                    className="rounded-md bg-[#FEF7EC] px-2 py-0.5 text-[11px] text-[#92400E] ring-1 ring-[#F3D5A5]"
+                                    className="rounded-md bg-warning-soft px-2 py-0.5 text-[11px] text-warning ring-1 ring-warning/25"
                                   >
                                     {item}
                                   </span>
@@ -958,14 +958,14 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.rejected_directions &&
                           structuredAnchor.rejected_directions.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[11px] font-semibold text-[#B25429]">
+                              <div className="mb-1 text-[11px] font-semibold text-danger">
                                 已否决方向
                               </div>
                               <div className="flex flex-wrap gap-1.5">
                                 {structuredAnchor.rejected_directions.map((rej, idx) => (
                                   <span
                                     key={idx}
-                                    className="rounded-md bg-[#FBF1EB] px-2 py-0.5 text-[11px] font-medium text-[#B25429] ring-1 ring-[#E7C2AE]"
+                                    className="rounded-md bg-danger-soft px-2 py-0.5 text-[11px] font-medium text-danger ring-1 ring-danger/20"
                                   >
                                     {rej}
                                   </span>
@@ -975,51 +975,51 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                           )}
 
                         {showRawSummary && rawSummaryText && (
-                          <div className="rounded-lg bg-[#FAF9F6] p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[#52525B] ring-1 ring-[#E7E5E0]">
+                          <div className="rounded-lg bg-chrome p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-ink-secondary ring-1 ring-hairline">
                             {rawSummaryText}
                           </div>
                         )}
                       </div>
                     ) : rawSummaryText ? (
-                      <div className="rounded-lg bg-[#FAF9F6] p-3 text-xs leading-relaxed whitespace-pre-wrap text-[#3F3F46] ring-1 ring-[#E7E5E0]">
+                      <div className="rounded-lg bg-chrome p-3 text-xs leading-relaxed whitespace-pre-wrap text-ink-secondary ring-1 ring-hairline">
                         {rawSummaryText}
                       </div>
                     ) : (
-                      <p className="text-xs leading-relaxed text-[#6B7280]">
+                      <p className="text-xs leading-relaxed text-ink-muted">
                         当前会话尚未触发压缩。当窗口达到 {autoCompactPct}% 水位时会自动提炼 6 槽结构化锚点，也可随时点击上方「压缩上下文」手动触发。
                       </p>
                     )}
 
                     {/* Recent Compaction Audit Log */}
                     {compactionHistory.length > 0 && (
-                      <div className="mt-3.5 border-t border-[#E7E5E0] pt-3">
-                        <div className="mb-2 text-[11px] font-semibold text-[#6B7280]">
+                      <div className="mt-3.5 border-t border-hairline pt-3">
+                        <div className="mb-2 text-[11px] font-semibold text-ink-muted">
                           最近压缩审计日志 ({compactionHistory.length})
                         </div>
                         <div className="space-y-1.5">
                           {compactionHistory.slice(0, 6).map((entry, idx) => (
                             <div
                               key={entry.id ?? idx}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E7E5E0]/90 bg-[#FAF9F6] px-2.5 py-1.5 text-[11px]"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-chrome px-2.5 py-1.5 text-[11px]"
                             >
                               <div className="flex items-center gap-1.5">
                                 <span
                                   className={`rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
                                     entry.trigger === 'auto'
-                                      ? 'bg-[#FBF1EB] text-[#B25429]'
-                                      : 'bg-[#EBF3F1] text-[#255E57]'
+                                      ? 'bg-accent-soft text-accent'
+                                      : 'bg-success-soft text-success'
                                   }`}
                                 >
                                   {entry.trigger === 'auto' ? '自动' : '手动'}
                                 </span>
-                                <span className="text-[#3F3F46]">
+                                <span className="text-ink-secondary">
                                   归档 {entry.compacted_count} 条
                                 </span>
-                                <span className="font-mono text-[10.5px] font-semibold text-[#255E57]">
+                                <span className="font-mono text-[10.5px] font-semibold text-success">
                                   -{entry.tokens_saved.toLocaleString()} tok
                                 </span>
                               </div>
-                              <div className="flex items-center gap-2 font-mono text-[10px] text-[#6B7280]">
+                              <div className="flex items-center gap-2 font-mono text-[10px] text-ink-muted">
                                 <span>
                                   {entry.tokens_before.toLocaleString()}→
                                   {entry.tokens_after.toLocaleString()}
@@ -1036,12 +1036,12 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                   </div>
 
                   {/* Active Uploaded Sources */}
-                  <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-                    <div className="mb-2.5 text-xs font-semibold text-[#18181B]">
+                  <div className="rounded-xl border border-hairline bg-surface p-4">
+                    <div className="mb-2.5 text-xs font-semibold text-ink">
                       已载入参考资料 ({sessionFiles.length})
                     </div>
                     {sessionFiles.length === 0 ? (
-                      <p className="text-xs text-[#6B7280]">
+                      <p className="text-xs text-ink-muted">
                         当前会话暂未上传文件。支持 PDF、DOCX、XLSX、PPTX、Markdown、CSV 与参考配色图。
                       </p>
                     ) : (
@@ -1049,17 +1049,17 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {sessionFiles.map((f) => (
                           <div
                             key={f.id}
-                            className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] px-3 py-2 text-xs"
+                            className="rounded-lg border border-hairline bg-chrome px-3 py-2 text-xs"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="truncate font-medium text-[#18181B]">
+                              <span className="truncate font-medium text-ink">
                                 {f.filename}
                               </span>
-                              <span className="shrink-0 font-mono text-[10.5px] text-[#6B7280]">
+                              <span className="shrink-0 font-mono text-[10.5px] text-ink-muted">
                                 {formatBytes(f.size_bytes)}
                               </span>
                             </div>
-                            <p className="mt-0.5 line-clamp-2 text-[11px] text-[#6B7280]">
+                            <p className="mt-0.5 line-clamp-2 text-[11px] text-ink-muted">
                               {f.summary}
                             </p>
                           </div>
@@ -1076,32 +1076,32 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
           {activeTab === 'deliveries' && (
             <div className="space-y-2">
               {deliveries.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#DFDDD6] bg-white px-4 py-10 text-center text-xs text-[#6B7280]">
+                <div className="rounded-xl border border-dashed border-hairline-strong bg-surface px-4 py-10 text-center text-xs text-ink-muted">
                   暂无历史交付索引记录 (`delivery-index.json`)。
                 </div>
               ) : (
                 deliveries.map((d, idx) => (
                   <div
                     key={d.id || d.event_id || idx}
-                    className="rounded-xl border border-[#E7E5E0] bg-white p-3.5"
+                    className="rounded-xl border border-hairline bg-surface p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-[#18181B]">
+                        <div className="truncate text-xs font-semibold text-ink">
                           {d.title || d.filename || d.workspace_name || '未命名产物'}
                         </div>
                         {d.workspace_name && (
-                          <div className="mt-0.5 font-mono text-[10.5px] text-[#6B7280]">
+                          <div className="mt-0.5 font-mono text-[10.5px] text-ink-muted">
                             {d.workspace_name}
                           </div>
                         )}
                       </div>
                       {d.artifact_type && <ArtifactBadge type={d.artifact_type} size="xs" />}
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] text-[#6B7280]">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] text-ink-muted">
                       {d.scenario && <span>场景: {d.scenario}</span>}
                       {d.template_id && (
-                        <span className="rounded bg-[#FAF9F6] px-1.5 py-0.5 font-mono ring-1 ring-[#E7E5E0]">
+                        <span className="rounded bg-chrome px-1.5 py-0.5 font-mono ring-1 ring-hairline">
                           {d.template_id}
                         </span>
                       )}

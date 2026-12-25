@@ -12,9 +12,10 @@ Visits: on
 Sales engineers, product managers, and Agent engineering learners working at a desktop browser (with mobile sidebar fallback) who inspect both generated Office documents and the underlying Agent reasoning, source files, and QA gates.
 
 ## Brand
-- Color: Warm paper studio canvas `#FAF9F6`, crisp ink `#18181B`, studio deep teal `#255E57` (primary action & verified status), warm terracotta `#C26B3F` (secondary accent / warnings / HITL pause), hairline border `#E7E5E0` (`frontend/src/index.css`).
-- Type: Native CJK editorial stack (`PingFang SC`, `Hiragino Sans GB`, `Noto Sans SC`, system-ui) + monospace (`JetBrains Mono`, `SF Mono`) for source code, tool traces, and token telemetry.
-- Keep: Warm editorial paper canvas, studio teal/terracotta semantic pairing, and transparent Agent execution inspector.
+- Single Source of Truth: `/DESIGN.md` and `frontend/src/index.css` `@theme` tokens (Cool Stone & Oxblood / 冷岩与勃艮第暗红).
+- Color: Cool-stone gallery canvas `#FCFCFB`, pure white surface `#FFFFFF`, chrome toolbar `#F3F3F1`, subtle pill `#ECECE9`, drafting stage `#E6E6E2`; charcoal ink `#171616` / `#575353` / `#878282`; Oxblood brand accent `#7C2D36` (hover `#63222A`, tint `#F6ECEE`); print-grade format tri-palette (PPTX Terracotta `#A84426`, DOCX Slate `#2C4A6E`, XLSX Pine `#265C47`).
+- Type: Native OS CJK editorial stack (`-apple-system`, `SF Pro Text`, `PingFang SC`, `Hiragino Sans GB`, `Noto Sans SC`) + monospace (`JetBrains Mono`, `SF Mono`) for source code, tool traces, and token telemetry.
+- Keep: 94/4/2 editorial color restraint, ink-first primary buttons hovering to Oxblood, Keynote/Figma split desktop studio layout, and transparent Agent execution inspector.
 - Style: none
 
 ## Accepted

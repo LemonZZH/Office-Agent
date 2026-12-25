@@ -24,7 +24,7 @@ function renderInline(text: string): React.ReactNode[] {
       nodes.push(
         <code
           key={`c-${keyIdx++}`}
-          className="rounded bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[0.84em] text-[#0F1115]"
+          className="rounded bg-subtle px-1.5 py-0.5 font-mono text-[0.84em] text-ink"
         >
           {full.slice(1, -1)}
         </code>,
@@ -34,13 +34,13 @@ function renderInline(text: string): React.ReactNode[] {
       (full.startsWith('__') && full.endsWith('__'))
     ) {
       nodes.push(
-        <strong key={`b-${keyIdx++}`} className="font-semibold text-[#0F1115]">
+        <strong key={`b-${keyIdx++}`} className="font-semibold text-ink">
           {full.slice(2, -2)}
         </strong>,
       );
     } else if (full.startsWith('*') && full.endsWith('*')) {
       nodes.push(
-        <em key={`i-${keyIdx++}`} className="italic text-[#373C47]">
+        <em key={`i-${keyIdx++}`} className="italic text-ink-secondary">
           {full.slice(1, -1)}
         </em>,
       );
@@ -53,7 +53,7 @@ function renderInline(text: string): React.ReactNode[] {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-[#1D4ED8] underline decoration-[#1D4ED8]/35 underline-offset-3 hover:decoration-[#1D4ED8]"
+          className="font-medium text-accent underline decoration-accent/35 underline-offset-3 hover:decoration-accent"
         >
           {label}
         </a>,
@@ -103,10 +103,10 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
       blocks.push(
         <div
           key={`code-${blockKey++}`}
-          className="my-3 overflow-hidden rounded-lg border border-[#E7E5E0] bg-[#18181B]"
+          className="my-3 overflow-hidden rounded-lg border border-hairline bg-code-bg"
         >
           {lang && (
-            <div className="border-b border-white/10 px-3 py-1 font-mono text-[11px] text-zinc-400">
+            <div className="border-b border-white/10 bg-code-bar px-3 py-1 font-mono text-[11px] text-zinc-400">
               {lang}
             </div>
           )}
@@ -120,7 +120,7 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
 
     // Horizontal rule
     if (/^(\s*[-*_]\s*){3,}$/.test(line)) {
-      blocks.push(<hr key={`hr-${blockKey++}`} className="my-3 border-[#E7E5E0]" />);
+      blocks.push(<hr key={`hr-${blockKey++}`} className="my-3 border-hairline" />);
       i++;
       continue;
     }
@@ -132,10 +132,10 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
       const text = headingMatch[2].trim();
       const styles =
         level === 1
-          ? 'mt-4 mb-2 text-base font-bold text-[#18181B]'
+          ? 'mt-4 mb-2 text-base font-bold text-ink'
           : level === 2
-            ? 'mt-3.5 mb-1.5 text-[15px] font-semibold text-[#18181B]'
-            : 'mt-3 mb-1 text-sm font-semibold text-[#27272A]';
+            ? 'mt-3.5 mb-1.5 text-[15px] font-semibold text-ink'
+            : 'mt-3 mb-1 text-sm font-semibold text-ink';
       blocks.push(
         <div key={`h-${blockKey++}`} className={styles}>
           {renderInline(text)}
@@ -155,7 +155,7 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
       blocks.push(
         <blockquote
           key={`q-${blockKey++}`}
-          className="my-2.5 border-l-2 border-[#C26B3F] bg-[#FBF1EB]/50 py-1.5 pl-3 pr-2 text-[13.5px] text-[#3F3F46]"
+          className="my-2.5 border-l-2 border-accent bg-accent-soft/65 py-1.5 pl-3 pr-2 text-[13.5px] text-ink-secondary"
         >
           {quoteLines.map((ql, idx) => (
             <p key={idx} className={idx > 0 ? 'mt-1' : ''}>
@@ -191,23 +191,23 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
       blocks.push(
         <div
           key={`tbl-${blockKey++}`}
-          className="my-3 overflow-x-auto rounded-lg border border-[#E7E5E0]"
+          className="my-3 overflow-x-auto rounded-lg border border-hairline"
         >
           <table className="min-w-full border-collapse text-left text-xs">
-            <thead className="bg-[#F4F2EC] text-[#18181B]">
+            <thead className="bg-chrome text-ink">
               <tr>
                 {headers.map((h, idx) => (
-                  <th key={idx} className="border-b border-[#E7E5E0] px-3 py-2 font-semibold">
+                  <th key={idx} className="border-b border-hairline px-3 py-2 font-semibold">
                     {renderInline(h)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5E0]/70 bg-white">
+            <tbody className="divide-y divide-hairline bg-surface">
               {rows.map((r, rIdx) => (
-                <tr key={rIdx} className="hover:bg-[#FAF9F6]">
+                <tr key={rIdx} className="hover:bg-canvas">
                   {r.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-3 py-1.5 text-[#3F3F46]">
+                    <td key={cIdx} className="px-3 py-1.5 text-ink-secondary">
                       {renderInline(cell)}
                     </td>
                   ))}
@@ -230,7 +230,7 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
       blocks.push(
         <ul key={`ul-${blockKey++}`} className="my-2 space-y-1.5 pl-4">
           {items.map((item, idx) => (
-            <li key={idx} className="list-disc text-[14px] leading-relaxed text-[#27272A]">
+            <li key={idx} className="list-disc text-[14px] leading-relaxed text-ink">
               {renderInline(item)}
             </li>
           ))}
@@ -249,7 +249,7 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
       blocks.push(
         <ol key={`ol-${blockKey++}`} className="my-2 space-y-1.5 pl-5">
           {items.map((item, idx) => (
-            <li key={idx} className="list-decimal text-[14px] leading-relaxed text-[#27272A]">
+            <li key={idx} className="list-decimal text-[14px] leading-relaxed text-ink">
               {renderInline(item)}
             </li>
           ))}
@@ -270,7 +270,7 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
       i++;
     }
     blocks.push(
-      <p key={`p-${blockKey++}`} className="my-2 text-[14px] leading-relaxed text-[#27272A]">
+      <p key={`p-${blockKey++}`} className="my-2 text-[14px] leading-relaxed text-ink">
         {renderInline(paraLines.join(' '))}
       </p>,
     );

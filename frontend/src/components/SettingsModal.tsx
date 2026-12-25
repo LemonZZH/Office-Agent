@@ -268,22 +268,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onClick={onClose}
         className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
       />
-      <div className="relative z-10 flex max-h-[88vh] w-full max-w-[580px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_-16px_rgba(15,17,21,0.3),0_0_0_1px_rgba(15,17,21,0.08)] animate-modal-in motion-reduce:animate-none">
+      <div className="relative z-10 flex max-h-[88vh] w-full max-w-[580px] flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-modal)] animate-modal-in motion-reduce:animate-none">
         {/* Clean Header + Inline Segmented Tabs (Stacks gracefully on 390px mobile) */}
-        <div className="border-b border-black/[0.08] px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="border-b border-hairline px-4 py-3 sm:px-5 sm:py-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
-              <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#0F1115]">
+              <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-ink">
                 偏好设置
               </h2>
-              <div className="inline-flex rounded-lg bg-[#F3F4F6] p-0.5 text-[12px]">
+              <div className="inline-flex rounded-lg bg-subtle p-0.5 text-[12px]">
                 <button
                   type="button"
                   onClick={() => setActiveTab('model')}
                   className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                     activeTab === 'model'
-                      ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
-                      : 'text-[#525866] hover:text-[#0F1115]'
+                      ? 'bg-surface text-ink shadow-[var(--shadow-control)]'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
                   模型接口
@@ -293,8 +293,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => setActiveTab('vision_env')}
                   className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                     activeTab === 'vision_env'
-                      ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
-                      : 'text-[#525866] hover:text-[#0F1115]'
+                      ? 'bg-surface text-ink shadow-[var(--shadow-control)]'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
                   视觉审片与环境
@@ -305,7 +305,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="关闭设置"
-              className="shrink-0 rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+              className="shrink-0 rounded-md p-1.5 text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -319,10 +319,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Flat Segmented Provider Preset */}
                 <div>
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[12px] font-medium text-[#373C47]">服务预设</span>
-                    <span className="font-mono text-[11px] text-[#868C98]">mode: {mode}</span>
+                    <span className="text-[12px] font-medium text-ink-secondary">服务预设</span>
+                    <span className="font-mono text-[11px] text-ink-muted">mode: {mode}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F3F4F6] p-1 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-subtle p-1 sm:grid-cols-4">
                     {PRESETS.map((p) => {
                       const isSelected =
                         mode === p.mode &&
@@ -334,8 +334,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClick={() => applyPreset(p)}
                           className={`rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                             isSelected
-                              ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.1)]'
-                              : 'text-[#525866] hover:text-[#0F1115]'
+                              ? 'bg-surface text-ink shadow-[var(--shadow-control)]'
+                              : 'text-ink-secondary hover:text-ink'
                           }`}
                         >
                           {p.label}
@@ -348,7 +348,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {mode !== 'demo' ? (
                   <div className="space-y-4">
                     <div>
-                      <label htmlFor="settings-base-url" className="mb-1.5 block text-[12px] font-medium text-[#373C47]">
+                      <label htmlFor="settings-base-url" className="mb-1.5 block text-[12px] font-medium text-ink-secondary">
                         Base URL
                       </label>
                       <input
@@ -358,17 +358,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         value={baseUrl}
                         onChange={(e) => setBaseUrl(e.target.value)}
                         placeholder="https://api.deepseek.com"
-                        className="w-full rounded-lg border border-black/[0.11] bg-white px-3 py-2 font-mono text-[12px] text-[#0F1115] transition-colors focus:border-[#0F1115] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                        className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 font-mono text-[12px] text-ink transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                       />
                     </div>
 
                     <div>
                       <div className="mb-1.5 flex items-center justify-between">
-                        <label htmlFor="settings-api-key" className="text-[12px] font-medium text-[#373C47]">
+                        <label htmlFor="settings-api-key" className="text-[12px] font-medium text-ink-secondary">
                           API Key
                         </label>
                         {provider?.has_api_key && (
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#047857]">
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-success">
                             <CheckCircle2 className="h-3 w-3" />
                             已保存 {provider.api_key_masked ? `(${provider.api_key_masked})` : ''}
                           </span>
@@ -386,13 +386,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               ? '留空则保持已保存的 API Key 不变'
                               : '输入 DeepSeek 或 OpenAI 兼容 API Key (sk-...)'
                           }
-                          className="w-full rounded-lg border border-black/[0.11] bg-white py-2 pl-3 pr-9 font-mono text-[12px] text-[#0F1115] transition-colors focus:border-[#0F1115] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                          className="w-full rounded-lg border border-hairline-strong bg-surface py-2 pl-3 pr-9 font-mono text-[12px] text-ink transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                         />
                         <button
                           type="button"
                           aria-label={showKey ? '隐藏 API Key' : '显示 API Key'}
                           onClick={() => setShowKey((v) => !v)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#868C98] hover:text-[#0F1115]"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                         >
                           {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -401,7 +401,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="settings-model" className="mb-1.5 block text-[12px] font-medium text-[#373C47]">
+                        <label htmlFor="settings-model" className="mb-1.5 block text-[12px] font-medium text-ink-secondary">
                           主力模型
                         </label>
                         <input
@@ -411,11 +411,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={model}
                           onChange={(e) => setModel(e.target.value)}
                           placeholder="deepseek-chat"
-                          className="w-full rounded-lg border border-black/[0.11] bg-white px-3 py-2 font-mono text-[12px] text-[#0F1115] transition-colors focus:border-[#0F1115] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                          className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 font-mono text-[12px] text-ink transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                         />
                       </div>
                       <div>
-                        <label htmlFor="settings-reasoner-model" className="mb-1.5 block text-[12px] font-medium text-[#373C47]">
+                        <label htmlFor="settings-reasoner-model" className="mb-1.5 block text-[12px] font-medium text-ink-secondary">
                           深度规划模型 (R1)
                         </label>
                         <input
@@ -425,13 +425,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={reasonerModel}
                           onChange={(e) => setReasonerModel(e.target.value)}
                           placeholder="deepseek-reasoner"
-                          className="w-full rounded-lg border border-black/[0.11] bg-white px-3 py-2 font-mono text-[12px] text-[#0F1115] transition-colors focus:border-[#0F1115] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                          className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 font-mono text-[12px] text-ink transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                         />
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="rounded-lg bg-[#F7F7F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#525866]">
+                  <p className="rounded-lg bg-chrome px-3.5 py-3 text-[12.5px] leading-relaxed text-ink-secondary">
                     本地演示模式无需外部 API Key，仍会执行真实 PPTX / DOCX / XLSX 编译器与 LibreOffice 渲染流程。
                   </p>
                 )}
@@ -441,12 +441,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="space-y-5">
                 {/* Visual Critic Settings */}
                 <div className="space-y-3.5">
-                  <div className="flex items-center justify-between gap-4 border-b border-black/[0.07] pb-3">
+                  <div className="flex items-center justify-between gap-4 border-b border-hairline pb-3">
                     <div>
-                      <div className="text-[13px] font-medium text-[#0F1115]">
+                      <div className="text-[13px] font-medium text-ink">
                         多模态视觉审查官 (VLM)
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#868C98]">
+                      <div className="mt-0.5 text-[11.5px] text-ink-muted">
                         渲染后自动巡检排版与配色；留空时自动使用本地启发式审图
                       </div>
                     </div>
@@ -457,11 +457,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       aria-checked={visionEnabled}
                       onClick={() => setVisionEnabled((v) => !v)}
                       className={`relative inline-flex h-5.5 w-10 shrink-0 items-center rounded-full transition-colors ${
-                        visionEnabled ? 'bg-[#0F1115]' : 'bg-black/[0.16]'
+                        visionEnabled ? 'bg-accent' : 'bg-black/[0.16]'
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                        className={`inline-block h-4 w-4 transform rounded-full bg-surface shadow-xs transition-transform ${
                           visionEnabled ? 'translate-x-5' : 'translate-x-1'
                         }`}
                       />
@@ -469,7 +469,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor="settings-vision-base-url" className="mb-1.5 block text-[12px] font-medium text-[#373C47]">
+                    <label htmlFor="settings-vision-base-url" className="mb-1.5 block text-[12px] font-medium text-ink-secondary">
                       Vision Base URL
                     </label>
                     <input
@@ -479,13 +479,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={visionBaseUrl}
                       onChange={(e) => setVisionBaseUrl(e.target.value)}
                       placeholder="http://192.168.1.253:12345/v1 或 https://dashscope.aliyuncs.com/compatible-mode/v1"
-                      className="w-full rounded-lg border border-black/[0.11] bg-white px-3 py-2 font-mono text-[12px] text-[#0F1115] focus:border-[#0F1115] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                      className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 font-mono text-[12px] text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                     />
                   </div>
 
                   <div>
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
-                      <label htmlFor="settings-vision-model" className="text-[12px] font-medium text-[#373C47]">
+                      <label htmlFor="settings-vision-model" className="text-[12px] font-medium text-ink-secondary">
                         Vision Model
                       </label>
                       <div className="flex items-center gap-2 text-[11px]">
@@ -496,8 +496,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => applyVisionQuickFill(preset)}
                             className={`font-mono transition-colors ${
                               visionModel.trim() === preset.model
-                                ? 'font-semibold text-[#1D4ED8]'
-                                : 'text-[#868C98] hover:text-[#0F1115]'
+                                ? 'font-semibold text-accent'
+                                : 'text-ink-muted hover:text-ink'
                             }`}
                           >
                             {preset.label}
@@ -512,17 +512,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={visionModel}
                       onChange={(e) => setVisionModel(e.target.value)}
                       placeholder="如 qwen2.5-vl-7b-instruct / qwen-vl-max / gpt-4o-mini"
-                      className="w-full rounded-lg border border-black/[0.11] bg-white px-3 py-2 font-mono text-[12px] text-[#0F1115] focus:border-[#0F1115] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                      className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 font-mono text-[12px] text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                     />
                   </div>
 
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label htmlFor="settings-vision-api-key" className="text-[12px] font-medium text-[#373C47]">
+                      <label htmlFor="settings-vision-api-key" className="text-[12px] font-medium text-ink-secondary">
                         Vision API Key
                       </label>
                       {provider?.has_vision_api_key && (
-                        <span className="font-mono text-[11px] text-[#047857]">
+                        <span className="font-mono text-[11px] text-success">
                           已保存 {provider.vision_api_key_masked ? `(${provider.vision_api_key_masked})` : ''}
                         </span>
                       )}
@@ -539,13 +539,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             ? '留空保持不变'
                             : '本地 LM Studio / Ollama 可留空'
                         }
-                        className="w-full rounded-lg border border-black/[0.11] bg-white py-2 pl-3 pr-9 font-mono text-[12px] text-[#0F1115] focus:border-[#0F1115] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+                        className="w-full rounded-lg border border-hairline-strong bg-surface py-2 pl-3 pr-9 font-mono text-[12px] text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                       />
                       <button
                         type="button"
                         aria-label={showVisionKey ? '隐藏 Vision API Key' : '显示 Vision API Key'}
                         onClick={() => setShowVisionKey((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#868C98] hover:text-[#0F1115]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                       >
                         {showVisionKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -554,11 +554,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Compact Environment Doctor Table */}
-                <div className="border-t border-black/[0.08] pt-4">
+                <div className="border-t border-hairline pt-4">
                   <div className="mb-2.5 flex items-center justify-between">
-                    <span className="text-[12.5px] font-semibold text-[#0F1115]">编译与渲染环境</span>
+                    <span className="text-[12.5px] font-semibold text-ink">编译与渲染环境</span>
                     {doctor && (
-                      <span className="font-mono text-[11px] text-[#047857]">
+                      <span className="font-mono text-[11px] text-success">
                         构建 {doctor.build_ready ? '就绪' : '受限'} · 渲染 {doctor.render_ready ? '就绪' : '受限'}
                       </span>
                     )}
@@ -568,18 +568,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       const ok = resolveCheckOk(item.key);
                       return (
                         <div key={item.key} className="flex items-center justify-between gap-2 py-0.5">
-                          <span className="truncate text-[#373C47]">{item.label}</span>
+                          <span className="truncate text-ink-secondary">{item.label}</span>
                           {ok ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
                           ) : (
-                            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#C2410C]" />
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-warning" />
                           )}
                         </div>
                       );
                     })}
                   </div>
                   {doctor && doctor.missing && doctor.missing.length > 0 && (
-                    <div className="mt-2 font-mono text-[11px] text-[#C2410C]">
+                    <div className="mt-2 font-mono text-[11px] text-warning">
                       缺少依赖: {doctor.missing.join(', ')}
                     </div>
                   )}
@@ -592,8 +592,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div
                 className={`flex items-start gap-2 rounded-lg px-3 py-2 text-[12px] ${
                   testResult.ok
-                    ? 'bg-[#ECFDF5] text-[#065F46]'
-                    : 'bg-red-50 text-red-700'
+                    ? 'bg-success-soft text-success'
+                    : 'bg-danger-soft text-danger'
                 }`}
               >
                 {testResult.ok ? (
@@ -618,14 +618,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {saveSuccess && (
-              <div className="flex items-center gap-2 rounded-lg bg-[#ECFDF5] px-3 py-2 text-[12px] text-[#065F46]">
+              <div className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-[12px] text-success">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 {saveSuccess}
               </div>
             )}
 
             {saveError && (
-              <div className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">
+              <div className="flex items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-[12px] text-danger">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {saveError}
               </div>
@@ -633,17 +633,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Clean Modal Footer */}
-          <div className="flex items-center justify-between gap-2 border-t border-black/[0.08] bg-[#FAFAFB] px-5 py-3">
+          <div className="flex items-center justify-between gap-2 border-t border-hairline bg-chrome px-5 py-3">
             <button
               type="button"
               disabled={testing}
               onClick={handleTest}
-              className="press-tactile inline-flex items-center gap-1.5 rounded-lg border border-black/[0.1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0F1115] hover:bg-[#F3F4F6] disabled:opacity-50"
+              className="press-tactile inline-flex items-center gap-1.5 rounded-lg border border-hairline-strong bg-surface px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-subtle disabled:opacity-50"
             >
               {testing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <PlugZap className="h-3.5 w-3.5 text-[#525866]" />
+                <PlugZap className="h-3.5 w-3.5 text-ink-secondary" />
               )}
               测试连接
             </button>
@@ -651,14 +651,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-[#525866] hover:bg-black/[0.05] hover:text-[#0F1115]"
+                className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-ink-secondary hover:bg-black/[0.05] hover:text-ink"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="press-tactile inline-flex items-center gap-1.5 rounded-lg bg-[#0F1115] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-[#23262E] disabled:opacity-50"
+                className="press-tactile inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-1.5 text-[12px] font-medium text-ink-inverse hover:bg-accent disabled:opacity-50"
               >
                 {saving ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

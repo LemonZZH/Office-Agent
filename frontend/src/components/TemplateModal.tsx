@@ -89,9 +89,9 @@ const TemplateMiniPreview: React.FC<{ template: StudioTemplate }> = ({ template 
   if (template.artifact_type === 'docx') {
     return (
       <div
-        className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-black/8 bg-[#F4F2EC] p-2.5"
+        className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-hairline bg-stage p-2.5"
       >
-        <div className="mx-auto flex h-full w-[78%] flex-col rounded-sm bg-white p-2.5 shadow-2xs ring-1 ring-black/5">
+        <div className="mx-auto flex h-full w-[78%] flex-col rounded-sm bg-surface p-2.5 shadow-2xs ring-1 ring-black/5">
           <div className="flex items-center justify-between border-b pb-1.5" style={{ borderColor: `${c.primary}30` }}>
             <div className="h-2 w-20 rounded-xs" style={{ backgroundColor: c.primary }} />
             <div className="h-1.5 w-6 rounded-xs" style={{ backgroundColor: c.accent }} />
@@ -126,7 +126,7 @@ const TemplateMiniPreview: React.FC<{ template: StudioTemplate }> = ({ template 
         <span className="truncate">{template.name}</span>
         <span className="font-mono opacity-85">fx</span>
       </div>
-      <div className="mt-1 grid grid-cols-4 gap-px bg-[#E7E5E0] text-[8px]">
+      <div className="mt-1 grid grid-cols-4 gap-px bg-hairline text-[8px]">
         {[0, 1, 2, 3].map((row) =>
           [0, 1, 2, 3].map((col) => (
             <div
@@ -141,7 +141,7 @@ const TemplateMiniPreview: React.FC<{ template: StudioTemplate }> = ({ template 
                 className="h-1.5 rounded-full"
                 style={{
                   width: col === 0 ? '75%' : '55%',
-                  backgroundColor: col === 3 && row > 0 ? c.accent : '#A1A1AA',
+                  backgroundColor: col === 3 && row > 0 ? c.accent : 'var(--color-ink-muted)',
                   opacity: col === 3 && row > 0 ? 0.85 : 0.45,
                 }}
               />
@@ -254,15 +254,15 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
         className="fixed inset-0 bg-black/45 backdrop-blur-xs"
       />
       <div
-        className="relative z-10 flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_-16px_rgba(15,17,21,0.3),0_0_0_1px_rgba(15,17,21,0.08)] animate-modal-in motion-reduce:animate-none"
+        className="relative z-10 flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-modal)] animate-modal-in motion-reduce:animate-none"
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.07] bg-white px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-surface px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#141413]">
+            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">
               {mode === 'save' ? '保存当前会话为自定义模板' : '设计模板库'}
             </h2>
-            <p className="mt-0.5 text-[12px] text-[#66635E]">
+            <p className="mt-0.5 text-[12px] text-ink-secondary">
               {mode === 'save'
                 ? '提取当前工作区的视觉配色与排版规范，下次对话一键复用'
                 : '内置与自定义视觉模板，点击即可应用到当前对话'}
@@ -274,7 +274,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
               <button
                 type="button"
                 onClick={() => onSwitchMode('save')}
-                className="press-tactile inline-flex items-center gap-1.5 rounded-lg bg-[#FAF0EA] px-3 py-1.5 text-xs font-medium text-[#A24D24] hover:bg-[#F5E4D8]"
+                className="press-tactile inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent/15"
               >
                 <BookmarkPlus className="h-3.5 w-3.5" />
                 保存当前样式为模板
@@ -284,7 +284,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
               <button
                 type="button"
                 onClick={() => onSwitchMode('browse')}
-                className="rounded-lg border border-black/[0.09] bg-white px-3 py-1.5 text-xs font-medium text-[#44423E] hover:bg-[#F5F4F0]"
+                className="rounded-lg border border-hairline-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-chrome"
               >
                 返回模板库
               </button>
@@ -293,7 +293,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="关闭模板库"
-              className="rounded-md p-1.5 text-[#66635E] transition-colors hover:bg-black/[0.05] hover:text-[#141413]"
+              className="rounded-md p-1.5 text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -304,8 +304,8 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
         {mode === 'save' ? (
           <form onSubmit={handleSaveSubmit} className="mx-auto w-full max-w-xl space-y-4 p-6">
             <div>
-              <label htmlFor="tpl-save-name" className="mb-1.5 block text-xs font-semibold text-[#18181B]">
-                模板名称 <span className="text-[#C26B3F]">*</span>
+              <label htmlFor="tpl-save-name" className="mb-1.5 block text-xs font-semibold text-ink">
+                模板名称 <span className="text-accent">*</span>
               </label>
               <input
                 id="tpl-save-name"
@@ -314,13 +314,13 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                 required
                 value={tplName}
                 onChange={(e) => setTplName(e.target.value)}
-                placeholder="例如：Q4 季度复盘深青风模板"
-                className="w-full rounded-xl border border-[#E7E5E0] bg-white px-3.5 py-2.5 text-sm text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
+                placeholder="例如：Q4 季度复盘深红报告模板"
+                className="w-full rounded-xl border border-hairline-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               />
             </div>
 
             <div>
-              <label htmlFor="tpl-save-scenario" className="mb-1.5 block text-xs font-semibold text-[#18181B]">适用场景</label>
+              <label htmlFor="tpl-save-scenario" className="mb-1.5 block text-xs font-semibold text-ink">适用场景</label>
               <input
                 id="tpl-save-scenario"
                 aria-label="适用场景"
@@ -328,12 +328,12 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                 value={tplScenario}
                 onChange={(e) => setTplScenario(e.target.value)}
                 placeholder="例如：高管经营汇报 / 客户方案 / 技术评审"
-                className="w-full rounded-xl border border-[#E7E5E0] bg-white px-3.5 py-2.5 text-sm text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
+                className="w-full rounded-xl border border-hairline-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               />
             </div>
 
             <div>
-              <label htmlFor="tpl-save-desc" className="mb-1.5 block text-xs font-semibold text-[#18181B]">模板说明</label>
+              <label htmlFor="tpl-save-desc" className="mb-1.5 block text-xs font-semibold text-ink">模板说明</label>
               <textarea
                 id="tpl-save-desc"
                 aria-label="模板说明"
@@ -341,12 +341,12 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                 value={tplDesc}
                 onChange={(e) => setTplDesc(e.target.value)}
                 placeholder="简述该模板的视觉调性、版式特点和推荐用途..."
-                className="w-full rounded-xl border border-[#E7E5E0] bg-white px-3.5 py-2.5 text-sm text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
+                className="w-full rounded-xl border border-hairline-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               />
             </div>
 
             <div>
-              <label htmlFor="tpl-save-tags" className="mb-1.5 block text-xs font-semibold text-[#18181B]">
+              <label htmlFor="tpl-save-tags" className="mb-1.5 block text-xs font-semibold text-ink">
                 标签（逗号或空格分隔）
               </label>
               <input
@@ -356,12 +356,12 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                 value={tplTags}
                 onChange={(e) => setTplTags(e.target.value)}
                 placeholder="商务, 浅色, 数据图表"
-                className="w-full rounded-xl border border-[#E7E5E0] bg-white px-3.5 py-2.5 text-sm text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
+                className="w-full rounded-xl border border-hairline-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               />
             </div>
 
             {saveError && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
+              <div className="rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-2 text-xs text-danger">
                 {saveError}
               </div>
             )}
@@ -370,14 +370,14 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
               <button
                 type="button"
                 onClick={() => onSwitchMode('browse')}
-                className="rounded-xl border border-[#E7E5E0] bg-white px-4 py-2 text-xs font-medium text-[#52525B] hover:bg-[#F4F2EC]"
+                className="rounded-xl border border-hairline-strong bg-surface px-4 py-2 text-xs font-medium text-ink-secondary hover:bg-chrome"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={saving || !tplName.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#255E57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4B45] disabled:opacity-50"
+                className="press-tactile inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-ink-inverse hover:bg-accent disabled:opacity-50"
               >
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
                 保存到我的模板库
@@ -387,7 +387,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
         ) : (
           <>
             {/* Filter Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.07] bg-[#F7F7F8] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-chrome px-5 py-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
@@ -404,8 +404,8 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                     onClick={() => setFilter(t.id)}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                       filter === t.id
-                        ? 'bg-[#141413] text-white'
-                        : 'text-[#5C5954] hover:bg-black/[0.05] hover:text-[#141413]'
+                        ? 'bg-ink text-ink-inverse'
+                        : 'text-ink-secondary hover:bg-black/[0.05] hover:text-ink'
                     }`}
                   >
                     {t.label}
@@ -414,14 +414,14 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
               </div>
 
               <div className="relative w-full sm:w-56">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
                 <input
                   type="text"
                   aria-label="搜索模板名称或场景"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="搜索模板名称或场景..."
-                  className="w-full rounded-lg border border-[#E7E5E0] bg-white py-1.5 pl-8 pr-3 text-xs text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
+                  className="w-full rounded-lg border border-hairline-strong bg-surface py-1.5 pl-8 pr-3 text-xs text-ink focus:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                 />
               </div>
             </div>
@@ -429,10 +429,10 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
             {/* Template Grid */}
             <div className="flex-1 overflow-y-auto p-5">
               {filtered.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFDDD6] bg-white py-16 text-center">
-                  <Palette className="mb-2 h-8 w-8 text-[#D4D4D8]" />
-                  <p className="text-sm font-medium text-[#3F3F46]">暂无匹配的模板</p>
-                  <p className="mt-1 text-xs text-[#6B7280]">
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-surface py-16 text-center">
+                  <Palette className="mb-2 h-8 w-8 text-ink-muted/60" />
+                  <p className="text-sm font-medium text-ink-secondary">暂无匹配的模板</p>
+                  <p className="mt-1 text-xs text-ink-muted">
                     {filter === 'custom'
                       ? '在对话中生成满意的文档后，点击「存为模板」即可沉淀到这里。'
                       : '请尝试切换分类或清空搜索关键词。'}
@@ -450,10 +450,10 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                     return (
                       <div
                         key={tpl.id}
-                        className={`group flex flex-col overflow-hidden rounded-2xl border bg-white p-3.5 transition-[border-color,box-shadow] hover:shadow-md ${
+                        className={`group flex flex-col overflow-hidden rounded-2xl border bg-surface p-3.5 transition-[border-color,box-shadow] hover:shadow-md ${
                           isSelected
-                            ? 'border-[#255E57] ring-2 ring-[#255E57]/20'
-                            : 'border-[#E7E5E0] hover:border-[#255E57]/40'
+                            ? 'border-accent ring-2 ring-accent/20'
+                            : 'border-hairline hover:border-accent-border'
                         }`}
                       >
                         <TemplateMiniPreview template={tpl} />
@@ -461,16 +461,16 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                         <div className="mt-3 flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <h3 className="truncate text-sm font-semibold text-[#18181B]">
+                              <h3 className="truncate text-sm font-semibold text-ink">
                                 {tpl.name}
                               </h3>
                               {tpl.is_custom && (
-                                <span className="shrink-0 rounded bg-[#FBF1EB] px-1.5 py-0.5 text-[9.5px] font-medium text-[#B25429]">
+                                <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[9.5px] font-medium text-accent">
                                   自定义
                                 </span>
                               )}
                             </div>
-                            <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-[#6B7280]">
+                            <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">
                               {tpl.description || tpl.scenario || '高质量结构化办公模板'}
                             </p>
                           </div>
@@ -490,7 +490,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                             ))}
                           </div>
                           {tpl.layout_highlights && tpl.layout_highlights.length > 0 && (
-                            <span className="truncate text-[10.5px] text-[#6B7280]">
+                            <span className="truncate text-[10.5px] text-ink-muted">
                               {tpl.layout_highlights.slice(0, 2).join(' · ')}
                             </span>
                           )}
@@ -502,7 +502,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                             {tpl.tags.slice(0, 3).map((tag) => (
                               <span
                                 key={tag}
-                                className="rounded bg-[#FAF9F6] px-1.5 py-0.5 text-[10px] text-[#52525B] ring-1 ring-[#E7E5E0]"
+                                className="rounded bg-chrome px-1.5 py-0.5 text-[10px] text-ink-secondary ring-1 ring-hairline"
                               >
                                 {tag}
                               </span>
@@ -520,8 +520,8 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                             }}
                             className={`press-tactile flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                               isSelected
-                                ? 'bg-[#ECF4F2] text-[#1F5C52]'
-                                : 'bg-[#141413] text-white hover:bg-[#2B2A28]'
+                                ? 'bg-accent-soft text-accent'
+                                : 'bg-ink text-ink-inverse hover:bg-accent'
                             }`}
                           >
                             {isSelected ? (
@@ -540,7 +540,7 @@ export const TemplateModal: React.FC<TemplateModalProps> = ({
                               disabled={deletingId === tpl.id}
                               onClick={() => handleDelete(tpl.id)}
                               title="删除自定义模板"
-                              className="rounded-xl border border-[#E7E5E0] p-1.5 text-[#6B7280] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                              className="rounded-xl border border-hairline-strong p-1.5 text-ink-muted transition hover:border-danger/30 hover:bg-danger-soft hover:text-danger disabled:opacity-40"
                             >
                               {deletingId === tpl.id ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -16,43 +16,43 @@ export function getArtifactMeta(type?: string | null): {
     return {
       label: '演示文稿',
       short: 'PPTX',
-      bg: 'bg-[#FFF3ED]',
-      text: 'text-[#C2410C]',
-      border: 'border-[#C2410C]/20',
-      dot: 'bg-[#C2410C]',
-      hex: '#C2410C',
+      bg: 'bg-pptx-soft',
+      text: 'text-pptx',
+      border: 'border-pptx/20',
+      dot: 'bg-pptx',
+      hex: '#A84426',
     };
   }
   if (norm === 'docx') {
     return {
       label: '文档方案',
       short: 'DOCX',
-      bg: 'bg-[#EFF4FF]',
-      text: 'text-[#1D4ED8]',
-      border: 'border-[#1D4ED8]/20',
-      dot: 'bg-[#1D4ED8]',
-      hex: '#1D4ED8',
+      bg: 'bg-docx-soft',
+      text: 'text-docx',
+      border: 'border-docx/20',
+      dot: 'bg-docx',
+      hex: '#2C4A6E',
     };
   }
   if (norm === 'xlsx') {
     return {
       label: '电子表格',
       short: 'XLSX',
-      bg: 'bg-[#ECFDF5]',
-      text: 'text-[#047857]',
-      border: 'border-[#047857]/20',
-      dot: 'bg-[#047857]',
-      hex: '#047857',
+      bg: 'bg-xlsx-soft',
+      text: 'text-xlsx',
+      border: 'border-xlsx/20',
+      dot: 'bg-xlsx',
+      hex: '#265C47',
     };
   }
   return {
     label: '自动判断',
     short: 'AUTO',
-    bg: 'bg-[#F3F4F6]',
-    text: 'text-[#525866]',
-    border: 'border-black/10',
-    dot: 'bg-[#525866]',
-    hex: '#525866',
+    bg: 'bg-subtle',
+    text: 'text-ink-secondary',
+    border: 'border-hairline',
+    dot: 'bg-ink-secondary',
+    hex: '#575353',
   };
 }
 
@@ -95,13 +95,13 @@ export function extractTemplateColors(tpl: StudioTemplate): {
   isDark: boolean;
 } {
   const p: TemplatePalette = tpl.palette ?? tpl.theme ?? {};
-  const bg = p.bg || (tpl.artifact_type === 'pptx' ? '#F8FAFC' : '#FFFFFF');
-  const primary = p.primary || p.table_header_bg || p.header_bg || '#1D4ED8';
-  const accent = p.accent || p.callout_border || p.accent_bg || '#C2410C';
-  const surface = p.surface || p.table_stripe_bg || p.zebra_bg || '#F3F4F6';
+  const bg = p.bg || (tpl.artifact_type === 'pptx' ? '#FCFCFB' : '#FFFFFF');
+  const primary = p.primary || p.table_header_bg || p.header_bg || '#171616';
+  const accent = p.accent || p.callout_border || p.accent_bg || '#7C2D36';
+  const surface = p.surface || p.table_stripe_bg || p.zebra_bg || '#F3F3F1';
   const isDark = isHexDark(bg);
-  const text = p.text || (isDark ? '#F8FAFC' : '#0F1115');
-  const muted = p.muted || (isDark ? '#94A3B8' : '#525866');
+  const text = p.text || (isDark ? '#FCFCFB' : '#171616');
+  const muted = p.muted || (isDark ? '#A39F9F' : '#575353');
   return { bg, surface, primary, accent, text, muted, isDark };
 }
 

@@ -64,11 +64,11 @@ const PRIORITY_FILES = [
 ];
 
 function getFileIcon(name: string) {
-  if (name.endsWith('.json')) return <FileJson className="h-3.5 w-3.5 text-[#C2410C]" />;
+  if (name.endsWith('.json')) return <FileJson className="h-3.5 w-3.5 text-pptx" />;
   if (name.endsWith('.js') || name.endsWith('.ts') || name.endsWith('.py')) {
-    return <FileCode2 className="h-3.5 w-3.5 text-[#1D4ED8]" />;
+    return <FileCode2 className="h-3.5 w-3.5 text-docx" />;
   }
-  return <FileText className="h-3.5 w-3.5 text-[#868C98]" />;
+  return <FileText className="h-3.5 w-3.5 text-ink-muted" />;
 }
 
 function formatVersionTime(iso?: string): string {
@@ -277,20 +277,20 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
   const activeSheet = sheets[Math.min(sheetIdx, Math.max(0, sheets.length - 1))];
 
   return (
-    <section className="flex h-full w-full flex-col bg-[#ECECEF]">
+    <section className="flex h-full w-full flex-col bg-stage">
       {/* Subtle Stage Action Sub-bar (Mobile Dedicated 2-Row Bar for Zero Crowding) */}
-      <div className="shrink-0 border-b border-black/[0.08] bg-white">
+      <div className="shrink-0 border-b border-hairline bg-surface">
         <div className="flex h-10 items-center justify-between gap-2 px-3.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             {effectiveArtifact && <ArtifactBadge type={effectiveArtifact.artifact_type} size="xs" />}
             <span
               title={effectiveArtifact?.filename || workspace?.workspace_name || '文档画布'}
-              className="truncate font-mono text-[11.5px] font-medium text-[#373C47]"
+              className="truncate font-mono text-[11.5px] font-medium text-ink-secondary"
             >
               {effectiveArtifact?.filename || workspace?.workspace_name || '等待构建文档'}
             </span>
             {effectiveArtifact && (
-              <span className="hidden text-[11px] text-[#047857] sm:inline">
+              <span className="hidden text-[11px] text-success sm:inline">
                 · {effectiveArtifact.qa_status}
               </span>
             )}
@@ -303,7 +303,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                 onClick={onSaveAsTemplate}
                 title="将当前样式保存为自定义模板"
                 aria-label="保存为自定义模板"
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
               >
                 <BookmarkPlus className="h-3.5 w-3.5" />
                 <span className="hidden xl:inline">存为模板</span>
@@ -314,7 +314,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
               onClick={onRefreshWorkspace}
               title="刷新画布"
               aria-label="刷新工作区"
-              className="rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+              className="rounded-md p-1.5 text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingWorkspace ? 'animate-spin' : ''}`} />
             </button>
@@ -323,7 +323,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
               onClick={onClose}
               title="关闭画布"
               aria-label="关闭工作区面板"
-              className="rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] lg:hidden"
+              className="rounded-md p-1.5 text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink lg:hidden"
             >
               <X className="h-4 w-4" />
             </button>
@@ -331,7 +331,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
         </div>
 
         {/* Dedicated Full-Width Mobile Tab Row (<lg) */}
-        <div className="grid grid-cols-4 gap-1 border-t border-black/[0.06] bg-[#F7F7F8] px-3 py-1.5 lg:hidden">
+        <div className="grid grid-cols-4 gap-1 border-t border-hairline bg-chrome px-3 py-1.5 lg:hidden">
           {(
             [
               { id: 'preview', label: '预览' },
@@ -346,8 +346,8 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
               onClick={() => onTabChange(t.id)}
               className={`rounded-md py-1 text-[12px] font-medium transition-colors ${
                 activeTab === t.id
-                  ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
-                  : 'text-[#525866]'
+                  ? 'bg-surface text-ink shadow-[var(--shadow-control)]'
+                  : 'text-ink-secondary'
               }`}
             >
               {t.label}
@@ -364,19 +364,19 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
             {!effectiveArtifact ? (
               <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
                 {isStreaming ? (
-                  <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-[0_12px_36px_-12px_rgba(15,17,21,0.14)]">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#1D4ED8]" />
-                    <p className="mt-3 text-[13.5px] font-medium text-[#0F1115]">
+                  <div className="w-full max-w-md rounded-2xl bg-surface p-8 shadow-[var(--shadow-popover)]">
+                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-accent" />
+                    <p className="mt-3 text-[13.5px] font-medium text-ink">
                       正在编排与渲染文档画布...
                     </p>
-                    <p className="mt-1 text-[12px] text-[#868C98]">
+                    <p className="mt-1 text-[12px] text-ink-muted">
                       编译通过后，高清幻灯片、文档页或数据表将直接呈现在此画布上。
                     </p>
                   </div>
                 ) : (
-                  <div className="w-full max-w-md rounded-2xl border border-dashed border-black/[0.15] bg-white/80 p-8">
-                    <p className="text-[13.5px] font-medium text-[#373C47]">等待文档生成</p>
-                    <p className="mt-1 text-[12px] text-[#868C98]">
+                  <div className="w-full max-w-md rounded-2xl border border-dashed border-hairline-strong bg-surface/80 p-8">
+                    <p className="text-[13.5px] font-medium text-ink-secondary">等待文档生成</p>
+                    <p className="mt-1 text-[12px] text-ink-muted">
                       在左侧输入创作指令后，生成的 PPTX、Word 或 Excel 将直接在此高清预览。
                     </p>
                   </div>
@@ -394,12 +394,12 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                           type="button"
                           onClick={() => setZoomedImg(previews[safeSlideIdx])}
                           aria-label={`放大查看第 ${safeSlideIdx + 1} 页幻灯片`}
-                          className="block w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D4ED8]"
+                          className="block w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
                         >
                           <img
                             src={previews[safeSlideIdx]}
                             alt={`Slide ${safeSlideIdx + 1}`}
-                            className="aspect-[16/9] w-full rounded-xl bg-white object-contain shadow-[0_20px_50px_-15px_rgba(15,17,21,0.28),0_0_0_1px_rgba(15,17,21,0.08)]"
+                            className="aspect-[16/9] w-full rounded-xl bg-surface object-contain shadow-[var(--shadow-canvas)]"
                           />
                         </button>
                         <button
@@ -407,7 +407,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                           onClick={() => setZoomedImg(previews[safeSlideIdx])}
                           title="全屏查看"
                           aria-label="全屏放大查看"
-                          className="absolute right-3.5 top-3.5 rounded-full bg-[#0F1115]/80 p-2 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                          className="absolute right-3.5 top-3.5 rounded-full bg-ink/80 p-2 text-ink-inverse opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           <Maximize2 className="h-3.5 w-3.5" />
                         </button>
@@ -415,7 +415,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
 
                       {/* Floating Keynote Navigation & Pin Toolbar */}
                       <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                        <div className="inline-flex items-center gap-1 rounded-full bg-white px-1.5 py-1 shadow-[0_2px_10px_-2px_rgba(15,17,21,0.12),0_0_0_1px_rgba(15,17,21,0.07)]">
+                        <div className="inline-flex items-center gap-1 rounded-full bg-surface px-1.5 py-1 shadow-[var(--shadow-control)] ring-1 ring-hairline">
                           <button
                             type="button"
                             disabled={previews.length <= 1}
@@ -423,11 +423,11 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                               setSlideIdx((i) => (i - 1 + previews.length) % previews.length)
                             }
                             aria-label="上一页"
-                            className="rounded-full p-1 text-[#0F1115] hover:bg-black/[0.06] disabled:opacity-30"
+                            className="rounded-full p-1 text-ink hover:bg-black/[0.06] disabled:opacity-30"
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </button>
-                          <span className="px-2.5 font-mono text-[12px] font-medium tabular-nums text-[#0F1115]">
+                          <span className="px-2.5 font-mono text-[12px] font-medium tabular-nums text-ink">
                             {safeSlideIdx + 1} / {previews.length}
                           </span>
                           <button
@@ -435,7 +435,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                             disabled={previews.length <= 1}
                             onClick={() => setSlideIdx((i) => (i + 1) % previews.length)}
                             aria-label="下一页"
-                            className="rounded-full p-1 text-[#0F1115] hover:bg-black/[0.06] disabled:opacity-30"
+                            className="rounded-full p-1 text-ink hover:bg-black/[0.06] disabled:opacity-30"
                           >
                             <ChevronRight className="h-4 w-4" />
                           </button>
@@ -452,7 +452,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                               })
                             }
                             title={`锚定 Slide ${safeSlideIdx + 1}，仅针对该页改稿`}
-                            className="press-tactile inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#1D4ED8] shadow-[0_2px_10px_-2px_rgba(15,17,21,0.1),0_0_0_1px_rgba(29,78,216,0.2)] hover:bg-[#1D4ED8] hover:text-white"
+                            className="press-tactile inline-flex items-center gap-1.5 rounded-full border border-accent-border bg-surface px-3.5 py-1.5 text-[12px] font-medium text-accent shadow-[var(--shadow-control)] hover:bg-accent hover:text-ink-inverse"
                           >
                             <Target className="h-3.5 w-3.5" />
                             定向修改第 {safeSlideIdx + 1} 页
@@ -468,9 +468,9 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                           key={url + idx}
                           type="button"
                           onClick={() => setSlideIdx(idx)}
-                          className={`relative w-32 shrink-0 overflow-hidden rounded-lg bg-white transition-[opacity,transform] ${
+                          className={`relative w-32 shrink-0 overflow-hidden rounded-lg bg-surface transition-[opacity,transform] ${
                             idx === safeSlideIdx
-                              ? 'ring-2 ring-[#0F1115] ring-offset-2 ring-offset-[#ECECEF]'
+                              ? 'ring-2 ring-accent ring-offset-2 ring-offset-stage'
                               : 'opacity-70 hover:opacity-100'
                           }`}
                         >
@@ -479,7 +479,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                             alt={`Slide ${idx + 1}`}
                             className="aspect-[16/9] w-full object-cover"
                           />
-                          <span className="absolute bottom-1 right-1 rounded bg-[#0F1115]/80 px-1.5 py-0.5 font-mono text-[9.5px] tabular-nums text-white">
+                          <span className="absolute bottom-1 right-1 rounded bg-ink/80 px-1.5 py-0.5 font-mono text-[9.5px] tabular-nums text-ink-inverse">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                         </button>
@@ -487,7 +487,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                     </div>
                   </>
                 ) : (
-                  <div className="m-auto rounded-xl bg-white p-6 text-center text-[12px] text-[#525866]">
+                  <div className="m-auto rounded-xl bg-surface p-6 text-center text-[12px] text-ink-secondary">
                     未检测到渲染图片（请检查环境自检中 LibreOffice / Poppler 状态）。
                   </div>
                 )}
@@ -498,12 +498,12 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                 {previews.length > 0 ? (
                   previews.map((url, idx) => (
                     <div key={url + idx} className="space-y-1.5">
-                      <div className="flex items-center justify-between px-1 text-[11px] text-[#525866]">
+                      <div className="flex items-center justify-between px-1 text-[11px] text-ink-secondary">
                         <span className="font-mono tabular-nums">第 {idx + 1} 页</span>
                         <button
                           type="button"
                           onClick={() => setZoomedImg(url)}
-                          className="inline-flex items-center gap-1 hover:text-[#0F1115]"
+                          className="inline-flex items-center gap-1 hover:text-ink"
                         >
                           <Maximize2 className="h-3 w-3" />
                           放大
@@ -513,18 +513,18 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                         type="button"
                         onClick={() => setZoomedImg(url)}
                         aria-label={`放大查看文档第 ${idx + 1} 页`}
-                        className="block w-full cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D4ED8]"
+                        className="block w-full cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
                       >
                         <img
                           src={url}
                           alt={`Doc page ${idx + 1}`}
-                          className="w-full rounded-lg bg-white shadow-[0_14px_40px_-14px_rgba(15,17,21,0.22),0_0_0_1px_rgba(15,17,21,0.08)]"
+                          className="w-full rounded-lg bg-surface shadow-[var(--shadow-canvas)]"
                         />
                       </button>
                     </div>
                   ))
                 ) : (
-                  <div className="rounded-xl bg-white p-6 text-center text-[12px] text-[#525866]">
+                  <div className="rounded-xl bg-surface p-6 text-center text-[12px] text-ink-secondary">
                     DOCX 已生成，可切换到「源码」查看 `document.json` 或点击顶部导出。
                   </div>
                 )}
@@ -542,8 +542,8 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                           onClick={() => setSheetIdx(idx)}
                           className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
                             idx === sheetIdx
-                              ? 'bg-[#0F1115] text-white'
-                              : 'bg-white text-[#373C47] shadow-[0_0_0_1px_rgba(15,17,21,0.08)] hover:bg-[#FAFAFB]'
+                              ? 'bg-ink text-ink-inverse'
+                              : 'bg-surface text-ink-secondary ring-1 ring-hairline hover:bg-chrome'
                           }`}
                         >
                           <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -560,7 +560,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                               label: `Sheet: ${activeSheet.name}`,
                             })
                           }
-                          className="press-tactile ml-auto inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-[12px] font-medium text-[#1D4ED8] shadow-[0_0_0_1px_rgba(29,78,216,0.2)] hover:bg-[#1D4ED8] hover:text-white"
+                          className="press-tactile ml-auto inline-flex items-center gap-1.5 rounded-md border border-accent-border bg-surface px-3 py-1.5 text-[12px] font-medium text-accent hover:bg-accent hover:text-ink-inverse"
                         >
                           <Target className="h-3.5 w-3.5" />
                           定向修改此表
@@ -570,15 +570,15 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
 
                     {activeSheet && (
                       <>
-                        <div className="overflow-x-auto rounded-xl bg-white shadow-[0_10px_30px_-12px_rgba(15,17,21,0.16),0_0_0_1px_rgba(15,17,21,0.08)]">
+                        <div className="overflow-x-auto rounded-xl bg-surface shadow-[var(--shadow-popover)]">
                           <table className="min-w-full border-collapse text-left text-[12px]">
                             {activeSheet.columns && activeSheet.columns.length > 0 && (
-                              <thead className="bg-[#F7F7F8] text-[#0F1115]">
+                              <thead className="bg-chrome text-ink">
                                 <tr>
                                   {activeSheet.columns.map((c, idx) => (
                                     <th
                                       key={idx}
-                                      className="whitespace-nowrap border-b border-black/[0.08] px-3.5 py-2.5 font-semibold"
+                                      className="whitespace-nowrap border-b border-hairline px-3.5 py-2.5 font-semibold"
                                     >
                                       {c}
                                     </th>
@@ -586,9 +586,9 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                                 </tr>
                               </thead>
                             )}
-                            <tbody className="divide-y divide-black/[0.06]">
+                            <tbody className="divide-y divide-hairline">
                               {activeSheet.rows.map((r, rIdx) => (
-                                <tr key={rIdx} className="hover:bg-[#FAFAFB]">
+                                <tr key={rIdx} className="hover:bg-canvas">
                                   {r.map((cell, cIdx) => {
                                     const txt = cell === null || cell === undefined ? '' : String(cell);
                                     return (
@@ -596,7 +596,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                                         key={cIdx}
                                         className={`whitespace-nowrap px-3.5 py-2 ${
                                           txt.startsWith('=')
-                                            ? 'font-mono text-[11px] text-[#047857]'
+                                            ? 'font-mono text-[11px] text-success'
                                             : typeof cell === 'number'
                                               ? 'font-mono text-right tabular-nums'
                                               : ''
@@ -613,18 +613,18 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                         </div>
 
                         {activeSheet.formulas && activeSheet.formulas.length > 0 && (
-                          <div className="rounded-xl bg-white p-4 shadow-[0_0_0_1px_rgba(15,17,21,0.08)]">
-                            <div className="mb-2.5 text-[12px] font-semibold text-[#0F1115]">
+                          <div className="rounded-xl bg-surface p-4 ring-1 ring-hairline">
+                            <div className="mb-2.5 text-[12px] font-semibold text-ink">
                               公式审计 ({activeSheet.formulas.length})
                             </div>
                             <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                               {activeSheet.formulas.slice(0, 18).map((f, idx) => (
                                 <div
                                   key={idx}
-                                  className="flex items-center justify-between gap-2 rounded-md bg-[#F7F7F8] px-2.5 py-1.5 font-mono text-[11px]"
+                                  className="flex items-center justify-between gap-2 rounded-md bg-chrome px-2.5 py-1.5 font-mono text-[11px]"
                                 >
-                                  <span className="font-semibold text-[#C2410C]">{f.cell}</span>
-                                  <span className="truncate text-[#047857]">{f.formula}</span>
+                                  <span className="font-semibold text-pptx">{f.cell}</span>
+                                  <span className="truncate text-success">{f.formula}</span>
                                 </div>
                               ))}
                             </div>
@@ -637,19 +637,19 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
 
                 {previews.length > 0 && (
                   <div className="space-y-3">
-                    <div className="text-[12px] font-medium text-[#525866]">打印排版渲染预览</div>
+                    <div className="text-[12px] font-medium text-ink-secondary">打印排版渲染预览</div>
                     {previews.map((url, idx) => (
                       <button
                         key={url + idx}
                         type="button"
                         onClick={() => setZoomedImg(url)}
                         aria-label={`放大查看表格预览第 ${idx + 1} 页`}
-                        className="block w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D4ED8]"
+                        className="block w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
                       >
                         <img
                           src={url}
                           alt={`Sheet preview ${idx + 1}`}
-                          className="w-full rounded-xl bg-white shadow-[0_14px_36px_-14px_rgba(15,17,21,0.18),0_0_0_1px_rgba(15,17,21,0.08)]"
+                          className="w-full rounded-xl bg-surface shadow-[var(--shadow-canvas)]"
                         />
                       </button>
                     ))}
@@ -662,14 +662,14 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
 
         {/* SOURCE CODE IDE TAB */}
         {activeTab === 'source' && (
-          <div className="flex h-full min-h-[420px] flex-col bg-[#111214]">
+          <div className="flex h-full min-h-[420px] flex-col bg-code-bg">
             {sortedFiles.length === 0 ? (
               <div className="p-8 text-center text-[12px] text-zinc-400">
                 暂无源码文件，生成产物后即可查阅完整工程源码。
               </div>
             ) : (
               <div className="flex flex-1 flex-col overflow-hidden">
-                <div className="flex gap-1 overflow-x-auto border-b border-white/[0.08] bg-[#18191C] px-3 py-2">
+                <div className="flex gap-1 overflow-x-auto border-b border-white/[0.08] bg-code-bar px-3 py-2">
                   {sortedFiles.map((file) => {
                     const active = selectedFile === file.path;
                     return (
@@ -746,16 +746,16 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
         {/* QA & TRACEABILITY TAB */}
         {activeTab === 'qa' && (
           <div className="mx-auto max-w-[820px] space-y-4 p-6">
-            <div className="rounded-xl bg-white p-5 shadow-[0_0_0_1px_rgba(15,17,21,0.08)]">
+            <div className="rounded-xl bg-surface p-5 ring-1 ring-hairline">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-[13.5px] font-semibold text-[#0F1115]">确定性 QA 校验报告</h3>
+                <h3 className="text-[13.5px] font-semibold text-ink">确定性 QA 校验报告</h3>
                 {effectiveArtifact && (
                   <span
                     className={`inline-flex items-center gap-1 font-mono text-[11.5px] font-medium ${
                       effectiveArtifact.qa_status.toLowerCase().includes('pass') ||
                       effectiveArtifact.qa_status.toLowerCase() === 'ok'
-                        ? 'text-[#047857]'
-                        : 'text-[#C2410C]'
+                        ? 'text-success'
+                        : 'text-warning'
                     }`}
                   >
                     {effectiveArtifact.qa_status.toLowerCase().includes('pass') ||
@@ -771,7 +771,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
 
               {validation ? (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-black/[0.07] py-3.5 text-[12px] sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-hairline py-3.5 text-[12px] sm:grid-cols-3">
                     {Object.entries(validation)
                       .filter(
                         ([, v]) =>
@@ -782,8 +782,8 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                       .slice(0, 12)
                       .map(([k, v]) => (
                         <div key={k} className="min-w-0">
-                          <div className="font-mono text-[10px] uppercase text-[#868C98]">{k}</div>
-                          <div className="mt-0.5 truncate font-mono text-[12px] font-medium text-[#0F1115]">
+                          <div className="font-mono text-[10px] uppercase text-ink-muted">{k}</div>
+                          <div className="mt-0.5 truncate font-mono text-[12px] font-medium text-ink">
                             {String(v)}
                           </div>
                         </div>
@@ -791,29 +791,29 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                   </div>
 
                   <details open>
-                    <summary className="cursor-pointer text-[12px] font-medium text-[#525866]">
+                    <summary className="cursor-pointer text-[12px] font-medium text-ink-secondary">
                       完整校验 JSON
                     </summary>
-                    <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-[#F7F7F8] p-3 font-mono text-[11px] text-[#1F2329]">
+                    <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-chrome p-3 font-mono text-[11px] text-ink">
                       {JSON.stringify(validation, null, 2)}
                     </pre>
                   </details>
                 </div>
               ) : (
-                <p className="text-[12px] text-[#868C98]">
+                <p className="text-[12px] text-ink-muted">
                   产物编译质检完成后将展示 SHA-256、结构完整性、配色与公式审计详情。
                 </p>
               )}
             </div>
 
-            <div className="rounded-xl bg-white p-5 shadow-[0_0_0_1px_rgba(15,17,21,0.08)]">
-              <h3 className="mb-2 text-[13.5px] font-semibold text-[#0F1115]">设计决策追溯</h3>
+            <div className="rounded-xl bg-surface p-5 ring-1 ring-hairline">
+              <h3 className="mb-2 text-[13.5px] font-semibold text-ink">设计决策追溯</h3>
               {decisionRecord ? (
-                <pre className="max-h-72 overflow-auto rounded-lg bg-[#F7F7F8] p-3 font-mono text-[11px] leading-relaxed text-[#1F2329]">
+                <pre className="max-h-72 overflow-auto rounded-lg bg-chrome p-3 font-mono text-[11px] leading-relaxed text-ink">
                   {JSON.stringify(decisionRecord, null, 2)}
                 </pre>
               ) : (
-                <p className="text-[12px] text-[#868C98]">
+                <p className="text-[12px] text-ink-muted">
                   记录本次产物的模板选择、版式节奏与数据来源映射。
                 </p>
               )}
@@ -825,12 +825,12 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
         {activeTab === 'versions' && (
           <div className="mx-auto max-w-[820px] space-y-3 p-6">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13.5px] font-semibold text-[#0F1115]">版本历史与回滚</h3>
+              <h3 className="text-[13.5px] font-semibold text-ink">版本历史与回滚</h3>
               <button
                 type="button"
                 onClick={onRefreshVersions}
                 disabled={loadingVersions}
-                className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#373C47] shadow-[0_0_0_1px_rgba(15,17,21,0.08)] hover:bg-[#FAFAFB] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-secondary ring-1 ring-hairline hover:bg-chrome disabled:opacity-50"
               >
                 <RefreshCw className={`h-3 w-3 ${loadingVersions ? 'animate-spin' : ''}`} />
                 刷新
@@ -838,20 +838,20 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
             </div>
 
             {loadingVersions && sortedVersionsDesc.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-12 text-[12px] text-[#868C98]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#1D4ED8]" />
+              <div className="flex items-center justify-center gap-2 py-12 text-[12px] text-ink-muted">
+                <Loader2 className="h-4 w-4 animate-spin text-accent" />
                 加载版本记录...
               </div>
             ) : sortedVersionsDesc.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-black/[0.12] bg-white px-6 py-14 text-center">
-                <History className="mb-2.5 h-6 w-6 text-[#A1A6B0]" />
-                <p className="text-[13px] font-medium text-[#373C47]">暂无历史快照</p>
-                <p className="mt-1 max-w-[30ch] text-[12px] text-[#868C98]">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-surface px-6 py-14 text-center">
+                <History className="mb-2.5 h-6 w-6 text-ink-muted" />
+                <p className="text-[13px] font-medium text-ink-secondary">暂无历史快照</p>
+                <p className="mt-1 max-w-[30ch] text-[12px] text-ink-muted">
                   每次生成、局部改稿或换肤后自动记录版本，支持语义 Diff 与一键回滚。
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-black/[0.07] rounded-xl bg-white shadow-[0_0_0_1px_rgba(15,17,21,0.08)]">
+              <div className="divide-y divide-hairline rounded-xl bg-surface ring-1 ring-hairline">
                 {sortedVersionsDesc.map((v, idx) => {
                   const isCurrent = hasExplicitCurrent
                     ? Boolean(v.is_current)
@@ -874,16 +874,16 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <span
                             className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
-                              isCurrent ? 'bg-[#0F1115] text-white' : 'bg-[#F3F4F6] text-[#373C47]'
+                              isCurrent ? 'bg-ink text-ink-inverse' : 'bg-subtle text-ink-secondary'
                             }`}
                           >
                             v{v.version}
                           </span>
                           {isCurrent && (
-                            <span className="text-[11px] font-medium text-[#047857]">当前</span>
+                            <span className="text-[11px] font-medium text-success">当前</span>
                           )}
                           <ArtifactBadge type={v.artifact_type} size="xs" />
-                          <span className="truncate text-[13px] font-medium text-[#0F1115]">
+                          <span className="truncate text-[13px] font-medium text-ink">
                             {v.title}
                           </span>
                         </div>
@@ -891,7 +891,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                         {v.qa_status && (
                           <span
                             className={`font-mono text-[10.5px] font-medium ${
-                              qaOk ? 'text-[#047857]' : 'text-[#C2410C]'
+                              qaOk ? 'text-success' : 'text-warning'
                             }`}
                           >
                             {v.qa_status}
@@ -900,12 +900,12 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                       </div>
 
                       {v.summary && (
-                        <p className="mt-1.5 text-[12px] leading-relaxed text-[#525866]">
+                        <p className="mt-1.5 text-[12px] leading-relaxed text-ink-secondary">
                           {v.summary}
                         </p>
                       )}
 
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#868C98]">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
                         {v.created_at && (
                           <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                             <Clock className="h-3 w-3" />
@@ -930,8 +930,8 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                               onClick={() => void handleToggleDiff(v.version, prevVersion)}
                               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
                                 diffOpen
-                                  ? 'bg-[#0F1115] text-white'
-                                  : 'bg-[#F3F4F6] text-[#373C47] hover:bg-[#E5E7EB] hover:text-[#0F1115]'
+                                  ? 'bg-ink text-ink-inverse'
+                                  : 'bg-subtle text-ink-secondary hover:bg-stage hover:text-ink'
                               }`}
                             >
                               <GitCompare className="h-3 w-3" />
@@ -949,7 +949,7 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                               type="button"
                               disabled={rollingBackVersion !== null}
                               onClick={() => void handleRollbackClick(v.version)}
-                              className="press-tactile inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11.5px] font-medium text-[#C2410C] transition-colors hover:bg-[#FFF3ED] disabled:opacity-50"
+                              className="press-tactile inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent-soft disabled:opacity-50"
                             >
                               {isRollingBack ? (
                                 <>
@@ -968,21 +968,21 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                       )}
 
                       {diffOpen && (
-                        <div className="mt-3 rounded-lg bg-[#F7F7F8] p-3">
+                        <div className="mt-3 rounded-lg bg-chrome p-3">
                           {diffLoading ? (
-                            <div className="flex items-center gap-2 py-1 text-[12px] text-[#525866]">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1D4ED8]" />
+                            <div className="flex items-center gap-2 py-1 text-[12px] text-ink-secondary">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
                               正在对比 v{prevVersion} → v{v.version}...
                             </div>
                           ) : diffError ? (
-                            <div className="text-[12px] text-red-700">{diffError}</div>
+                            <div className="text-[12px] text-danger">{diffError}</div>
                           ) : diffData ? (
                             <div className="space-y-2.5">
                               <div className="flex items-center justify-between text-[11.5px]">
-                                <span className="font-medium text-[#0F1115]">
+                                <span className="font-medium text-ink">
                                   变更摘要 (v{diffData.from_version} → v{diffData.to_version})
                                 </span>
-                                <span className="font-mono tabular-nums text-[#868C98]">
+                                <span className="font-mono tabular-nums text-ink-muted">
                                   {diffData.changes.length} 处
                                 </span>
                               </div>
@@ -992,10 +992,10 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                                   {diffData.changes.map((chg, cIdx) => {
                                     const badgeStyle =
                                       chg.kind === 'added'
-                                        ? 'text-[#047857]'
+                                        ? 'text-success'
                                         : chg.kind === 'removed'
-                                          ? 'text-red-700'
-                                          : 'text-[#B45309]';
+                                          ? 'text-danger'
+                                          : 'text-warning';
                                     const badgeText =
                                       chg.kind === 'added'
                                         ? '+ 新增'
@@ -1005,29 +1005,29 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
                                     return (
                                       <div
                                         key={`${chg.target}-${cIdx}`}
-                                        className="flex items-start gap-2 rounded-md bg-white px-2.5 py-1.5 text-[12px]"
+                                        className="flex items-start gap-2 rounded-md bg-surface px-2.5 py-1.5 text-[12px]"
                                       >
                                         <span className={`shrink-0 font-mono text-[10.5px] font-semibold ${badgeStyle}`}>
                                           {badgeText}
                                         </span>
                                         <div className="min-w-0 flex-1">
                                           {chg.target && (
-                                            <span className="mr-1.5 font-mono text-[11px] font-medium text-[#0F1115]">
+                                            <span className="mr-1.5 font-mono text-[11px] font-medium text-ink">
                                               {chg.target}
                                             </span>
                                           )}
-                                          <span className="text-[#373C47]">{chg.detail}</span>
+                                          <span className="text-ink-secondary">{chg.detail}</span>
                                         </div>
                                       </div>
                                     );
                                   })}
                                 </div>
                               ) : (
-                                <div className="text-[12px] text-[#868C98]">未检出结构化差异。</div>
+                                <div className="text-[12px] text-ink-muted">未检出结构化差异。</div>
                               )}
 
                               {diffData.unified_diff && (
-                                <details className="overflow-hidden rounded-md bg-[#111214]">
+                                <details className="overflow-hidden rounded-md bg-code-bg">
                                   <summary className="cursor-pointer select-none px-3 py-1.5 font-mono text-[11px] text-zinc-300 hover:bg-white/5">
                                     Unified JSON Diff ({diffData.unified_diff.split('\n').length} 行)
                                   </summary>
@@ -1082,14 +1082,14 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
               type="button"
               aria-label="关闭放大预览"
               onClick={() => setZoomedImg(null)}
-              className="absolute -top-3 -right-3 rounded-full bg-white p-1.5 text-[#0F1115] shadow-lg hover:bg-[#F3F4F6]"
+              className="absolute -top-3 -right-3 rounded-full bg-surface p-1.5 text-ink shadow-lg hover:bg-subtle"
             >
               <X className="h-4 w-4" />
             </button>
             <img
               src={zoomedImg}
               alt="Zoomed preview"
-              className="max-h-[88vh] max-w-[90vw] rounded-xl bg-white shadow-2xl"
+              className="max-h-[88vh] max-w-[90vw] rounded-xl bg-surface shadow-2xl"
             />
           </div>
         </div>

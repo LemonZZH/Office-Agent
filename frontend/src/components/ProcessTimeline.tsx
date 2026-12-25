@@ -112,12 +112,12 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
 
   if (status === 'approved') {
     return (
-      <div className="flex items-center justify-between gap-2 py-1.5 text-[12px] text-[#1F5C52]">
+      <div className="flex items-center justify-between gap-2 py-1.5 text-[12px] text-success">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <CheckCircle2 className="h-3.5 w-3.5" />
           大纲已确认，已继续编译生成
         </span>
-        <span className="font-mono text-[11px] tabular-nums text-[#66635E]">
+        <span className="font-mono text-[11px] tabular-nums text-ink-secondary">
           {rows.length || approval.outline.items.length} 项
         </span>
       </div>
@@ -126,7 +126,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
 
   if (status === 'cancelled') {
     return (
-      <div className="flex items-center gap-1.5 py-1.5 text-[12px] text-[#848079]">
+      <div className="flex items-center gap-1.5 py-1.5 text-[12px] text-ink-muted">
         <XCircle className="h-3.5 w-3.5" />
         <span>已取消本次大纲确认，任务已中止。</span>
       </div>
@@ -178,22 +178,22 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
   };
 
   return (
-    <div className="my-2 overflow-hidden rounded-2xl bg-white shadow-[0_2px_12px_-3px_rgba(20,19,17,0.08),0_0_0_1px_rgba(184,90,44,0.28)]">
+    <div className="my-2 overflow-hidden rounded-2xl border border-warning/30 bg-surface shadow-[var(--shadow-composer)]">
       {/* Calm Editorial Worksheet Header (No Gradient) */}
-      <div className="border-b border-black/[0.07] bg-[#FBF8F4] px-4 py-3">
+      <div className="border-b border-hairline bg-warning-soft/70 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <PauseCircle className="h-4 w-4 shrink-0 text-[#B85A2C]" />
-            <span className="text-[13px] font-semibold text-[#141413]">
+            <PauseCircle className="h-4 w-4 shrink-0 text-warning" />
+            <span className="text-[13px] font-semibold text-ink">
               等待大纲确认（HITL 断点暂停）
             </span>
             <ArtifactBadge type={approval.artifact_type || approval.outline.artifact_type} />
           </div>
-          <span className="font-mono text-[11px] tabular-nums text-[#66635E]">
+          <span className="font-mono text-[11px] tabular-nums text-ink-secondary">
             {rows.length} 项可编辑
           </span>
         </div>
-        <p className="mt-1 text-[12px] leading-relaxed text-[#66635E]">
+        <p className="mt-1 text-[12px] leading-relaxed text-ink-secondary">
           {approval.message ||
             '可直接修改标题、摘要或增删页面，确认后继续编译与高清渲染。'}
         </p>
@@ -202,7 +202,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
       {/* Editable Worksheet Body */}
       <div className="space-y-3 p-4">
         <div className="flex items-center gap-2.5">
-          <label htmlFor={`approval-title-${approval.run_id}`} className="shrink-0 text-[12px] font-medium text-[#5C5954]">
+          <label htmlFor={`approval-title-${approval.run_id}`} className="shrink-0 text-[12px] font-medium text-ink-secondary">
             总标题
           </label>
           <input
@@ -213,16 +213,16 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
             disabled={isSubmitting}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="输入文档或演示文稿总标题..."
-            className="min-w-0 flex-1 rounded-lg border border-black/[0.1] bg-[#FCFBFA] px-3 py-1.5 text-[13px] font-medium text-[#141413] transition-colors focus:border-[#141413] focus:bg-white focus-visible:outline-2 focus-visible:outline-[#1F5C52] disabled:opacity-60"
+            className="min-w-0 flex-1 rounded-lg border border-hairline-strong bg-canvas px-3 py-1.5 text-[13px] font-medium text-ink transition-colors focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
           />
         </div>
 
         {/* Hairline-separated editable rows */}
-        <div className="divide-y divide-black/[0.07] rounded-xl border border-black/[0.08] bg-[#FCFBFA]">
+        <div className="divide-y divide-hairline rounded-xl border border-hairline bg-canvas">
           {rows.map((row, idx) => (
-            <div key={row._uid} className="p-2.5 transition-colors focus-within:bg-white">
+            <div key={row._uid} className="p-2.5 transition-colors focus-within:bg-surface">
               <div className="flex items-center gap-2">
-                <span className="w-5 shrink-0 font-mono text-[11px] font-medium tabular-nums text-[#848079]">
+                <span className="w-5 shrink-0 font-mono text-[11px] font-medium tabular-nums text-ink-muted">
                   {String(idx + 1).padStart(2, '0')}
                 </span>
                 <input
@@ -232,10 +232,10 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
                   disabled={isSubmitting}
                   onChange={(e) => handleUpdateRow(row._uid, { title: e.target.value })}
                   placeholder={`第 ${idx + 1} 页/节标题...`}
-                  className="min-w-0 flex-1 rounded bg-transparent px-1.5 py-0.5 text-[13px] font-medium text-[#141413] focus:bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-[#1F5C52] disabled:opacity-60"
+                  className="min-w-0 flex-1 rounded bg-transparent px-1.5 py-0.5 text-[13px] font-medium text-ink focus:bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
                 />
                 {row.layout && (
-                  <span className="hidden shrink-0 font-mono text-[10.5px] text-[#848079] sm:inline">
+                  <span className="hidden shrink-0 font-mono text-[10.5px] text-ink-muted sm:inline">
                     {row.layout}
                   </span>
                 )}
@@ -245,7 +245,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
                   onClick={() => handleDeleteRow(row._uid)}
                   title={rows.length <= 1 ? '至少保留 1 项' : '删除此条目'}
                   aria-label={`删除第 ${idx + 1} 项`}
-                  className="shrink-0 rounded p-1 text-[#848079] transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+                  className="shrink-0 rounded p-1 text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-30"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -258,7 +258,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
                   disabled={isSubmitting}
                   onChange={(e) => handleUpdateRow(row._uid, { summary: e.target.value })}
                   placeholder="核心内容摘要、关键数据或排版要点..."
-                  className="w-full resize-none rounded bg-transparent px-1.5 py-0.5 text-[12px] leading-relaxed text-[#5C5954] focus:bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-[#1F5C52] disabled:opacity-60"
+                  className="w-full resize-none rounded bg-transparent px-1.5 py-0.5 text-[12px] leading-relaxed text-ink-secondary focus:bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
                 />
               </div>
             </div>
@@ -269,7 +269,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
           type="button"
           disabled={isSubmitting}
           onClick={handleAddRow}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-black/[0.15] py-1.5 text-[12px] font-medium text-[#5C5954] transition-colors hover:border-black/30 hover:text-[#141413] disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-hairline-strong py-1.5 text-[12px] font-medium text-ink-secondary transition-colors hover:border-ink/40 hover:text-ink disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
           新增一页 / 一节
@@ -282,7 +282,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
           disabled={isSubmitting}
           onChange={(e) => setFeedback(e.target.value)}
           placeholder="补充修改备注（可选），例如：第 3 页增加竞品对比数据..."
-          className="w-full rounded-lg border border-black/[0.09] bg-[#FCFBFA] px-3 py-1.5 text-[12.5px] text-[#141413] placeholder:text-[#9A958D] focus:border-[#141413] focus:bg-white focus-visible:outline-2 focus-visible:outline-[#1F5C52] disabled:opacity-60"
+          className="w-full rounded-lg border border-hairline-strong bg-canvas px-3 py-1.5 text-[12.5px] text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
         />
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
@@ -290,7 +290,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
             type="button"
             disabled={isSubmitting}
             onClick={() => onResume(approval.run_id, false, undefined, feedback.trim() || undefined)}
-            className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[12.5px] font-medium text-[#5C5954] transition-colors hover:bg-black/[0.05] hover:text-[#141413] disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[12.5px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink disabled:opacity-50"
           >
             <X className="h-3.5 w-3.5" />
             取消
@@ -301,7 +301,7 @@ const OutlineApprovalCard: React.FC<OutlineApprovalCardProps> = ({
             onClick={() =>
               onResume(approval.run_id, true, buildEditedOutline(), feedback.trim() || undefined)
             }
-            className="press-tactile inline-flex items-center gap-1.5 rounded-lg bg-[#141413] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#2B2A28] disabled:opacity-60"
+            className="press-tactile inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-1.5 text-[12.5px] font-medium text-ink-inverse hover:bg-accent disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
@@ -406,17 +406,17 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="group inline-flex max-w-full items-center gap-2 rounded-lg py-1 pr-2 text-left text-[12px] text-[#66635E] transition-colors hover:text-[#141413]"
+        className="group inline-flex max-w-full items-center gap-2 rounded-lg py-1 pr-2 text-left text-[12px] text-ink-secondary transition-colors hover:text-ink"
       >
         {isAwaitingApproval ? (
-          <PauseCircle className="h-3.5 w-3.5 shrink-0 text-[#B85A2C]" />
+          <PauseCircle className="h-3.5 w-3.5 shrink-0 text-warning" />
         ) : streaming ? (
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#1F5C52] motion-reduce:animate-none" />
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-accent motion-reduce:animate-none" />
         ) : (
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1F5C52]" />
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
         )}
 
-        <span className="truncate font-medium text-[#272624]">
+        <span className="truncate font-medium text-ink">
           {isAwaitingApproval
             ? '等待大纲确认'
             : streaming
@@ -425,34 +425,34 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
         </span>
 
         {plan && plan.length > 0 && (
-          <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#848079]">
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-muted">
             {completedSteps}/{plan.length} 步骤
           </span>
         )}
         {totalTools > 0 && (
-          <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-[#848079] sm:inline">
+          <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-ink-muted sm:inline">
             · {totalTools} 次调用
           </span>
         )}
         {visualReview && visualReview.status !== 'skipped' && (
-          <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-[#1F5C52] sm:inline">
+          <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-success sm:inline">
             · 审片 {Number(visualReview.score).toFixed(1)}/10
           </span>
         )}
         {durationMs ? (
-          <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#848079]">
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-muted">
             · {(durationMs / 1000).toFixed(1)}s
           </span>
         ) : null}
         {model && (
-          <span className="hidden truncate font-mono text-[10.5px] text-[#9A958D] md:inline">
+          <span className="hidden truncate font-mono text-[10.5px] text-ink-muted md:inline">
             ({provider === 'demo' ? 'demo' : model})
           </span>
         )}
         {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#848079]" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#848079]" />
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
         )}
       </button>
 
@@ -467,81 +467,81 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
 
       {/* Flat Hairline Vertical Rail (Zero Nested Boxes) */}
       {expanded && (
-        <div className="mt-1.5 ml-[6px] space-y-2.5 border-l border-black/[0.1] pl-4 text-[12px]">
+        <div className="mt-1.5 ml-[6px] space-y-2.5 border-l border-hairline-strong pl-4 text-[12px]">
           {/* Context Compaction Notice */}
           {contextCompacted && (
             <div>
               <button
                 type="button"
                 onClick={() => setCompactionOpen((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 py-0.5 text-left text-[#5C5954] hover:text-[#141413]"
+                className="flex w-full items-center justify-between gap-2 py-0.5 text-left text-ink-secondary hover:text-ink"
               >
                 <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <Archive className="h-3.5 w-3.5 shrink-0 text-[#B85A2C]" />
-                  <span className="font-medium text-[#141413]">
+                  <Archive className="h-3.5 w-3.5 shrink-0 text-warning" />
+                  <span className="font-medium text-ink">
                     {contextCompacted.trigger === 'manual' ? '手动压缩' : '自动上下文压缩'}
                   </span>
-                  <span className="truncate text-[#66635E]">
+                  <span className="truncate text-ink-secondary">
                     归档 {contextCompacted.compacted_count} 条 · 省{' '}
-                    <span className="font-mono tabular-nums text-[#1F5C52]">
+                    <span className="font-mono tabular-nums text-success">
                       {contextCompacted.tokens_saved.toLocaleString()}
                     </span>{' '}
                     tok
                   </span>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#848079]">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ink-muted">
                   {hasAnchorContent(contextCompacted.anchor) ? '6 槽锚点' : '详情'}
                   {compactionOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                 </span>
               </button>
 
               {compactionOpen && (
-                <div className="mt-1.5 space-y-2 rounded-xl bg-[#F5F4F0] p-3 text-[11.5px] text-[#44423E]">
+                <div className="mt-1.5 space-y-2 rounded-xl bg-chrome p-3 text-[11.5px] text-ink-secondary">
                   {hasAnchorContent(contextCompacted.anchor) ? (
                     <>
                       {contextCompacted.anchor?.goal_and_audience && (
                         <div>
-                          <span className="font-medium text-[#141413]">目标受众：</span>
+                          <span className="font-medium text-ink">目标受众：</span>
                           {contextCompacted.anchor.goal_and_audience}
                         </div>
                       )}
                       {contextCompacted.anchor?.artifact_state && (
                         <div>
-                          <span className="font-medium text-[#141413]">产物状态：</span>
+                          <span className="font-medium text-ink">产物状态：</span>
                           {contextCompacted.anchor.artifact_state}
                         </div>
                       )}
                       {contextCompacted.anchor?.locked_constraints &&
                         contextCompacted.anchor.locked_constraints.length > 0 && (
                           <div>
-                            <span className="font-medium text-[#1F5C52]">锁定约束：</span>
+                            <span className="font-medium text-success">锁定约束：</span>
                             {contextCompacted.anchor.locked_constraints.join(' · ')}
                           </div>
                         )}
                       {contextCompacted.anchor?.verified_facts &&
                         contextCompacted.anchor.verified_facts.length > 0 && (
                           <div>
-                            <span className="font-medium text-[#141413]">已核验事实：</span>
+                            <span className="font-medium text-ink">已核验事实：</span>
                             {contextCompacted.anchor.verified_facts.join('；')}
                           </div>
                         )}
                       {contextCompacted.anchor?.pending_decisions &&
                         contextCompacted.anchor.pending_decisions.length > 0 && (
                           <div>
-                            <span className="font-medium text-[#92540A]">待决项：</span>
+                            <span className="font-medium text-warning">待决项：</span>
                             {contextCompacted.anchor.pending_decisions.join(' · ')}
                           </div>
                         )}
                       {contextCompacted.anchor?.rejected_directions &&
                         contextCompacted.anchor.rejected_directions.length > 0 && (
                           <div>
-                            <span className="font-medium text-[#B85A2C]">已否决方向：</span>
+                            <span className="font-medium text-danger">已否决方向：</span>
                             {contextCompacted.anchor.rejected_directions.join(' · ')}
                           </div>
                         )}
                     </>
                   ) : (
-                    <div className="font-mono text-[11px] tabular-nums text-[#5C5954]">
+                    <div className="font-mono text-[11px] tabular-nums text-ink-secondary">
                       保留近期 {contextCompacted.kept_count} 条原文 ·{' '}
                       {contextCompacted.tokens_before.toLocaleString()} →{' '}
                       {contextCompacted.tokens_after.toLocaleString()} tok
@@ -554,8 +554,8 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
 
           {/* Memory Applied — Single Quiet Line */}
           {memoryApplied && memoryApplied.length > 0 && (
-            <div className="text-[11.5px] leading-relaxed text-[#66635E]">
-              <span className="font-medium text-[#44423E]">已应用记忆：</span>
+            <div className="text-[11.5px] leading-relaxed text-ink-secondary">
+              <span className="font-medium text-ink">已应用记忆：</span>
               <span>{memoryApplied.join(' · ')}</span>
             </div>
           )}
@@ -572,28 +572,28 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                     key={step.id}
                     className={`flex items-start gap-2 text-[12px] ${
                       isRunning
-                        ? 'font-medium text-[#141413]'
+                        ? 'font-medium text-ink'
                         : isDone
-                          ? 'text-[#5C5954]'
+                          ? 'text-ink-secondary'
                           : isErr
-                            ? 'text-red-700'
-                            : 'text-[#9A958D]'
+                            ? 'text-danger'
+                            : 'text-ink-muted'
                     }`}
                   >
                     <span className="mt-0.5 shrink-0">
                       {isDone ? (
-                        <Check className="h-3.5 w-3.5 text-[#1F5C52]" />
+                        <Check className="h-3.5 w-3.5 text-success" />
                       ) : isRunning ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1F5C52]" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
                       ) : isErr ? (
-                        <XCircle className="h-3.5 w-3.5 text-red-500" />
+                        <XCircle className="h-3.5 w-3.5 text-danger" />
                       ) : (
                         <Circle className="h-3 w-3 text-black/20" />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">{step.title}</span>
                     {step.detail && (
-                      <span className="hidden max-w-[200px] truncate text-[11px] text-[#848079] sm:inline">
+                      <span className="hidden max-w-[200px] truncate text-[11px] text-ink-muted sm:inline">
                         {step.detail}
                       </span>
                     )}
@@ -609,16 +609,16 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
               <button
                 type="button"
                 onClick={() => setThinkingOpen((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 py-0.5 text-left text-[#5C5954] hover:text-[#141413]"
+                className="flex w-full items-center justify-between gap-2 py-0.5 text-left text-ink-secondary hover:text-ink"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Brain className="h-3.5 w-3.5 text-[#B85A2C]" />
+                  <Brain className="h-3.5 w-3.5 text-accent" />
                   <span className="font-medium">思考过程</span>
                   {streaming && !thinkingOpen && (
-                    <span className="text-[11px] text-[#B85A2C]">推演中…</span>
+                    <span className="text-[11px] text-accent">推演中…</span>
                   )}
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[#848079]">
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-ink-muted">
                   {thinking.length} 字
                   {thinkingOpen || streaming ? (
                     <ChevronDown className="h-3 w-3" />
@@ -628,7 +628,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                 </span>
               </button>
               {(thinkingOpen || (streaming && thinking.length < 1800)) && (
-                <div className="mt-1.5 max-h-44 overflow-y-auto rounded-lg bg-[#F5F4F0] px-3 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[#5C5954]">
+                <div className="mt-1.5 max-h-44 overflow-y-auto rounded-lg bg-chrome px-3 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-ink-secondary">
                   {thinking}
                 </div>
               )}
@@ -650,52 +650,52 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         {tool.status === 'running' ? (
-                          <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#1F5C52]" />
+                          <Loader2 className="h-3 w-3 shrink-0 animate-spin text-accent" />
                         ) : tool.status === 'error' || tool.ok === false ? (
-                          <XCircle className="h-3 w-3 shrink-0 text-red-500" />
+                          <XCircle className="h-3 w-3 shrink-0 text-danger" />
                         ) : (
-                          <Check className="h-3 w-3 shrink-0 text-[#1F5C52]" />
+                          <Check className="h-3 w-3 shrink-0 text-success" />
                         )}
-                        <span className="truncate font-medium text-[#272624]">{friendlyLabel}</span>
-                        <span className="hidden truncate font-mono text-[10.5px] text-[#9A958D] sm:inline">
+                        <span className="truncate font-medium text-ink">{friendlyLabel}</span>
+                        <span className="hidden truncate font-mono text-[10.5px] text-ink-muted sm:inline">
                           {tool.name}
                         </span>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {tool.summary && (
-                          <span className="hidden max-w-[200px] truncate text-[11px] text-[#848079] md:inline">
+                          <span className="hidden max-w-[200px] truncate text-[11px] text-ink-muted md:inline">
                             {tool.summary}
                           </span>
                         )}
                         {typeof tool.duration_ms === 'number' && (
-                          <span className="font-mono text-[10.5px] tabular-nums text-[#848079]">
+                          <span className="font-mono text-[10.5px] tabular-nums text-ink-muted">
                             {tool.duration_ms >= 1000
                               ? `${(tool.duration_ms / 1000).toFixed(1)}s`
                               : `${tool.duration_ms}ms`}
                           </span>
                         )}
                         {isOpen ? (
-                          <ChevronDown className="h-3 w-3 text-[#848079]" />
+                          <ChevronDown className="h-3 w-3 text-ink-muted" />
                         ) : (
-                          <ChevronRight className="h-3 w-3 text-[#848079]" />
+                          <ChevronRight className="h-3 w-3 text-ink-muted" />
                         )}
                       </div>
                     </button>
 
                     {isOpen && (
-                      <div className="mt-1 mb-1.5 ml-4 space-y-2 rounded-lg bg-[#F5F4F0] p-2.5 text-[11.5px]">
+                      <div className="mt-1 mb-1.5 ml-4 space-y-2 rounded-lg bg-chrome p-2.5 text-[11.5px]">
                         {tool.summary && (
-                          <div className="text-[#1F5C52]">{tool.summary}</div>
+                          <div className="text-success">{tool.summary}</div>
                         )}
                         {tool.arguments && (
-                          <pre className="max-h-36 overflow-auto rounded bg-white p-2 font-mono text-[10.5px] text-[#272624]">
+                          <pre className="max-h-36 overflow-auto rounded bg-surface p-2 font-mono text-[10.5px] text-ink">
                             {typeof tool.arguments === 'string'
                               ? tool.arguments
                               : JSON.stringify(tool.arguments, null, 2)}
                           </pre>
                         )}
                         {tool.output !== undefined && tool.output !== null && (
-                          <pre className="max-h-40 overflow-auto rounded bg-white p-2 font-mono text-[10.5px] text-[#272624]">
+                          <pre className="max-h-40 overflow-auto rounded bg-surface p-2 font-mono text-[10.5px] text-ink">
                             {typeof tool.output === 'string'
                               ? tool.output
                               : JSON.stringify(tool.output, null, 2)}
@@ -724,36 +724,36 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                   className="flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-black/[0.035]"
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium text-[#272624]">
+                    <span className="truncate font-medium text-ink">
                       大纲 · {outline.title}
                     </span>
                     <ArtifactBadge type={outline.artifact_type} />
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums text-[#848079]">
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums text-ink-muted">
                     {outline.items.length} 项
                     {outlineOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                   </span>
                 </button>
 
                 {outlineOpen && (
-                  <ol className="mt-1 ml-1.5 divide-y divide-black/[0.06] rounded-xl bg-[#F5F4F0]/80 px-3 py-1">
+                  <ol className="mt-1 ml-1.5 divide-y divide-hairline rounded-xl bg-chrome/80 px-3 py-1">
                     {outline.items.map((item) => (
                       <li key={`${item.index}-${item.title}`} className="py-2">
                         <div className="flex items-baseline justify-between gap-2">
                           <div className="flex min-w-0 items-baseline gap-2">
-                            <span className="font-mono text-[10.5px] tabular-nums text-[#848079]">
+                            <span className="font-mono text-[10.5px] tabular-nums text-ink-muted">
                               {String(item.index).padStart(2, '0')}
                             </span>
-                            <span className="truncate font-medium text-[#141413]">{item.title}</span>
+                            <span className="truncate font-medium text-ink">{item.title}</span>
                           </div>
                           {item.layout && (
-                            <span className="shrink-0 font-mono text-[10px] text-[#848079]">
+                            <span className="shrink-0 font-mono text-[10px] text-ink-muted">
                               {item.layout}
                             </span>
                           )}
                         </div>
                         {item.summary && (
-                          <p className="mt-0.5 pl-6 text-[11.5px] leading-relaxed text-[#66635E]">
+                          <p className="mt-0.5 pl-6 text-[11.5px] leading-relaxed text-ink-secondary">
                             {item.summary}
                           </p>
                         )}
@@ -768,14 +768,14 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
           {progress && (streaming || progress.percent < 100) && (
             <div className="py-1">
               <div className="mb-1 flex items-center justify-between text-[11.5px]">
-                <span className="font-medium text-[#1F5C52]">{progress.label}</span>
-                <span className="font-mono tabular-nums text-[#1F5C52]">
+                <span className="font-medium text-accent">{progress.label}</span>
+                <span className="font-mono tabular-nums text-accent">
                   {Math.min(100, Math.max(0, Math.round(progress.percent)))}%
                 </span>
               </div>
               <div className="h-1 w-full overflow-hidden rounded-full bg-black/[0.08]">
                 <div
-                  className="h-full w-full origin-left rounded-full bg-[#1F5C52] transition-transform duration-300 motion-reduce:transition-none"
+                  className="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 motion-reduce:transition-none"
                   style={{ transform: `scaleX(${Math.min(1, Math.max(0.04, progress.percent / 100))})` }}
                 />
               </div>
@@ -789,10 +789,10 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                       key={st.key}
                       className={
                         active
-                          ? 'font-medium text-[#1F5C52]'
+                          ? 'font-medium text-accent'
                           : passed
-                            ? 'text-[#5C5954]'
-                            : 'text-[#A8A39B]'
+                            ? 'text-ink-secondary'
+                            : 'text-ink-muted/70'
                       }
                     >
                       {st.label}
@@ -819,50 +819,50 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                     <ScanEye
                       className={`h-3.5 w-3.5 shrink-0 ${
                         isSkipped
-                          ? 'text-[#848079]'
+                          ? 'text-ink-muted'
                           : isRevise
-                            ? 'text-[#B85A2C]'
-                            : 'text-[#1F5C52]'
+                            ? 'text-warning'
+                            : 'text-success'
                       }`}
                     />
-                    <span className="font-medium text-[#272624]">
+                    <span className="font-medium text-ink">
                       视觉审查 · {isSkipped ? '已跳过' : isRevise ? '建议微调' : '通过'}
                     </span>
                     {!isSkipped && (
-                      <span className="font-mono text-[11px] font-medium tabular-nums text-[#1F5C52]">
+                      <span className="font-mono text-[11px] font-medium tabular-nums text-success">
                         {Number(visualReview.score).toFixed(1)}/10
                       </span>
                     )}
-                    <span className="text-[11px] text-[#848079]">
+                    <span className="text-[11px] text-ink-muted">
                       {visualReview.mode === 'vlm' ? `VLM · ${visualReview.reviewer_model}` : '本地启发式'}
                     </span>
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#848079]">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ink-muted">
                     {issueCount > 0 ? `${issueCount} 项` : '详情'}
                     {visualReviewOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                   </span>
                 </button>
 
                 {visualReviewOpen && (
-                  <div className="mt-1 ml-1.5 space-y-2 rounded-xl bg-[#F5F4F0] p-3 text-[11.5px] text-[#44423E]">
+                  <div className="mt-1 ml-1.5 space-y-2 rounded-xl bg-chrome p-3 text-[11.5px] text-ink-secondary">
                     {visualReview.summary && <p className="leading-relaxed">{visualReview.summary}</p>}
                     {issueCount > 0 ? (
                       <div className="space-y-1.5">
                         {visualReview.issues.map((issue, idx) => (
-                          <div key={`${issue.page}-${issue.category}-${idx}`} className="rounded-lg bg-white p-2">
-                            <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#141413]">
-                              <AlertTriangle className="h-3 w-3 text-[#B85A2C]" />
+                          <div key={`${issue.page}-${issue.category}-${idx}`} className="rounded-lg bg-surface p-2">
+                            <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-ink">
+                              <AlertTriangle className="h-3 w-3 text-warning" />
                               第 {issue.page} 页 · {issue.severity} {issue.category ? `· ${issue.category}` : ''}
                             </div>
-                            <p className="mt-0.5 text-[#44423E]">{issue.description}</p>
+                            <p className="mt-0.5 text-ink-secondary">{issue.description}</p>
                             {issue.suggested_action && (
-                              <p className="mt-0.5 text-[#1F5C52]">建议：{issue.suggested_action}</p>
+                              <p className="mt-0.5 text-success">建议：{issue.suggested_action}</p>
                             )}
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="text-[#1F5C52]">未检出空白页、边缘溢出或视觉排版缺陷。</div>
+                      <div className="text-success">未检出空白页、边缘溢出或视觉排版缺陷。</div>
                     )}
                   </div>
                 )}

@@ -1239,9 +1239,9 @@ export const App: React.FC = () => {
   }, [mobileSidebarOpen]);
 
   return (
-    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white text-[#0F1115]">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-canvas text-ink">
       {/* Unified Pro Desktop Top Toolbar (macOS Keynote / Figma / Linear Chrome) */}
-      <header className="studio-translucent flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-black/[0.08] bg-[#F7F7F8]/95 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:gap-3 sm:px-3.5">
+      <header className="studio-translucent flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-hairline bg-chrome/95 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:gap-3 sm:px-3.5">
         {/* Left: Brand + Projects Drawer + Breadcrumb */}
         <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-initial sm:gap-1.5">
           <button
@@ -1250,7 +1250,7 @@ export const App: React.FC = () => {
             title="回到工作室首页 / 新建文档"
             className="flex shrink-0 items-center gap-2 rounded-md p-1 text-left transition-colors hover:bg-black/[0.05] sm:px-1.5"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F1115] text-white">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-accent text-ink-inverse">
               <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.9">
                 <rect x="3" y="3.5" width="14" height="10" rx="1.6" />
                 <path d="M6.5 7.2h4.2M6.5 10h7" strokeLinecap="round" />
@@ -1258,7 +1258,7 @@ export const App: React.FC = () => {
               </svg>
             </span>
             <span
-              className={`text-[13px] font-semibold tracking-[-0.02em] text-[#0F1115] ${
+              className={`text-[13px] font-semibold tracking-[-0.02em] text-ink ${
                 isWorkspaceMode ? 'hidden sm:inline' : 'inline'
               }`}
             >
@@ -1266,28 +1266,28 @@ export const App: React.FC = () => {
             </span>
           </button>
 
-          <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-black/[0.1]" />
+          <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-hairline-strong" />
 
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
             aria-label="打开项目列表"
             title="打开历史文档项目"
-            className="press-tactile inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-medium text-[#373C47] hover:bg-black/[0.055] hover:text-[#0F1115] sm:gap-1.5 sm:px-2"
+            className="press-tactile inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-medium text-ink-secondary hover:bg-black/[0.055] hover:text-ink sm:gap-1.5 sm:px-2"
           >
-            <FolderOpen className="h-3.5 w-3.5 text-[#525866]" />
+            <FolderOpen className="h-3.5 w-3.5 text-ink-secondary" />
             <span className="hidden sm:inline">项目</span>
-            <span className="font-mono text-[10.5px] tabular-nums text-[#868C98]">
+            <span className="font-mono text-[10.5px] tabular-nums text-ink-muted">
               {sessions.length}
             </span>
           </button>
 
           {isWorkspaceMode && (
             <>
-              <span aria-hidden="true" className="hidden text-[#C5C9D1] sm:inline">/</span>
+              <span aria-hidden="true" className="hidden text-ink-muted/60 sm:inline">/</span>
               <h1
                 title={sessionTitle || '未命名文档'}
-                className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-[#0F1115] sm:max-w-[200px] sm:flex-initial lg:max-w-[260px]"
+                className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-ink sm:max-w-[200px] sm:flex-initial lg:max-w-[260px]"
               >
                 {sessionTitle || '未命名文档'}
               </h1>
@@ -1295,7 +1295,7 @@ export const App: React.FC = () => {
                 type="button"
                 onClick={() => void handleNewSession()}
                 title="新建文档项目"
-                className="press-tactile ml-1 hidden items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-[#525866] hover:bg-black/[0.055] hover:text-[#0F1115] sm:inline-flex"
+                className="press-tactile ml-1 hidden items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-ink-secondary hover:bg-black/[0.055] hover:text-ink sm:inline-flex"
               >
                 <Plus className="h-3.5 w-3.5" />
                 新建
@@ -1333,13 +1333,13 @@ export const App: React.FC = () => {
                   }}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
                     active
-                      ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
-                      : 'text-[#525866] hover:text-[#0F1115]'
+                      ? 'bg-surface text-ink shadow-[var(--shadow-control)]'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
                   <span>{t.label}</span>
                   {typeof t.count === 'number' && t.count > 0 && (
-                    <span className="font-mono text-[10px] tabular-nums text-[#868C98]">
+                    <span className="font-mono text-[10px] tabular-nums text-ink-muted">
                       {t.count}
                     </span>
                   )}
@@ -1359,7 +1359,7 @@ export const App: React.FC = () => {
                 setMemoryDrawerOpen(true);
               }}
               title="查看上下文窗口与 Token 经济性"
-              className="hidden items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] tabular-nums text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] xl:inline-flex"
+              className="hidden items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] tabular-nums text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink xl:inline-flex"
             >
               {contextStats.estimated_tokens.toLocaleString()} tok
             </button>
@@ -1372,9 +1372,9 @@ export const App: React.FC = () => {
               setTemplateModalOpen(true);
             }}
             title="浏览设计模板库"
-            className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] md:inline-flex"
+            className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink md:inline-flex"
           >
-            <LayoutGrid className="h-3.5 w-3.5 text-[#525866]" />
+            <LayoutGrid className="h-3.5 w-3.5 text-ink-secondary" />
             <span>模板</span>
           </button>
 
@@ -1386,9 +1386,9 @@ export const App: React.FC = () => {
               void refreshMemory();
             }}
             title="记忆与上下文"
-            className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] md:inline-flex"
+            className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink md:inline-flex"
           >
-            <Brain className="h-3.5 w-3.5 text-[#525866]" />
+            <Brain className="h-3.5 w-3.5 text-ink-secondary" />
             <span>记忆</span>
           </button>
 
@@ -1400,9 +1400,9 @@ export const App: React.FC = () => {
             }}
             aria-label={`模型设置（当前：${topModelLabel}）`}
             title={`模型设置（当前：${topModelLabel}）`}
-            className="inline-flex h-7 items-center justify-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2 text-[11.5px] font-medium text-[#272B33] transition-colors hover:border-black/[0.16] sm:max-w-[175px]"
+            className="inline-flex h-7 items-center justify-center gap-1.5 rounded-md border border-hairline bg-surface px-2 text-[11.5px] font-medium text-ink transition-colors hover:border-hairline-strong sm:max-w-[175px]"
           >
-            <Cpu className={`h-3.5 w-3.5 shrink-0 ${isDemoProvider ? 'text-[#C2410C]' : 'text-[#047857]'}`} />
+            <Cpu className={`h-3.5 w-3.5 shrink-0 ${isDemoProvider ? 'text-warning' : 'text-success'}`} />
             <span className="hidden truncate font-mono text-[11px] sm:inline">{topModelLabel}</span>
           </button>
 
@@ -1419,7 +1419,7 @@ export const App: React.FC = () => {
                   return next;
                 });
               }}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-black/[0.08] bg-white px-2 text-[11.5px] font-medium text-[#373C47] hover:bg-black/[0.04] lg:hidden"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-hairline bg-surface px-2 text-[11.5px] font-medium text-ink-secondary hover:bg-black/[0.04] lg:hidden"
             >
               <PanelRight className="h-3.5 w-3.5" />
               <span>画布</span>
@@ -1431,7 +1431,7 @@ export const App: React.FC = () => {
               href={activeArtifact.download_url}
               download={activeArtifact.filename}
               aria-label="导出交付文件"
-              className="press-tactile inline-flex h-7 items-center gap-1.5 rounded-md bg-[#0F1115] px-2 text-[12px] font-medium text-white hover:bg-[#23262E] sm:px-2.5"
+              className="press-tactile inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-2 text-[12px] font-medium text-ink-inverse hover:bg-accent sm:px-2.5"
             >
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">导出</span>
@@ -1491,7 +1491,7 @@ export const App: React.FC = () => {
         <div
           className={
             isWorkspaceMode
-              ? 'flex h-full min-w-0 flex-1 flex-col lg:w-[416px] lg:flex-none xl:w-[448px] lg:border-r lg:border-black/[0.08]'
+              ? 'flex h-full min-w-0 flex-1 flex-col lg:w-[416px] lg:flex-none xl:w-[448px] lg:border-r lg:border-hairline'
               : 'flex h-full min-w-0 flex-1 flex-col'
           }
         >
@@ -1642,12 +1642,12 @@ export const App: React.FC = () => {
       {toast && (
         <div className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 animate-toast-in motion-reduce:animate-none">
           <div
-            className={`rounded-full px-4 py-2 text-xs font-medium shadow-[0_8px_24px_-6px_rgba(20,19,17,0.28)] ${
+            className={`rounded-full px-4 py-2 text-xs font-medium shadow-[var(--shadow-popover)] ${
               toast.tone === 'success'
-                ? 'bg-[#1F5C52] text-white'
+                ? 'bg-success text-ink-inverse'
                 : toast.tone === 'error'
-                  ? 'bg-[#B91C1C] text-white'
-                  : 'bg-[#141413] text-[#FCFBFA]'
+                  ? 'bg-danger text-ink-inverse'
+                  : 'bg-ink text-ink-inverse'
             }`}
           >
             {toast.text}

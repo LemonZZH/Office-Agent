@@ -1,27 +1,64 @@
 @import "tailwindcss";
 
+/* ============================================================================
+ * Office-Agent Studio Design System Tokens (Single Source of Truth: /DESIGN.md)
+ * Theme: Cool Stone & Oxblood (冷岩与勃艮第暗红)
+ * To re-theme the entire studio, update /DESIGN.md and this @theme block only.
+ * ========================================================================== */
+@theme {
+  /* Neutral Cool-Stone Surfaces */
+  --color-canvas: #FCFCFB;
+  --color-surface: #FFFFFF;
+  --color-chrome: #F3F3F1;
+  --color-subtle: #ECECE9;
+  --color-stage: #E6E6E2;
+
+  /* Ink Hierarchy */
+  --color-ink: #171616;
+  --color-ink-secondary: #575353;
+  --color-ink-muted: #878282;
+  --color-ink-inverse: #FCFCFB;
+
+  /* Hairlines */
+  --color-hairline: rgba(23, 22, 22, 0.08);
+  --color-hairline-strong: rgba(23, 22, 22, 0.15);
+
+  /* Brand Primary: Oxblood (勃艮第暗红) */
+  --color-accent: #7C2D36;
+  --color-accent-hover: #63222A;
+  --color-accent-soft: #F6ECEE;
+  --color-accent-border: rgba(124, 45, 54, 0.24);
+
+  /* Office Format Tri-Palette (Print-Grade Low Saturation) */
+  --color-pptx: #A84426;
+  --color-pptx-soft: #FBF0EC;
+  --color-docx: #2C4A6E;
+  --color-docx-soft: #EDF2F7;
+  --color-xlsx: #265C47;
+  --color-xlsx-soft: #ECF4F0;
+
+  /* Semantic Status */
+  --color-success: #265C47;
+  --color-success-soft: #ECF4F0;
+  --color-warning: #9A5B13;
+  --color-warning-soft: #FDF6EB;
+  --color-danger: #A92828;
+  --color-danger-soft: #FDF2F2;
+
+  /* Code IDE Surface */
+  --color-code-bg: #151414;
+  --color-code-bar: #1D1C1C;
+}
+
 @layer base {
   :root {
-    /* Pro Desktop Creative Studio Tokens (macOS Keynote / Figma / Linear Light) */
-    --studio-bg: #FFFFFF;
-    --studio-chrome: #F7F7F8;
-    --studio-stage: #ECECEF;
-    --studio-surface: #FFFFFF;
-    --studio-hover: rgba(15, 17, 21, 0.045);
-    --studio-active: rgba(15, 17, 21, 0.075);
-
-    --ink-primary: #0F1115;
-    --ink-secondary: #525866;
-    --ink-muted: #868C98;
-
-    /* Authentic Office Tri-Format Accents */
-    --accent-pptx: #C2410C;
-    --accent-docx: #1D4ED8;
-    --accent-xlsx: #047857;
-    --accent-focus: #1D4ED8;
-
-    --hairline: rgba(15, 17, 21, 0.08);
-    --hairline-strong: rgba(15, 17, 21, 0.14);
+    /* Elevation & Shadow Vocabulary */
+    --shadow-control: 0 1px 2px rgba(23, 22, 22, 0.08);
+    --shadow-composer: 0 2px 14px -3px rgba(23, 22, 22, 0.08), 0 0 0 1px rgba(23, 22, 22, 0.10);
+    --shadow-composer-focus: 0 8px 28px -8px rgba(23, 22, 22, 0.14), 0 0 0 1.5px var(--color-accent);
+    --shadow-popover: 0 12px 36px -8px rgba(23, 22, 22, 0.20), 0 0 0 1px rgba(23, 22, 22, 0.08);
+    --shadow-canvas: 0 20px 50px -15px rgba(23, 22, 22, 0.26), 0 0 0 1px rgba(23, 22, 22, 0.08);
+    --shadow-modal: 0 24px 64px -16px rgba(23, 22, 22, 0.28), 0 0 0 1px rgba(23, 22, 22, 0.08);
 
     /* Fluid Physics Curves (Emil Kowalski / Apple HIG) */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -41,13 +78,13 @@
     height: 100dvh;
     margin: 0;
     padding: 0;
-    background-color: var(--studio-bg);
-    color: var(--ink-primary);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Segoe UI', sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    caret-color: var(--accent-focus);
+    caret-color: var(--color-accent);
   }
 
   code,
@@ -78,23 +115,62 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-focus);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }
 
 /* Tactile pointer-down feedback */
 .press-tactile {
-  transition: transform 130ms var(--ease-out), background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 180ms var(--ease-out);
+  transition:
+    transform 130ms var(--ease-out),
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 180ms var(--ease-out);
 }
 .press-tactile:active:not(:disabled) {
   transform: scale(0.975);
 }
 
+/* Composer elevation helpers (backed by DESIGN.md tokens) */
+.composer-sheet {
+  box-shadow: var(--shadow-composer);
+  transition: box-shadow 160ms var(--ease-out);
+}
+.composer-sheet:focus-within {
+  box-shadow: var(--shadow-composer-focus);
+}
+/* Outer .composer-sheet provides the 1.5px Oxblood focus ring, preventing double rings */
+.composer-sheet textarea:focus-visible {
+  outline-color: transparent;
+}
+
+/* Ink-first primary CTA (hovers to Oxblood per DESIGN.md §2.3 & §7) */
+.studio-cta {
+  background-color: var(--color-ink);
+  color: var(--color-ink-inverse);
+}
+.studio-cta:hover:not(:disabled) {
+  background-color: var(--color-accent);
+}
+.studio-cta:disabled {
+  background-color: var(--color-subtle);
+  color: var(--color-ink-muted);
+}
+
+.studio-cta-danger {
+  background-color: var(--color-danger);
+  color: var(--color-ink-inverse);
+}
+.studio-cta-danger:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+}
+
 /* Subtle architectural drafting mat for slide & page canvas */
 .drafting-stage {
-  background-color: var(--studio-stage);
-  background-image: radial-gradient(rgba(15, 17, 21, 0.065) 1px, transparent 1px);
+  background-color: var(--color-stage);
+  background-image: radial-gradient(rgba(23, 22, 22, 0.065) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -117,12 +193,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(15, 17, 21, 0.14);
+  background: rgba(23, 22, 22, 0.14);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 17, 21, 0.28);
+  background: rgba(23, 22, 22, 0.28);
 }
 
 @keyframes studioModalIn {
@@ -201,7 +277,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .studio-translucent {
-    background-color: var(--studio-chrome) !important;
+    background-color: var(--color-chrome) !important;
     backdrop-filter: none !important;
   }
 }

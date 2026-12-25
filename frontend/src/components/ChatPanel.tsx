@@ -117,8 +117,8 @@ const LaunchpadTemplateThumbnail: React.FC<{ template: StudioTemplate }> = ({ te
 
   if (template.artifact_type === 'docx') {
     return (
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#ECECEF] p-3 shadow-[inset_0_0_0_1px_rgba(15,17,21,0.08)]">
-        <div className="mx-auto flex h-full w-[76%] flex-col rounded bg-white p-3 shadow-[0_4px_14px_-4px_rgba(15,17,21,0.14)]">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-stage p-3 shadow-[inset_0_0_0_1px_rgba(23,22,22,0.08)]">
+        <div className="mx-auto flex h-full w-[76%] flex-col rounded bg-surface p-3 shadow-[0_4px_14px_-4px_rgba(23,22,22,0.14)]">
           <div className="flex items-center justify-between border-b border-black/[0.08] pb-1.5">
             <div className="h-2 w-24 rounded-xs" style={{ backgroundColor: c.primary }} />
             <div className="h-1.5 w-6 rounded-xs" style={{ backgroundColor: c.accent }} />
@@ -161,7 +161,7 @@ const LaunchpadTemplateThumbnail: React.FC<{ template: StudioTemplate }> = ({ te
                 className="h-1.5 rounded-full"
                 style={{
                   width: col === 0 ? '72%' : '52%',
-                  backgroundColor: col === 3 && row > 0 ? c.accent : '#9CA3AF',
+                  backgroundColor: col === 3 && row > 0 ? c.accent : 'var(--color-ink-muted)',
                   opacity: col === 3 && row > 0 ? 0.85 : 0.45,
                 }}
               />
@@ -374,7 +374,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             {uploadingFiles.map((fname, idx) => (
               <div
                 key={`up-${idx}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF4FF] px-2.5 py-1 text-[11.5px] text-[#1D4ED8]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] text-accent"
               >
                 <Loader2 className="h-3 w-3 animate-spin" />
                 正在解析 {fname}...
@@ -384,11 +384,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               <div
                 key={f.id}
                 title={f.summary}
-                className="inline-flex max-w-[240px] items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11.5px] text-[#0F1115]"
+                className="inline-flex max-w-[240px] items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-[11.5px] text-ink"
               >
-                <Paperclip className="h-3 w-3 shrink-0 text-[#525866]" />
+                <Paperclip className="h-3 w-3 shrink-0 text-ink-secondary" />
                 <span className="truncate font-medium">{f.filename}</span>
-                <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#868C98]">
+                <span className="shrink-0 font-mono text-[10px] tabular-nums text-ink-muted">
                   {formatBytes(f.size_bytes)}
                 </span>
                 {((f.palette_hint && f.palette_hint.length > 0) || f.pptx_theme_hint) && (
@@ -399,8 +399,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     title="将该文件的配色与主题提取为可复用模板"
                     className={`ml-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium transition-colors ${
                       extractState[f.id] === 'done'
-                        ? 'bg-[#ECFDF5] text-[#047857]'
-                        : 'bg-black/[0.06] text-[#0F1115] hover:bg-black/[0.1] disabled:opacity-60'
+                        ? 'bg-success-soft text-success'
+                        : 'bg-black/[0.06] text-ink hover:bg-black/[0.1] disabled:opacity-60'
                     }`}
                   >
                     {extractState[f.id] === 'loading' ? (
@@ -419,18 +419,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         )}
 
         {/* Continuous Pure-White Elevated Sheet (Zero Gray Footer Slab) */}
-        <div
-          className={`relative rounded-2xl bg-white transition-shadow duration-150 ${
-            variant === 'launchpad'
-              ? 'shadow-[0_2px_14px_-3px_rgba(15,17,21,0.08),0_0_0_1px_rgba(15,17,21,0.1)] focus-within:shadow-[0_8px_28px_-8px_rgba(15,17,21,0.14),0_0_0_1.5px_#0F1115]'
-              : 'shadow-[0_2px_10px_-3px_rgba(15,17,21,0.06),0_0_0_1px_rgba(15,17,21,0.11)] focus-within:shadow-[0_6px_20px_-6px_rgba(15,17,21,0.12),0_0_0_1.5px_#0F1115]'
-          }`}
-        >
+        <div className="composer-sheet relative rounded-2xl bg-surface">
           {/* Zone 1: Active Context Chips (Only shown when @Target or Template is selected) */}
           {(pinnedTarget || selectedTemplate) && (
             <div className="flex flex-wrap items-center gap-1.5 px-3.5 pt-2.5 pb-0">
               {pinnedTarget && (
-                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#EFF4FF] pl-2.5 pr-1 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
+                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent-soft pl-2.5 pr-1 py-0.5 text-[11px] font-medium text-accent">
                   <Target className="h-3 w-3 shrink-0" />
                   <span className="truncate font-mono">@{pinnedTarget.label}</span>
                   <button
@@ -445,11 +439,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 </span>
               )}
               {selectedTemplate && tplColors && (
-                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#F3F4F6] pl-2 pr-1 py-0.5 text-[11px] font-medium text-[#272B33]">
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-subtle pl-2 pr-1 py-0.5 text-[11px] font-medium text-ink">
                   <button
                     type="button"
                     onClick={onOpenTemplates}
-                    className="inline-flex min-w-0 items-center gap-1.5 hover:text-[#0F1115]"
+                    className="inline-flex min-w-0 items-center gap-1.5 hover:text-accent"
                   >
                     <span className="flex shrink-0 items-center gap-0.5">
                       <span
@@ -467,7 +461,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     type="button"
                     onClick={onClearTemplate}
                     aria-label="清除模板"
-                    className="rounded-full p-0.5 text-[#525866] hover:bg-black/[0.08] hover:text-[#0F1115]"
+                    className="rounded-full p-0.5 text-ink-secondary hover:bg-black/[0.08] hover:text-ink"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -493,7 +487,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     ? '输入主题、粘贴大纲或拖入资料，直接生成 PPT / Word / Excel...'
                     : '输入修改要求，或拖入参考资料...'
               }
-              className={`max-h-36 min-h-[36px] w-full resize-none rounded bg-transparent text-[15px] leading-snug text-[#0F1115] placeholder:text-[#868C98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:text-[13.5px] sm:leading-relaxed ${
+              className={`max-h-36 min-h-[36px] w-full resize-none rounded bg-transparent text-[15px] leading-snug text-ink placeholder:text-ink-muted sm:text-[13.5px] sm:leading-relaxed ${
                 input ? 'overflow-y-auto' : 'overflow-y-hidden'
               }`}
             />
@@ -522,30 +516,30 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 title="上传参考资料（PDF / Word / Excel / PPT / Markdown / 图片）"
                 aria-label="上传参考资料"
-                className="press-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#525866] hover:bg-black/[0.06] hover:text-[#0F1115]"
+                className="press-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-black/[0.06] hover:text-ink"
               >
                 <Paperclip className="h-4 w-4" />
               </button>
 
-              {/* 2. Format Dropdown Picker (Replaces 4 noisy inline buttons) */}
+              {/* 2. Format Dropdown Picker */}
               <div className="relative">
                 <button
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={openMenu === 'format'}
                   onClick={() => setOpenMenu((m) => (m === 'format' ? null : 'format'))}
-                  className="press-tactile inline-flex h-8 items-center gap-1.5 rounded-full bg-[#F3F4F6] px-2.5 text-[12px] font-medium text-[#0F1115] hover:bg-[#E8EAEE]"
+                  className="press-tactile inline-flex h-8 items-center gap-1.5 rounded-full bg-subtle px-2.5 text-[12px] font-medium text-ink hover:bg-stage"
                 >
                   <ArtifactIcon type={artifactType} className={`h-3.5 w-3.5 shrink-0 ${activeFormatMeta.text}`} />
                   <span>{artifactType === 'auto' ? '智能' : activeFormatMeta.short}</span>
-                  <ChevronDown className="h-3 w-3 text-[#868C98]" />
+                  <ChevronDown className="h-3 w-3 text-ink-muted" />
                 </button>
 
                 {openMenu === 'format' && (
                   <div
                     role="menu"
                     aria-label="选择文档格式"
-                    className={`absolute left-0 z-30 w-48 rounded-xl bg-white p-1.5 shadow-[0_12px_36px_-8px_rgba(15,17,21,0.22),0_0_0_1px_rgba(15,17,21,0.08)] animate-modal-in motion-reduce:animate-none ${popoverDirClass}`}
+                    className={`absolute left-0 z-30 w-48 rounded-xl bg-surface p-1.5 shadow-[var(--shadow-popover)] animate-modal-in motion-reduce:animate-none ${popoverDirClass}`}
                   >
                     {(
                       [
@@ -568,17 +562,17 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                             setOpenMenu(null);
                           }}
                           className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
-                            active ? 'bg-[#F3F4F6] text-[#0F1115]' : 'text-[#373C47] hover:bg-[#F7F7F8]'
+                            active ? 'bg-subtle text-ink' : 'text-ink-secondary hover:bg-chrome'
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <ArtifactIcon type={opt.id} className={`h-3.5 w-3.5 shrink-0 ${m.text}`} />
                             <div className="min-w-0">
-                              <div className="truncate text-[12px] font-medium">{opt.label}</div>
-                              <div className="truncate text-[10.5px] text-[#868C98]">{opt.desc}</div>
+                              <div className="truncate text-[12px] font-medium text-ink">{opt.label}</div>
+                              <div className="truncate text-[10.5px] text-ink-muted">{opt.desc}</div>
                             </div>
                           </div>
-                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#0F1115]" />}
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
                         </button>
                       );
                     })}
@@ -586,7 +580,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 )}
               </div>
 
-              {/* 3. Generation Options Popover (Replaces 3 cryptic mystery icons with clear iOS switches) */}
+              {/* 3. Generation Options Popover */}
               <div className="relative">
                 <button
                   type="button"
@@ -595,8 +589,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                   onClick={() => setOpenMenu((m) => (m === 'options' ? null : 'options'))}
                   className={`press-tactile inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors ${
                     activeOptionNames.length > 0
-                      ? 'bg-[#EFF4FF] text-[#1D4ED8] hover:bg-[#E1EBFF]'
-                      : 'text-[#525866] hover:bg-black/[0.05] hover:text-[#0F1115]'
+                      ? 'bg-accent-soft text-accent hover:bg-accent/15'
+                      : 'text-ink-secondary hover:bg-black/[0.05] hover:text-ink'
                   }`}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -607,9 +601,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                   <div
                     role="menu"
                     aria-label="生成选项设置"
-                    className={`absolute left-1/2 z-30 w-[264px] -translate-x-1/2 rounded-xl bg-white p-1.5 shadow-[0_12px_36px_-8px_rgba(15,17,21,0.22),0_0_0_1px_rgba(15,17,21,0.08)] animate-modal-in motion-reduce:animate-none sm:left-0 sm:translate-x-0 ${popoverDirClass}`}
+                    className={`absolute left-1/2 z-30 w-[264px] -translate-x-1/2 rounded-xl bg-surface p-1.5 shadow-[var(--shadow-popover)] animate-modal-in motion-reduce:animate-none sm:left-0 sm:translate-x-0 ${popoverDirClass}`}
                   >
-                    <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-[#868C98]">
+                    <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-ink-muted">
                       生成策略
                     </div>
 
@@ -618,22 +612,22 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                       role="menuitemcheckbox"
                       aria-checked={useReasoner}
                       onClick={onToggleReasoner}
-                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F7F7F8]"
+                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-chrome"
                     >
                       <div className="flex min-w-0 items-start gap-2">
-                        <Brain className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2410C]" />
+                        <Brain className="mt-0.5 h-3.5 w-3.5 shrink-0 text-pptx" />
                         <div className="min-w-0">
-                          <div className="text-[12px] font-medium text-[#0F1115]">R1 深度规划</div>
-                          <div className="text-[10.5px] text-[#868C98]">先推演叙事大纲与推理链</div>
+                          <div className="text-[12px] font-medium text-ink">R1 深度规划</div>
+                          <div className="text-[10.5px] text-ink-muted">先推演叙事大纲与推理链</div>
                         </div>
                       </div>
                       <span
                         className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
-                          useReasoner ? 'bg-[#0F1115]' : 'bg-black/[0.15]'
+                          useReasoner ? 'bg-accent' : 'bg-black/[0.15]'
                         }`}
                       >
                         <span
-                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-2xs transition-transform ${
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-surface shadow-2xs transition-transform ${
                             useReasoner ? 'translate-x-4' : 'translate-x-0.5'
                           }`}
                         />
@@ -645,24 +639,24 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                       role="menuitemcheckbox"
                       aria-checked={enableVisualCritic}
                       onClick={onToggleVisualCritic}
-                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F7F7F8]"
+                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-chrome"
                     >
                       <div className="flex min-w-0 items-start gap-2">
-                        <ScanEye className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                        <ScanEye className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
                         <div className="min-w-0">
-                          <div className="text-[12px] font-medium text-[#0F1115]">视觉审片</div>
-                          <div className="text-[10.5px] text-[#868C98]">
+                          <div className="text-[12px] font-medium text-ink">视觉审片</div>
+                          <div className="text-[10.5px] text-ink-muted">
                             {hasVlmConfigured ? 'VLM 多模态自动巡检排版配色' : '本地启发式巡检排版与留白'}
                           </div>
                         </div>
                       </div>
                       <span
                         className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
-                          enableVisualCritic ? 'bg-[#0F1115]' : 'bg-black/[0.15]'
+                          enableVisualCritic ? 'bg-accent' : 'bg-black/[0.15]'
                         }`}
                       >
                         <span
-                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-2xs transition-transform ${
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-surface shadow-2xs transition-transform ${
                             enableVisualCritic ? 'translate-x-4' : 'translate-x-0.5'
                           }`}
                         />
@@ -674,29 +668,29 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                       role="menuitemcheckbox"
                       aria-checked={requireOutlineApproval}
                       onClick={onToggleOutlineApproval}
-                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F7F7F8]"
+                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-chrome"
                     >
                       <div className="flex min-w-0 items-start gap-2">
-                        <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]" />
+                        <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
                         <div className="min-w-0">
-                          <div className="text-[12px] font-medium text-[#0F1115]">大纲先审</div>
-                          <div className="text-[10.5px] text-[#868C98]">编译前暂停确认或修改大纲</div>
+                          <div className="text-[12px] font-medium text-ink">大纲先审</div>
+                          <div className="text-[10.5px] text-ink-muted">编译前暂停确认或修改大纲</div>
                         </div>
                       </div>
                       <span
                         className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
-                          requireOutlineApproval ? 'bg-[#0F1115]' : 'bg-black/[0.15]'
+                          requireOutlineApproval ? 'bg-accent' : 'bg-black/[0.15]'
                         }`}
                       >
                         <span
-                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-2xs transition-transform ${
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-surface shadow-2xs transition-transform ${
                             requireOutlineApproval ? 'translate-x-4' : 'translate-x-0.5'
                           }`}
                         />
                       </span>
                     </button>
 
-                    <div className="my-1 border-t border-black/[0.06]" />
+                    <div className="my-1 border-t border-hairline" />
 
                     <button
                       type="button"
@@ -704,10 +698,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                         setOpenMenu(null);
                         onOpenTemplates();
                       }}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-[#373C47] transition-colors hover:bg-[#F7F7F8] hover:text-[#0F1115]"
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-ink-secondary transition-colors hover:bg-chrome hover:text-ink"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <LayoutGrid className="h-3.5 w-3.5 text-[#525866]" />
+                        <LayoutGrid className="h-3.5 w-3.5 text-ink-secondary" />
                         {selectedTemplate ? `更换模板 (${selectedTemplate.name})` : '选择设计模板'}
                       </span>
                     </button>
@@ -721,7 +715,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                   type="button"
                   onClick={onOpenTemplates}
                   title="选择设计模板"
-                  className="hidden h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] sm:inline-flex"
+                  className="hidden h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-ink-secondary transition-colors hover:bg-black/[0.05] hover:text-ink sm:inline-flex"
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
                   <span>模板</span>
@@ -736,7 +730,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 onClick={onStopStreaming}
                 title="停止生成"
                 aria-label="停止生成"
-                className="press-tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#C2410C] px-3 text-[12px] font-medium text-white hover:bg-[#9A3412]"
+                className="press-tactile studio-cta-danger inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium"
               >
                 <Square className="h-2.5 w-2.5 fill-current" />
                 停止
@@ -748,7 +742,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 onClick={handleSubmit}
                 title="开始生成 (Enter)"
                 aria-label="发送消息"
-                className="press-tactile inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0F1115] px-3.5 text-[12px] font-medium text-white hover:bg-[#23262E] disabled:bg-[#ECECEF] disabled:text-[#A1A6B0]"
+                className="press-tactile studio-cta inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
               >
                 <span>开始生成</span>
                 <ArrowUp className="h-3.5 w-3.5" />
@@ -760,7 +754,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 onClick={handleSubmit}
                 title="发送 (Enter)"
                 aria-label="发送消息"
-                className="press-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F1115] text-white hover:bg-[#23262E] disabled:bg-[#ECECEF] disabled:text-[#A1A6B0]"
+                className="press-tactile studio-cta flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
               >
                 <ArrowUp className="h-4 w-4" />
               </button>
@@ -781,17 +775,17 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         if (e.currentTarget === e.target) setIsDragging(false);
       }}
       onDrop={handleDrop}
-      className="relative flex h-full min-w-0 flex-1 flex-col bg-white"
+      className="relative flex h-full min-w-0 flex-1 flex-col bg-canvas"
     >
       {/* Drag & Drop Overlay */}
       {isDragging && (
         <div
           onDragLeave={() => setIsDragging(false)}
-          className="pointer-events-none absolute inset-4 z-40 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#1D4ED8]/50 bg-[#EFF4FF]/92 backdrop-blur-xs"
+          className="pointer-events-none absolute inset-4 z-40 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-accent/50 bg-accent-soft/92 backdrop-blur-xs"
         >
-          <UploadCloud className="mb-2 h-8 w-8 text-[#1D4ED8]" />
-          <p className="text-sm font-medium text-[#0F1115]">松手导入参考资料</p>
-          <p className="mt-1 text-xs text-[#525866]">
+          <UploadCloud className="mb-2 h-8 w-8 text-accent" />
+          <p className="text-sm font-medium text-ink">松手导入参考资料</p>
+          <p className="mt-1 text-xs text-ink-secondary">
             PDF、DOCX、XLSX、PPTX、Markdown、CSV 与参考配色图
           </p>
         </div>
@@ -804,14 +798,14 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
            ============================================================== */
         <div className="flex-1 overflow-y-auto">
           {/* Top Architectural Creation Band */}
-          <section className="border-b border-black/[0.07] bg-[#F7F7F8] px-5 py-8 sm:px-10">
+          <section className="border-b border-hairline bg-chrome px-5 py-8 sm:px-10">
             <div className="mx-auto max-w-[1040px]">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-[#0F1115] sm:text-[24px]">
+                  <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-ink sm:text-[24px]">
                     新建演示文稿、方案文档或数据模型
                   </h1>
-                  <p className="mt-1 text-[13px] text-[#525866]">
+                  <p className="mt-1 text-[13px] text-ink-secondary">
                     输入需求或从下方挑选视觉版式直接起草，全程可编辑源码、逐页定稿与版本回滚。
                   </p>
                 </div>
@@ -827,7 +821,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             {recentSessions.length > 0 && onSelectRecentSession && (
               <section>
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#0F1115]">
+                  <h2 className="text-[12.5px] font-semibold tracking-[-0.01em] text-ink">
                     最近编辑的文档
                   </h2>
                 </div>
@@ -843,16 +837,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                         key={sess.id}
                         type="button"
                         onClick={() => onSelectRecentSession(sess.id)}
-                        className="press-tactile group flex items-start gap-2.5 rounded-xl border border-black/[0.08] bg-white p-3 text-left transition-colors hover:border-black/[0.2] hover:bg-[#FAFAFB]"
+                        className="press-tactile group flex items-start gap-2.5 rounded-xl border border-hairline bg-surface p-3 text-left transition-colors hover:border-hairline-strong hover:bg-chrome/60"
                       >
-                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#373C47]">
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-subtle text-ink-secondary">
                           <ArtifactIcon type={bType} className="h-4 w-4" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-[13px] font-medium text-[#0F1115]">
+                          <div className="truncate text-[13px] font-medium text-ink">
                             {sess.title}
                           </div>
-                          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#868C98]">
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
                             <ArtifactBadge type={bType} size="xs" />
                             <span className="inline-flex items-center gap-0.5 tabular-nums">
                               <Clock className="h-2.5 w-2.5" />
@@ -867,11 +861,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               </section>
             )}
 
-            {/* Live Visual Template Gallery (Apple Keynote / Pitch Chooser Style) */}
+            {/* Live Visual Template Gallery */}
             <section>
               <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <h2 className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#0F1115]">
+                  <h2 className="text-[12.5px] font-semibold tracking-[-0.01em] text-ink">
                     从设计模板开始
                   </h2>
                   <div className="inline-flex items-center gap-1 text-[11.5px]">
@@ -889,8 +883,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                         onClick={() => onArtifactTypeChange(tab.id)}
                         className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
                           artifactType === tab.id
-                            ? 'bg-black/[0.07] text-[#0F1115]'
-                            : 'text-[#868C98] hover:text-[#0F1115]'
+                            ? 'bg-accent-soft text-accent'
+                            : 'text-ink-muted hover:text-ink'
                         }`}
                       >
                         {tab.label}
@@ -902,7 +896,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 <button
                   type="button"
                   onClick={onOpenTemplates}
-                  className="text-[12px] font-medium text-[#525866] transition-colors hover:text-[#0F1115]"
+                  className="text-[12px] font-medium text-ink-secondary transition-colors hover:text-accent"
                 >
                   查看全部 {templates.length} 套模板
                 </button>
@@ -914,10 +908,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                   return (
                     <div
                       key={tpl.id}
-                      className={`group flex flex-col overflow-hidden rounded-xl border bg-white p-2.5 transition-[border-color,box-shadow] duration-150 ${
+                      className={`group flex flex-col overflow-hidden rounded-xl border bg-surface p-2.5 transition-[border-color,box-shadow] duration-150 ${
                         isSelected
-                          ? 'border-[#0F1115] shadow-[0_6px_20px_-8px_rgba(15,17,21,0.18)]'
-                          : 'border-black/[0.08] hover:border-black/[0.2] hover:shadow-[0_6px_18px_-8px_rgba(15,17,21,0.12)]'
+                          ? 'border-accent ring-1 ring-accent/25 shadow-[var(--shadow-composer)]'
+                          : 'border-hairline hover:border-hairline-strong hover:shadow-[var(--shadow-composer)]'
                       }`}
                     >
                       <button
@@ -931,10 +925,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
                       <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
                         <div className="min-w-0">
-                          <div className="truncate text-[13px] font-medium text-[#0F1115]">
+                          <div className="truncate text-[13px] font-medium text-ink">
                             {tpl.name}
                           </div>
-                          <div className="mt-0.5 truncate text-[11px] text-[#868C98]">
+                          <div className="mt-0.5 truncate text-[11px] text-ink-muted">
                             {tpl.scenario || tpl.description}
                           </div>
                         </div>
@@ -949,7 +943,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                                 templateId: tpl.id,
                               })
                             }
-                            className="press-tactile rounded-md bg-black/[0.055] px-2 py-1 text-[11px] font-medium text-[#0F1115] opacity-100 transition-opacity hover:bg-[#0F1115] hover:text-white focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-40"
+                            className="press-tactile rounded-md bg-subtle px-2 py-1 text-[11px] font-medium text-ink opacity-100 transition-opacity hover:bg-accent hover:text-ink-inverse focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-40"
                           >
                             示例起草
                           </button>
@@ -973,11 +967,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 if (msg.role === 'user') {
                   return (
                     <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[90%] rounded-xl bg-[#F3F4F6] px-3.5 py-2.5 text-[#0F1115]">
+                      <div className="max-w-[90%] rounded-xl bg-subtle px-3.5 py-2.5 text-ink">
                         {(msg.template_name ||
                           (msg.artifact_type && msg.artifact_type !== 'auto') ||
                           (msg.attached_files && msg.attached_files.length > 0)) && (
-                          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#525866]">
+                          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[10.5px] text-ink-secondary">
                             {msg.artifact_type && msg.artifact_type !== 'auto' && (
                               <ArtifactBadge type={msg.artifact_type} size="xs" />
                             )}
@@ -1050,8 +1044,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     ))}
 
                     {msg.error && (
-                      <div className="my-2.5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-800">
-                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+                      <div className="my-2.5 flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-[12px] text-danger">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" />
                         <div className="min-w-0">
                           <div className="font-medium">执行遇到异常</div>
                           <div className="mt-0.5 whitespace-pre-wrap break-words">
@@ -1062,12 +1056,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     )}
 
                     {msg.content ? (
-                      <div className="text-[13.5px] leading-[1.68] text-[#1F2329]">
+                      <div className="text-[13.5px] leading-[1.68] text-ink">
                         <MarkdownContent content={msg.content} />
                       </div>
                     ) : msg.streaming ? (
-                      <div className="inline-flex items-center gap-2 py-1 text-[12px] text-[#868C98]">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1D4ED8]" />
+                      <div className="inline-flex items-center gap-2 py-1 text-[12px] text-ink-muted">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
                         <span>正在整理交付说明...</span>
                       </div>
                     ) : null}
@@ -1079,7 +1073,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           </div>
 
           {/* Docked Compact Revision Composer */}
-          <div className="shrink-0 border-t border-black/[0.07] bg-white px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="shrink-0 border-t border-hairline bg-canvas px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {renderComposer('copilot')}
           </div>
         </>
