@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Brain,
   Check,
+  ChevronDown,
   Clock,
   LayoutGrid,
   ListChecks,
@@ -11,6 +12,7 @@ import {
   Palette,
   Paperclip,
   ScanEye,
+  SlidersHorizontal,
   Square,
   Target,
   UploadCloud,
@@ -35,6 +37,7 @@ import {
   extractTemplateColors,
   formatBytes,
   formatRelativeTime,
+  getArtifactMeta,
 } from './ArtifactBadge';
 import { InlineArtifactCard } from './InlineArtifactCard';
 import { MemorySuggestionCard } from './MemorySuggestionCard';
@@ -257,10 +260,30 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 }) => {
   const [input, setInput] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'format' | 'options' | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [extractState, setExtractState] = useState<Record<string, 'loading' | 'done'>>({});
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (composerRef.current && !composerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenu]);
 
   const handleExtract = async (f: UploadedFile) => {
     if (extractState[f.id]) return;
@@ -324,257 +347,411 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     return list.slice(0, 9);
   }, [templates, artifactType]);
 
-  // Shared Composer surface (used at top of Launchpad and docked at bottom of Split Copilot)
-  const renderComposer = (variant: 'launchpad' | 'copilot') => (
-    <div>
-      {(files.length > 0 || uploadingFiles.length > 0) && (
-        <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          {uploadingFiles.map((fname, idx) => (
-            <div
-              key={`up-${idx}`}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#EFF4FF] px-2.5 py-1 text-[11.5px] text-[#1D4ED8]"
-            >
-              <Loader2 className="h-3 w-3 animate-spin" />
-              正在解析 {fname}...
-            </div>
-          ))}
-          {files.map((f) => (
-            <div
-              key={f.id}
-              title={f.summary}
-              className="inline-flex max-w-[240px] items-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2.5 py-1 text-[11.5px] text-[#0F1115]"
-            >
-              <Paperclip className="h-3 w-3 shrink-0 text-[#525866]" />
-              <span className="truncate font-medium">{f.filename}</span>
-              <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#868C98]">
-                {formatBytes(f.size_bytes)}
-              </span>
-              {((f.palette_hint && f.palette_hint.length > 0) || f.pptx_theme_hint) && (
-                <button
-                  type="button"
-                  onClick={() => void handleExtract(f)}
-                  disabled={Boolean(extractState[f.id])}
-                  title="将该文件的配色与主题提取为可复用模板"
-                  className={`ml-0.5 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors ${
-                    extractState[f.id] === 'done'
-                      ? 'bg-[#ECFDF5] text-[#047857]'
-                      : 'bg-black/[0.05] text-[#0F1115] hover:bg-black/[0.1] disabled:opacity-60'
-                  }`}
-                >
-                  {extractState[f.id] === 'loading' ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : extractState[f.id] === 'done' ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Palette className="h-3 w-3" />
-                  )}
-                  {extractState[f.id] === 'done' ? '已提取' : '提取模板'}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+  // Shared Signature Composer (Cursor / Linear / Apple-grade: pure white surface, 3 clean left controls + 1 pinned send CTA)
+  const renderComposer = (variant: 'launchpad' | 'copilot') => {
+    const activeFormatMeta = getArtifactMeta(artifactType);
+    const activeOptionNames = [
+      useReasoner ? 'R1' : null,
+      enableVisualCritic ? '审片' : null,
+      requireOutlineApproval ? '先审' : null,
+    ].filter((x): x is string => Boolean(x));
+    const optionsButtonLabel =
+      activeOptionNames.length === 0
+        ? '选项'
+        : activeOptionNames.length === 1
+          ? activeOptionNames[0]
+          : `选项 · ${activeOptionNames.length}`;
+    const popoverDirClass =
+      variant === 'launchpad'
+        ? 'top-full mt-2 origin-top-left'
+        : 'bottom-full mb-2 origin-bottom-left';
+    const tplColors = selectedTemplate ? extractTemplateColors(selectedTemplate) : null;
 
-      <div
-        className={`overflow-hidden rounded-xl bg-white transition-shadow duration-150 ${
-          variant === 'launchpad'
-            ? 'shadow-[0_2px_12px_-2px_rgba(15,17,21,0.08),0_0_0_1px_rgba(15,17,21,0.1)] focus-within:shadow-[0_6px_24px_-6px_rgba(15,17,21,0.12),0_0_0_1.5px_#0F1115]'
-            : 'shadow-[0_0_0_1px_rgba(15,17,21,0.11)] focus-within:shadow-[0_0_0_1.5px_#0F1115]'
-        }`}
-      >
-        {(pinnedTarget || selectedTemplate) && (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-black/[0.06] bg-[#FAFAFB] px-3 py-1.5">
-            {pinnedTarget && (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-[#EFF4FF] pl-2 pr-1 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
-                <Target className="h-3 w-3 shrink-0" />
-                <span className="truncate font-mono">@{pinnedTarget.label}</span>
-                <button
-                  type="button"
-                  onClick={onClearPinnedTarget}
-                  title="取消锚定"
-                  aria-label="取消锚定目标"
-                  className="rounded p-0.5 hover:bg-black/[0.08]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            )}
-            {selectedTemplate && (
-              <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-black/[0.05] pl-2 pr-1 py-0.5 text-[11px] font-medium text-[#373C47]">
-                <button
-                  type="button"
-                  onClick={onOpenTemplates}
-                  className="inline-flex min-w-0 items-center gap-1 hover:underline"
-                >
-                  <LayoutGrid className="h-3 w-3 shrink-0 text-[#525866]" />
-                  <span className="max-w-[160px] truncate">{selectedTemplate.name}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onClearTemplate}
-                  aria-label="清除模板"
-                  className="rounded p-0.5 text-[#525866] hover:bg-black/[0.08] hover:text-[#0F1115]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            )}
+    return (
+      <div ref={composerRef} className="relative">
+        {(files.length > 0 || uploadingFiles.length > 0) && (
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            {uploadingFiles.map((fname, idx) => (
+              <div
+                key={`up-${idx}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF4FF] px-2.5 py-1 text-[11.5px] text-[#1D4ED8]"
+              >
+                <Loader2 className="h-3 w-3 animate-spin" />
+                正在解析 {fname}...
+              </div>
+            ))}
+            {files.map((f) => (
+              <div
+                key={f.id}
+                title={f.summary}
+                className="inline-flex max-w-[240px] items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11.5px] text-[#0F1115]"
+              >
+                <Paperclip className="h-3 w-3 shrink-0 text-[#525866]" />
+                <span className="truncate font-medium">{f.filename}</span>
+                <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#868C98]">
+                  {formatBytes(f.size_bytes)}
+                </span>
+                {((f.palette_hint && f.palette_hint.length > 0) || f.pptx_theme_hint) && (
+                  <button
+                    type="button"
+                    onClick={() => void handleExtract(f)}
+                    disabled={Boolean(extractState[f.id])}
+                    title="将该文件的配色与主题提取为可复用模板"
+                    className={`ml-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium transition-colors ${
+                      extractState[f.id] === 'done'
+                        ? 'bg-[#ECFDF5] text-[#047857]'
+                        : 'bg-black/[0.06] text-[#0F1115] hover:bg-black/[0.1] disabled:opacity-60'
+                    }`}
+                  >
+                    {extractState[f.id] === 'loading' ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : extractState[f.id] === 'done' ? (
+                      <Check className="h-3 w-3" />
+                    ) : (
+                      <Palette className="h-3 w-3" />
+                    )}
+                    {extractState[f.id] === 'done' ? '已提取' : '提取模板'}
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
         )}
 
-        <div className={variant === 'launchpad' ? 'px-3.5 pt-3 pb-2 sm:px-4 sm:pt-3.5' : 'px-3 pt-2.5 pb-1.5'}>
-          <textarea
-            ref={textareaRef}
-            aria-label="输入文档制作或修改需求"
-            enterKeyHint="send"
-            rows={variant === 'launchpad' ? 2 : 1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              pinnedTarget
-                ? `针对 ${pinnedTarget.label} 输入修改要求...`
-                : variant === 'launchpad'
-                  ? '输入主题、粘贴大纲或拖入资料，直接生成 PPT / Word / Excel...'
-                  : '输入修改要求，或拖入参考资料...'
-            }
-            className={`max-h-36 min-h-[36px] w-full resize-none rounded bg-transparent text-[15px] leading-snug text-[#0F1115] placeholder:text-[#868C98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:text-[13.5px] sm:leading-relaxed ${
-              input ? 'overflow-y-auto' : 'overflow-y-hidden'
-            }`}
-          />
-        </div>
-
-        {/* Single-Row Non-Wrapping Footer: Left Scrollable Controls + Right Pinned Modes & Send CTA */}
-        <div className="flex items-center justify-between gap-1.5 border-t border-black/[0.05] bg-[#FAFAFB] px-2 py-1.5 sm:px-2.5 sm:py-2">
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept=".pdf,.docx,.xlsx,.xlsm,.pptx,.md,.txt,.csv,.json,.png,.jpg,.jpeg,.webp"
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  onUploadFiles(e.target.files);
-                  e.target.value = '';
-                }
-              }}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="上传参考资料（PDF / Word / Excel / PPT / Markdown / 图片）"
-              aria-label="上传参考资料"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#525866] transition-colors hover:bg-black/[0.06] hover:text-[#0F1115]"
-            >
-              <Paperclip className="h-3.5 w-3.5" />
-            </button>
-
-            <div className="inline-flex shrink-0 items-center gap-0.5 text-[11px]">
-              {(
-                [
-                  { id: 'auto', label: '智能' },
-                  { id: 'pptx', label: 'PPTX' },
-                  { id: 'docx', label: 'DOCX' },
-                  { id: 'xlsx', label: 'XLSX' },
-                ] as const
-              ).map((m) => {
-                const active = artifactType === m.id;
-                return (
+        {/* Continuous Pure-White Elevated Sheet (Zero Gray Footer Slab) */}
+        <div
+          className={`relative rounded-2xl bg-white transition-shadow duration-150 ${
+            variant === 'launchpad'
+              ? 'shadow-[0_2px_14px_-3px_rgba(15,17,21,0.08),0_0_0_1px_rgba(15,17,21,0.1)] focus-within:shadow-[0_8px_28px_-8px_rgba(15,17,21,0.14),0_0_0_1.5px_#0F1115]'
+              : 'shadow-[0_2px_10px_-3px_rgba(15,17,21,0.06),0_0_0_1px_rgba(15,17,21,0.11)] focus-within:shadow-[0_6px_20px_-6px_rgba(15,17,21,0.12),0_0_0_1.5px_#0F1115]'
+          }`}
+        >
+          {/* Zone 1: Active Context Chips (Only shown when @Target or Template is selected) */}
+          {(pinnedTarget || selectedTemplate) && (
+            <div className="flex flex-wrap items-center gap-1.5 px-3.5 pt-2.5 pb-0">
+              {pinnedTarget && (
+                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#EFF4FF] pl-2.5 pr-1 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
+                  <Target className="h-3 w-3 shrink-0" />
+                  <span className="truncate font-mono">@{pinnedTarget.label}</span>
                   <button
-                    key={m.id}
                     type="button"
-                    onClick={() => onArtifactTypeChange(m.id)}
-                    className={`rounded-md px-1.5 py-1 font-medium transition-colors sm:px-2 ${
-                      active
-                        ? 'bg-[#0F1115] text-white'
-                        : 'text-[#525866] hover:bg-black/[0.05] hover:text-[#0F1115]'
-                    }`}
+                    onClick={onClearPinnedTarget}
+                    title="取消锚定"
+                    aria-label="取消锚定目标"
+                    className="rounded-full p-0.5 hover:bg-black/[0.08]"
                   >
-                    {m.label}
+                    <X className="h-3 w-3" />
                   </button>
-                );
-              })}
+                </span>
+              )}
+              {selectedTemplate && tplColors && (
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#F3F4F6] pl-2 pr-1 py-0.5 text-[11px] font-medium text-[#272B33]">
+                  <button
+                    type="button"
+                    onClick={onOpenTemplates}
+                    className="inline-flex min-w-0 items-center gap-1.5 hover:text-[#0F1115]"
+                  >
+                    <span className="flex shrink-0 items-center gap-0.5">
+                      <span
+                        className="h-2.5 w-2 rounded-[2px] ring-1 ring-black/15"
+                        style={{ backgroundColor: tplColors.bg }}
+                      />
+                      <span
+                        className="h-2.5 w-2 rounded-[2px] ring-1 ring-black/15"
+                        style={{ backgroundColor: tplColors.primary }}
+                      />
+                    </span>
+                    <span className="max-w-[160px] truncate">{selectedTemplate.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClearTemplate}
+                    aria-label="清除模板"
+                    className="rounded-full p-0.5 text-[#525866] hover:bg-black/[0.08] hover:text-[#0F1115]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
             </div>
+          )}
 
-            {!selectedTemplate && (
-              <button
-                type="button"
-                onClick={onOpenTemplates}
-                title="选择设计模板"
-                aria-label="选择设计模板"
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] sm:px-2"
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">模板</span>
-              </button>
-            )}
+          {/* Zone 2: Airy Breathing Textarea */}
+          <div className={variant === 'launchpad' ? 'px-4 pt-3 pb-1.5' : 'px-3.5 pt-2.5 pb-1'}>
+            <textarea
+              ref={textareaRef}
+              aria-label="输入文档制作或修改需求"
+              enterKeyHint="send"
+              rows={variant === 'launchpad' ? 2 : 1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={
+                pinnedTarget
+                  ? `针对 ${pinnedTarget.label} 输入修改要求...`
+                  : variant === 'launchpad'
+                    ? '输入主题、粘贴大纲或拖入资料，直接生成 PPT / Word / Excel...'
+                    : '输入修改要求，或拖入参考资料...'
+              }
+              className={`max-h-36 min-h-[36px] w-full resize-none rounded bg-transparent text-[15px] leading-snug text-[#0F1115] placeholder:text-[#868C98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:text-[13.5px] sm:leading-relaxed ${
+                input ? 'overflow-y-auto' : 'overflow-y-hidden'
+              }`}
+            />
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-            <button
-              type="button"
-              onClick={onToggleReasoner}
-              aria-pressed={useReasoner}
-              aria-label="切换 R1 深度规划"
-              title="启用 DeepSeek-R1 深度规划与推理链展示"
-              className={`inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors ${
-                useReasoner
-                  ? 'bg-[#FFF3ED] text-[#C2410C]'
-                  : 'text-[#666D7C] hover:bg-black/[0.05] hover:text-[#0F1115]'
-              }`}
-            >
-              <Brain className="h-3.5 w-3.5" />
-              <span className={variant === 'copilot' ? 'hidden xl:inline' : 'hidden sm:inline'}>R1</span>
-            </button>
+          {/* Zone 3: Ultra-Clean Action Bar (3 Crisp Left Controls + 1 Right-Pinned Send CTA) */}
+          <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
+            <div className="flex items-center gap-1">
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept=".pdf,.docx,.xlsx,.xlsm,.pptx,.md,.txt,.csv,.json,.png,.jpg,.jpeg,.webp"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files.length > 0) {
+                    onUploadFiles(e.target.files);
+                    e.target.value = '';
+                  }
+                }}
+                className="hidden"
+              />
 
-            <button
-              type="button"
-              onClick={onToggleVisualCritic}
-              aria-pressed={enableVisualCritic}
-              aria-label="切换视觉审片"
-              title={
-                hasVlmConfigured
-                  ? '渲染后启用多模态视觉审查官（VLM）巡检排版与配色'
-                  : '渲染后启用本地启发式视觉审片'
-              }
-              className={`inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors ${
-                enableVisualCritic
-                  ? 'bg-[#ECFDF5] text-[#047857]'
-                  : 'text-[#666D7C] hover:bg-black/[0.05] hover:text-[#0F1115]'
-              }`}
-            >
-              <ScanEye className="h-3.5 w-3.5" />
-              <span className={variant === 'copilot' ? 'hidden xl:inline' : 'hidden sm:inline'}>审片</span>
-            </button>
+              {/* 1. Attach File */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="上传参考资料（PDF / Word / Excel / PPT / Markdown / 图片）"
+                aria-label="上传参考资料"
+                className="press-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#525866] hover:bg-black/[0.06] hover:text-[#0F1115]"
+              >
+                <Paperclip className="h-4 w-4" />
+              </button>
 
-            <button
-              type="button"
-              onClick={onToggleOutlineApproval}
-              aria-pressed={requireOutlineApproval}
-              aria-label="切换大纲先审"
-              title="大纲先审：生成大纲后暂停确认再编译"
-              className={`inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors ${
-                requireOutlineApproval
-                  ? 'bg-[#FEF3C7] text-[#92400E]'
-                  : 'text-[#666D7C] hover:bg-black/[0.05] hover:text-[#0F1115]'
-              }`}
-            >
-              <ListChecks className="h-3.5 w-3.5" />
-              <span className={variant === 'copilot' ? 'hidden xl:inline' : 'hidden sm:inline'}>先审</span>
-            </button>
+              {/* 2. Format Dropdown Picker (Replaces 4 noisy inline buttons) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={openMenu === 'format'}
+                  onClick={() => setOpenMenu((m) => (m === 'format' ? null : 'format'))}
+                  className="press-tactile inline-flex h-8 items-center gap-1.5 rounded-full bg-[#F3F4F6] px-2.5 text-[12px] font-medium text-[#0F1115] hover:bg-[#E8EAEE]"
+                >
+                  <ArtifactIcon type={artifactType} className={`h-3.5 w-3.5 shrink-0 ${activeFormatMeta.text}`} />
+                  <span>{artifactType === 'auto' ? '智能' : activeFormatMeta.short}</span>
+                  <ChevronDown className="h-3 w-3 text-[#868C98]" />
+                </button>
 
+                {openMenu === 'format' && (
+                  <div
+                    role="menu"
+                    aria-label="选择文档格式"
+                    className={`absolute left-0 z-30 w-48 rounded-xl bg-white p-1.5 shadow-[0_12px_36px_-8px_rgba(15,17,21,0.22),0_0_0_1px_rgba(15,17,21,0.08)] animate-modal-in motion-reduce:animate-none ${popoverDirClass}`}
+                  >
+                    {(
+                      [
+                        { id: 'auto', label: '智能判断', desc: '按需求自动匹配格式' },
+                        { id: 'pptx', label: 'PPTX 演示文稿', desc: '16:9 高清幻灯片与动效' },
+                        { id: 'docx', label: 'DOCX 方案文档', desc: '含目录、表格与插图' },
+                        { id: 'xlsx', label: 'XLSX 数据表格', desc: '多表联动公式与图表' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = artifactType === opt.id;
+                      const m = getArtifactMeta(opt.id);
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => {
+                            onArtifactTypeChange(opt.id);
+                            setOpenMenu(null);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                            active ? 'bg-[#F3F4F6] text-[#0F1115]' : 'text-[#373C47] hover:bg-[#F7F7F8]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <ArtifactIcon type={opt.id} className={`h-3.5 w-3.5 shrink-0 ${m.text}`} />
+                            <div className="min-w-0">
+                              <div className="truncate text-[12px] font-medium">{opt.label}</div>
+                              <div className="truncate text-[10.5px] text-[#868C98]">{opt.desc}</div>
+                            </div>
+                          </div>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#0F1115]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Generation Options Popover (Replaces 3 cryptic mystery icons with clear iOS switches) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={openMenu === 'options'}
+                  onClick={() => setOpenMenu((m) => (m === 'options' ? null : 'options'))}
+                  className={`press-tactile inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors ${
+                    activeOptionNames.length > 0
+                      ? 'bg-[#EFF4FF] text-[#1D4ED8] hover:bg-[#E1EBFF]'
+                      : 'text-[#525866] hover:bg-black/[0.05] hover:text-[#0F1115]'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                  <span>{optionsButtonLabel}</span>
+                </button>
+
+                {openMenu === 'options' && (
+                  <div
+                    role="menu"
+                    aria-label="生成选项设置"
+                    className={`absolute left-1/2 z-30 w-[264px] -translate-x-1/2 rounded-xl bg-white p-1.5 shadow-[0_12px_36px_-8px_rgba(15,17,21,0.22),0_0_0_1px_rgba(15,17,21,0.08)] animate-modal-in motion-reduce:animate-none sm:left-0 sm:translate-x-0 ${popoverDirClass}`}
+                  >
+                    <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-[#868C98]">
+                      生成策略
+                    </div>
+
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={useReasoner}
+                      onClick={onToggleReasoner}
+                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F7F7F8]"
+                    >
+                      <div className="flex min-w-0 items-start gap-2">
+                        <Brain className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2410C]" />
+                        <div className="min-w-0">
+                          <div className="text-[12px] font-medium text-[#0F1115]">R1 深度规划</div>
+                          <div className="text-[10.5px] text-[#868C98]">先推演叙事大纲与推理链</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
+                          useReasoner ? 'bg-[#0F1115]' : 'bg-black/[0.15]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-2xs transition-transform ${
+                            useReasoner ? 'translate-x-4' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={enableVisualCritic}
+                      onClick={onToggleVisualCritic}
+                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F7F7F8]"
+                    >
+                      <div className="flex min-w-0 items-start gap-2">
+                        <ScanEye className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                        <div className="min-w-0">
+                          <div className="text-[12px] font-medium text-[#0F1115]">视觉审片</div>
+                          <div className="text-[10.5px] text-[#868C98]">
+                            {hasVlmConfigured ? 'VLM 多模态自动巡检排版配色' : '本地启发式巡检排版与留白'}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
+                          enableVisualCritic ? 'bg-[#0F1115]' : 'bg-black/[0.15]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-2xs transition-transform ${
+                            enableVisualCritic ? 'translate-x-4' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={requireOutlineApproval}
+                      onClick={onToggleOutlineApproval}
+                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F7F7F8]"
+                    >
+                      <div className="flex min-w-0 items-start gap-2">
+                        <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]" />
+                        <div className="min-w-0">
+                          <div className="text-[12px] font-medium text-[#0F1115]">大纲先审</div>
+                          <div className="text-[10.5px] text-[#868C98]">编译前暂停确认或修改大纲</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
+                          requireOutlineApproval ? 'bg-[#0F1115]' : 'bg-black/[0.15]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-2xs transition-transform ${
+                            requireOutlineApproval ? 'translate-x-4' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </span>
+                    </button>
+
+                    <div className="my-1 border-t border-black/[0.06]" />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onOpenTemplates();
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-[#373C47] transition-colors hover:bg-[#F7F7F8] hover:text-[#0F1115]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <LayoutGrid className="h-3.5 w-3.5 text-[#525866]" />
+                        {selectedTemplate ? `更换模板 (${selectedTemplate.name})` : '选择设计模板'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Template trigger on wider viewports when no template is selected */}
+              {!selectedTemplate && (
+                <button
+                  type="button"
+                  onClick={onOpenTemplates}
+                  title="选择设计模板"
+                  className="hidden h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] sm:inline-flex"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span>模板</span>
+                </button>
+              )}
+            </div>
+
+            {/* Right: Tactile Primary Send / Stop Button (Always Pinned Bottom-Right) */}
             {isStreaming ? (
               <button
                 type="button"
                 onClick={onStopStreaming}
                 title="停止生成"
                 aria-label="停止生成"
-                className="press-tactile ml-1 inline-flex h-7 items-center gap-1 rounded-md bg-[#C2410C] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#9A3412]"
+                className="press-tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#C2410C] px-3 text-[12px] font-medium text-white hover:bg-[#9A3412]"
               >
                 <Square className="h-2.5 w-2.5 fill-current" />
                 停止
+              </button>
+            ) : variant === 'launchpad' ? (
+              <button
+                type="button"
+                disabled={!input.trim()}
+                onClick={handleSubmit}
+                title="开始生成 (Enter)"
+                aria-label="发送消息"
+                className="press-tactile inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0F1115] px-3.5 text-[12px] font-medium text-white hover:bg-[#23262E] disabled:bg-[#ECECEF] disabled:text-[#A1A6B0]"
+              >
+                <span>开始生成</span>
+                <ArrowUp className="h-3.5 w-3.5" />
               </button>
             ) : (
               <button
@@ -583,17 +760,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 onClick={handleSubmit}
                 title="发送 (Enter)"
                 aria-label="发送消息"
-                className="press-tactile ml-1 inline-flex h-7 items-center justify-center gap-1 rounded-md bg-[#0F1115] px-2 text-[11.5px] font-medium text-white hover:bg-[#23262E] disabled:bg-black/[0.12] disabled:text-white/80 sm:px-2.5"
+                className="press-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F1115] text-white hover:bg-[#23262E] disabled:bg-[#ECECEF] disabled:text-[#A1A6B0]"
               >
-                {variant === 'launchpad' ? <span className="hidden sm:inline">开始生成</span> : null}
-                <ArrowUp className="h-3.5 w-3.5" />
+                <ArrowUp className="h-4 w-4" />
               </button>
             )}
           </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <main
