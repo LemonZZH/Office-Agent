@@ -581,9 +581,19 @@ export async function getHealth(): Promise<HealthResponse> {
   return request<HealthResponse>('/health');
 }
 
+function unwrapProviderConfig(data: Record<string, unknown>): Record<string, unknown> {
+  if (typeof data.provider === 'object' && data.provider !== null) {
+    return data.provider as Record<string, unknown>;
+  }
+  if (typeof data.config === 'object' && data.config !== null) {
+    return data.config as Record<string, unknown>;
+  }
+  return data;
+}
+
 export async function getModelSettings(): Promise<ProviderConfig> {
   const data = await request<Record<string, unknown>>('/settings/model');
-  const inner = (data.provider ?? data.config ?? data) as Record<string, unknown>;
+  const inner = unwrapProviderConfig(data);
   return {
     mode: String(inner.mode ?? inner.provider ?? 'demo'),
     model: String(inner.model ?? 'deepseek-chat'),
@@ -610,7 +620,7 @@ export async function updateModelSettings(payload: ModelSettingsPayload): Promis
     method: 'PUT',
     body: JSON.stringify(payload),
   });
-  const inner = (data.provider ?? data.config ?? data) as Record<string, unknown>;
+  const inner = unwrapProviderConfig(data);
   return {
     mode: String(inner.mode ?? inner.provider ?? payload.mode ?? 'demo'),
     model: String(inner.model ?? payload.model ?? 'deepseek-chat'),

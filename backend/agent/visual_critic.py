@@ -656,6 +656,7 @@ async def vlm_visual_review(
     priority_pages: Sequence[int] | None = None,
     timeout: float = 45.0,
     client: httpx.AsyncClient | None = None,
+    _max_edge: int = 960,
 ) -> dict[str, Any]:
     """Invoke an OpenAI-compatible Vision LLM to critique rendered page previews.
 
@@ -691,7 +692,7 @@ async def vlm_visual_review(
         if not img_path.is_file() or img_path.stat().st_size == 0:
             continue
         try:
-            b64 = encode_preview_jpeg_b64(img_path, max_edge=960, quality=76)
+            b64 = encode_preview_jpeg_b64(img_path, max_edge=_max_edge, quality=74 if _max_edge <= 512 else 76)
         except Exception:
             continue
         encoded_pages += 1
@@ -729,12 +730,29 @@ async def vlm_visual_review(
                 response = await owned_client.post(endpoint, headers=headers, json=payload)
 
         if response.status_code >= 400:
-            err_body = (response.text or "").strip().replace("\n", " ")[:120]
+            err_body = (response.text or "").strip().replace("\n", " ")[:180]
+            low_err = err_body.lower()
+            if (
+                response.status_code == 400
+                and (max_pages > 1 or _max_edge > 512)
+                and any(tok in low_err for tok in ("context", "exceed", "too many tokens", "token"))
+            ):
+                return await vlm_visual_review(
+                    paths,
+                    artifact_type=artifact_type,
+                    title=title,
+                    vision_cfg=vision_cfg,
+                    max_pages=1,
+                    priority_pages=priority_pages,
+                    timeout=timeout,
+                    client=client,
+                    _max_edge=512,
+                )
             return _fallback_with_note(
                 paths,
                 artifact_type,
                 model,
-                f"HTTP {response.status_code}: {err_body or '请求失败'}",
+                f"HTTP {response.status_code}: {err_body[:120] or '请求失败'}",
             )
 
         data = response.json()

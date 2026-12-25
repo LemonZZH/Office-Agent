@@ -379,12 +379,13 @@ class OpenAICompatibleProvider(BaseLLMProvider):
                 }
         except Exception as exc:
             latency_ms = int((time.perf_counter() - started) * 1000)
+            detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
             return {
                 "ok": False,
                 "provider": self.provider_name,
                 "model": target_model,
                 "latency_ms": latency_ms,
-                "message": f"连接失败：{exc}",
+                "message": f"连接失败：{detail}",
             }
 
 

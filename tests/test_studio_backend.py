@@ -3524,5 +3524,99 @@ class TestContextualPinningAndBYOPptxTheme(unittest.TestCase, _IsolatedStudioMix
         self.assertIsNone(extract_pptx_theme_hint(tmp))
 
 
+class TestLiveBugfixRegressions(unittest.TestCase):
+    """Regressions for real bugs discovered during live DeepSeek + Windows LM Studio E2E testing."""
+
+    def test_vlm_visual_review_compact_retry_on_context_limit(self) -> None:
+        from PIL import Image
+        from backend.agent.visual_critic import vlm_visual_review
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            imgs = []
+            for idx in range(3):
+                p = Path(tmpdir) / f"slide-{idx + 1:02d}.png"
+                Image.new("RGB", (1280, 720), (30 + idx * 40, 60, 120)).save(p)
+                imgs.append(p)
+
+            calls: list[dict[str, Any]] = []
+
+            class _Resp:
+                def __init__(self, status_code: int, text: str = "", payload: dict[str, Any] | None = None) -> None:
+                    self.status_code = status_code
+                    self.text = text
+                    self._payload = payload or {}
+
+                def json(self) -> dict[str, Any]:
+                    return self._payload
+
+            class _Client:
+                async def post(self, url: str, *, headers: dict[str, str], json: dict[str, Any], timeout: float):
+                    calls.append(json)
+                    if len(calls) == 1:
+                        return _Resp(400, "request (2508 tokens) exceeds the available context size (2048 tokens)")
+                    return _Resp(
+                        200,
+                        payload={
+                            "choices": [
+                                {
+                                    "message": {
+                                        "content": '{"verdict":"pass","score":9.2,"summary":"compact retry ok","issues":[]}'
+                                    }
+                                }
+                            ]
+                        },
+                    )
+
+            review = asyncio.run(
+                vlm_visual_review(
+                    imgs,
+                    artifact_type="pptx",
+                    title="Context Limit Regression",
+                    vision_cfg={
+                        "enabled": True,
+                        "base_url": "http://192.168.1.253:12345/v1",
+                        "model": "qwen2.5-vl-7b-instruct",
+                        "api_key": "lm-studio",
+                    },
+                    max_pages=3,
+                    client=_Client(),
+                )
+            )
+            self.assertEqual(len(calls), 2)
+            first_imgs = [c for c in calls[0]["messages"][1]["content"] if c.get("type") == "image_url"]
+            retry_imgs = [c for c in calls[1]["messages"][1]["content"] if c.get("type") == "image_url"]
+            self.assertEqual(len(first_imgs), 3)
+            self.assertEqual(len(retry_imgs), 1)
+            self.assertEqual(review["mode"], "vlm")
+            self.assertEqual(review["verdict"], "pass")
+            self.assertEqual(review["pages_reviewed"], 1)
+            self.assertAlmostEqual(review["score"], 9.2, places=1)
+
+    def test_provider_test_connection_formats_empty_timeout_exception(self) -> None:
+        import httpx
+
+        provider = OpenAICompatibleProvider(
+            api_key="test-key",
+            base_url="http://127.0.0.1:12345/v1",
+            default_model="qwen2.5-vl-7b-instruct",
+        )
+
+        class _TimeoutClient:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return None
+
+            async def post(self, *args, **kwargs):
+                raise httpx.ReadTimeout("")
+
+        with patch("backend.llm.provider.httpx.AsyncClient", return_value=_TimeoutClient()):
+            res = asyncio.run(provider.test_connection())
+        self.assertFalse(res["ok"])
+        self.assertIn("ReadTimeout", res["message"])
+        self.assertNotEqual(res["message"], "连接失败：")
+
+
 if __name__ == "__main__":
     unittest.main()
