@@ -3,13 +3,13 @@ import {
   Brain,
   Cpu,
   LayoutGrid,
-  MessageSquarePlus,
-  PanelLeftClose,
+  Plus,
   Settings,
   Trash2,
+  X,
 } from 'lucide-react';
 import type { ProviderConfig, SessionSummary } from '../types/studio';
-import { ArtifactBadge, formatRelativeTime } from './ArtifactBadge';
+import { ArtifactIcon, formatRelativeTime, getArtifactMeta } from './ArtifactBadge';
 
 interface SidebarProps {
   sessions: SessionSummary[];
@@ -26,6 +26,10 @@ interface SidebarProps {
   onCloseMobile?: () => void;
 }
 
+/**
+ * Collapsible Studio Projects / Documents Drawer (macOS / Figma file browser style).
+ * Replaces the permanent ChatGPT-style history sidebar so the Document Stage leads the viewport.
+ */
 export const Sidebar: React.FC<SidebarProps> = ({
   sessions,
   activeSessionId,
@@ -40,92 +44,77 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSettings,
   onCloseMobile,
 }) => {
-  const isDemo = !provider || provider.mode === 'demo' || !provider.has_api_key;
+  const isDemo = !provider || provider.mode === 'demo';
   const modelLabel = isDemo
-    ? '本地演示模式 · Demo'
+    ? 'Demo 演示模式'
     : `${provider.model || 'deepseek-chat'}`;
 
   return (
-    <aside className="flex h-full w-[268px] shrink-0 flex-col border-r border-[#E7E5E0] bg-[#F5F3EE]">
-      {/* Brand Header */}
-      <div className="border-b border-[#E7E5E0] px-4 pb-3.5 pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#255E57] text-white shadow-xs">
-              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="4" width="18" height="12" rx="2" />
-                <path d="M8 20h8M12 16v4" />
-                <path d="M7 9h4M7 12h7" strokeLinecap="round" />
-                <circle cx="16.5" cy="9.5" r="1.5" fill="currentColor" stroke="none" />
-              </svg>
-            </div>
-            <div>
-              <div className="text-[14px] font-bold tracking-tight text-[#18181B]">
-                Office-Agent Studio
-              </div>
-              <div className="text-[10.5px] font-medium text-[#6B7280]">
-                PPT · Word · Excel 创作室
-              </div>
-            </div>
-          </div>
+    <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-black/[0.08] bg-[#F7F7F8]">
+      {/* Drawer Header */}
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-black/[0.07] px-3.5">
+        <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#0F1115]">
+          所有文档项目
+        </span>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={onNewSession}
+            title="新建文档项目"
+            aria-label="新建对话"
+            className="press-tactile inline-flex h-7 items-center gap-1 rounded-md bg-[#0F1115] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#23262E]"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" />
+            <span>新建</span>
+          </button>
           {onCloseMobile && (
             <button
               type="button"
               onClick={onCloseMobile}
-              className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#EAE7DF] lg:hidden"
+              className="rounded-md p-1.5 text-[#525866] hover:bg-black/[0.06] hover:text-[#0F1115]"
               aria-label="收起侧栏"
             >
-              <PanelLeftClose className="h-4 w-4" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
+      </div>
 
-        {/* Live Model / Mode Pill */}
+      {/* Model Connection Row */}
+      <div className="border-b border-black/[0.06] px-2.5 py-2">
         <button
           type="button"
-          onClick={onOpenSettings}
-          title="点击切换模型或配置 DeepSeek API Key"
-          className="mt-3 flex w-full items-center justify-between gap-2 rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-left text-[11.5px] transition-colors hover:border-[#255E57]/40 hover:bg-[#FAF9F6]"
+          onClick={() => {
+            onOpenSettings();
+            onCloseMobile?.();
+          }}
+          title="点击切换模型或配置接口"
+          className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[11px] text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            <span
-              className={`h-2 w-2 shrink-0 rounded-full ${
-                isDemo ? 'bg-[#C26B3F]' : 'bg-[#255E57]'
-              }`}
-            />
-            <span className="truncate font-mono text-[11px] font-medium text-[#27272A]">
-              {modelLabel}
-            </span>
+            <Cpu className={`h-3.5 w-3.5 shrink-0 ${isDemo ? 'text-[#C2410C]' : 'text-[#047857]'}`} />
+            <span className="truncate font-mono">{modelLabel}</span>
           </span>
-          <Cpu className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
-        </button>
-
-        {/* New Chat Button */}
-        <button
-          type="button"
-          onClick={onNewSession}
-          className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#255E57] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4B45]"
-        >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
-          新建对话
+          <span className="shrink-0 text-[10.5px] text-[#868C98]">
+            {isDemo ? 'Demo' : '已连接'}
+          </span>
         </button>
       </div>
 
-      {/* Session List */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-3">
-        <div className="mb-1.5 flex items-center justify-between px-2 text-[10.5px] font-semibold uppercase tracking-wider text-[#6B7280]">
-          <span>历史会话</span>
-          <span className="font-mono">{sessions.length}</span>
+      {/* Document Projects List */}
+      <div className="flex-1 overflow-y-auto px-2 py-2.5">
+        <div className="mb-1.5 flex items-center justify-between px-2 text-[11px] font-medium text-[#868C98]">
+          <span>最近文档</span>
+          <span className="font-mono tabular-nums">{sessions.length}</span>
         </div>
 
         {sessions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#DFDDD6] bg-white/50 px-3 py-6 text-center text-xs text-[#6B7280]">
-            还没有对话记录
-            <br />
-            <span className="text-[11px]">点击上方「新建对话」开始创作</span>
+          <div className="px-2.5 py-8 text-[12px] leading-relaxed text-[#868C98]">
+            暂无历史项目，点击右上角「新建」开始制作 PPT、Word 或 Excel。
           </div>
         ) : (
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             {sessions.map((session) => {
               const active = session.id === activeSessionId;
               const badgeType =
@@ -133,6 +122,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 (session.artifact_type && session.artifact_type !== 'auto'
                   ? session.artifact_type
                   : null);
+              const meta = badgeType ? getArtifactMeta(badgeType) : null;
 
               return (
                 <div
@@ -150,38 +140,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onCloseMobile?.();
                     }
                   }}
-                  className={`group relative flex cursor-pointer items-start justify-between gap-2 rounded-xl border px-2.5 py-2 transition-all ${
+                  className={`group flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition-colors ${
                     active
-                      ? 'border-[#255E57]/35 bg-white shadow-[0_1px_3px_rgba(37,94,87,0.08)]'
-                      : 'border-transparent hover:border-[#E7E5E0] hover:bg-white/70'
+                      ? 'bg-black/[0.07] text-[#0F1115]'
+                      : 'text-[#373C47] hover:bg-black/[0.04] hover:text-[#0F1115]'
                   }`}
                 >
-                  {active && (
-                    <span className="absolute left-0 top-2.5 bottom-2.5 w-0.5 rounded-r bg-[#255E57]" />
-                  )}
-                  <div className="min-w-0 flex-1 pl-0.5">
-                    <div
-                      className={`truncate text-[12.5px] leading-snug ${
-                        active ? 'font-semibold text-[#18181B]' : 'font-medium text-[#27272A]'
-                      }`}
-                    >
-                      {session.title || '新建对话'}
-                    </div>
-                    <div className="mt-1 flex items-center gap-1.5">
-                      {badgeType && <ArtifactBadge type={badgeType} size="xs" />}
-                      <span className="text-[10.5px] text-[#6B7280]">
-                        {formatRelativeTime(session.updated_at || session.created_at)}
-                      </span>
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                    <span className={`mt-0.5 shrink-0 ${meta ? meta.text : 'text-[#868C98]'}`}>
+                      <ArtifactIcon type={badgeType} className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div
+                        title={session.title || '未命名文档'}
+                        className={`truncate text-[13px] leading-snug ${
+                          active ? 'font-semibold text-[#0F1115]' : 'font-normal'
+                        }`}
+                      >
+                        {session.title || '未命名文档'}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#868C98]">
+                        {meta && <span className="font-mono text-[10px]">{meta.short}</span>}
+                        {meta && <span aria-hidden="true">·</span>}
+                        <span className="truncate tabular-nums">
+                          {formatRelativeTime(session.updated_at || session.created_at)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <button
                     type="button"
-                    title="删除对话"
+                    title="删除项目"
+                    aria-label={`删除项目 ${session.title || '未命名文档'}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDeleteSession(session.id);
                     }}
-                    className="mt-0.5 rounded-md p-1 text-[#9CA3AF] opacity-0 transition hover:bg-red-50 hover:text-red-600 group-hover:opacity-100"
+                    className="shrink-0 rounded-md p-1 text-[#868C98] opacity-0 transition-opacity hover:bg-red-500/10 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -192,21 +187,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Bottom Studio Navigation */}
-      <div className="space-y-1 border-t border-[#E7E5E0] bg-[#F5F3EE] p-2.5">
+      {/* Bottom Workspace Utilities */}
+      <div className="space-y-0.5 border-t border-black/[0.07] p-2">
         <button
           type="button"
           onClick={() => {
             onOpenTemplates();
             onCloseMobile?.();
           }}
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#27272A] transition-colors hover:bg-white hover:text-[#18181B]"
+          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
         >
           <span className="inline-flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-[#255E57]" />
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
             模板库
           </span>
-          <span className="rounded-full bg-[#E7E5E0]/80 px-1.5 py-0.5 font-mono text-[10px] text-[#52525B]">
+          <span className="font-mono text-[11px] tabular-nums text-[#868C98]">
             {templateCount}
           </span>
         </button>
@@ -217,14 +212,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onOpenMemory();
             onCloseMobile?.();
           }}
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#27272A] transition-colors hover:bg-white hover:text-[#18181B]"
+          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
         >
           <span className="inline-flex items-center gap-2">
-            <Brain className="h-4 w-4 text-[#C26B3F]" />
+            <Brain className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
             记忆与上下文
           </span>
           {memoryCount > 0 && (
-            <span className="rounded-full bg-[#FBF1EB] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#B25429]">
+            <span className="font-mono text-[11px] tabular-nums text-[#868C98]">
               {memoryCount}
             </span>
           )}
@@ -236,13 +231,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onOpenSettings();
             onCloseMobile?.();
           }}
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#27272A] transition-colors hover:bg-white hover:text-[#18181B]"
+          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
         >
           <span className="inline-flex items-center gap-2">
-            <Settings className="h-4 w-4 text-[#6B7280]" />
+            <Settings className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
             模型设置
           </span>
-          <span className="text-[10.5px] text-[#6B7280]">
+          <span className="text-[11px] text-[#868C98]">
             {isDemo ? 'Demo' : '已连接'}
           </span>
         </button>

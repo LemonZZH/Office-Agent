@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Brain,
+  Cpu,
+  Download,
+  FolderOpen,
+  LayoutGrid,
+  PanelRight,
+  Plus,
+} from 'lucide-react';
+import {
   addMemoryPreference,
   compactSession,
   createSession,
@@ -447,7 +456,7 @@ export const App: React.FC = () => {
             break;
           }
           case 'error': {
-            const msg = String(d.message ?? '生成过程中发生错误');
+            const msg = String(d.message ?? '文档生成中断，请检查模型设置或网络连接后重试');
             const detail = typeof d.detail === 'string' ? `\n${d.detail}` : '';
             patchAssistant((m) => ({
               ...m,
@@ -1213,42 +1222,233 @@ export const App: React.FC = () => {
         /(localhost|127\.0\.0\.1|192\.168\.)/i.test(provider.vision_base_url ?? '')),
   );
 
-  return (
-    <div className="flex h-full w-full overflow-hidden bg-[#FAF9F6] text-[#18181B]">
-      {/* Desktop Left Sidebar */}
-      <div className="hidden h-full lg:block">
-        <Sidebar
-          sessions={sessions}
-          activeSessionId={activeSessionId}
-          provider={provider}
-          templateCount={templates.length}
-          memoryCount={memory?.preferences.length ?? 0}
-          onNewSession={handleNewSession}
-          onSelectSession={(id) => void loadSessionDetail(id)}
-          onDeleteSession={(id) => void handleDeleteSession(id)}
-          onOpenTemplates={() => {
-            setTemplateModalMode('browse');
-            setTemplateModalOpen(true);
-          }}
-          onOpenMemory={() => {
-            setMemoryDrawerTab('preferences');
-            setMemoryDrawerOpen(true);
-            void refreshMemory();
-          }}
-          onOpenSettings={() => {
-            setSettingsModalOpen(true);
-            void refreshHealth();
-          }}
-        />
-      </div>
+  const isDemoProvider = !provider || provider.mode === 'demo';
+  const topModelLabel = isDemoProvider
+    ? 'Demo'
+    : provider.model || 'deepseek-chat';
+  const isWorkspaceMode = messages.length > 0;
+  const recentWithContent = sessions.filter((s) => s.title && s.title !== '新建对话').slice(0, 4);
 
-      {/* Mobile Sidebar Overlay */}
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSidebarOpen]);
+
+  return (
+    <div className="flex h-full w-full flex-col overflow-hidden bg-white text-[#0F1115]">
+      {/* Unified Pro Desktop Top Toolbar (macOS Keynote / Figma / Linear Chrome) */}
+      <header className="studio-translucent flex h-12 shrink-0 items-center justify-between gap-3 border-b border-black/[0.08] bg-[#F7F7F8]/95 px-3.5 backdrop-blur-md">
+        {/* Left: Brand + Projects Drawer + Breadcrumb */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void handleNewSession()}
+            title="回到工作室首页 / 新建文档"
+            className="flex shrink-0 items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-black/[0.05]"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F1115] text-white">
+              <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <rect x="3" y="3.5" width="14" height="10" rx="1.6" />
+                <path d="M6.5 7.2h4.2M6.5 10h7" strokeLinecap="round" />
+                <path d="M7.5 16.5h5" strokeLinecap="round" />
+              </svg>
+            </span>
+            <span className="hidden text-[13px] font-semibold tracking-[-0.02em] text-[#0F1115] sm:inline">
+              Office-Agent
+            </span>
+          </button>
+
+          <span aria-hidden="true" className="h-3.5 w-px bg-black/[0.1]" />
+
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(true)}
+            aria-label="打开项目列表"
+            title="打开历史文档项目"
+            className="press-tactile inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-[#373C47] hover:bg-black/[0.055] hover:text-[#0F1115]"
+          >
+            <FolderOpen className="h-3.5 w-3.5 text-[#525866]" />
+            <span className="hidden sm:inline">项目</span>
+            <span className="font-mono text-[10.5px] tabular-nums text-[#868C98]">
+              {sessions.length}
+            </span>
+          </button>
+
+          {isWorkspaceMode && (
+            <>
+              <span aria-hidden="true" className="hidden text-[#C5C9D1] md:inline">/</span>
+              <h1
+                title={sessionTitle || '未命名文档'}
+                className="hidden max-w-[220px] truncate text-[12.5px] font-medium text-[#0F1115] md:block lg:max-w-[260px]"
+              >
+                {sessionTitle || '未命名文档'}
+              </h1>
+              <button
+                type="button"
+                onClick={() => void handleNewSession()}
+                title="新建文档项目"
+                className="press-tactile ml-1 hidden items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-[#525866] hover:bg-black/[0.055] hover:text-[#0F1115] sm:inline-flex"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                新建
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Center: Document Stage Segmented Switcher (Active Workspace on Desktop) */}
+        {isWorkspaceMode && (
+          <nav
+            aria-label="工作台视图切换"
+            className="hidden items-center rounded-lg bg-black/[0.05] p-0.5 lg:inline-flex"
+          >
+            {(
+              [
+                { id: 'preview', label: '画布预览', count: activeArtifact?.preview_urls?.length },
+                { id: 'source', label: '源码', count: workspace?.files?.length },
+                { id: 'qa', label: '质检', count: undefined },
+                { id: 'versions', label: '版本', count: versions.length > 0 ? versions.length : undefined },
+              ] as const
+            ).map((t) => {
+              const active = workbenchTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setWorkbenchTab(t.id);
+                    setWorkbenchOpen(true);
+                    if (activeSessionId) {
+                      void refreshWorkspace(activeSessionId);
+                      if (t.id === 'versions') void refreshVersions(activeSessionId);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                    active
+                      ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
+                      : 'text-[#525866] hover:text-[#0F1115]'
+                  }`}
+                >
+                  <span>{t.label}</span>
+                  {typeof t.count === 'number' && t.count > 0 && (
+                    <span className="font-mono text-[10px] tabular-nums text-[#868C98]">
+                      {t.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        {/* Right: Global Tools + Model + Primary Export */}
+        <div className="flex shrink-0 items-center gap-1">
+          {contextStats && contextStats.message_count > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setMemoryDrawerTab('context');
+                setMemoryDrawerOpen(true);
+              }}
+              title="查看上下文窗口与 Token 经济性"
+              className="hidden items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] tabular-nums text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] xl:inline-flex"
+            >
+              {contextStats.estimated_tokens.toLocaleString()} tok
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setTemplateModalMode('browse');
+              setTemplateModalOpen(true);
+            }}
+            title="浏览设计模板库"
+            className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] md:inline-flex"
+          >
+            <LayoutGrid className="h-3.5 w-3.5 text-[#525866]" />
+            <span>模板</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMemoryDrawerTab('preferences');
+              setMemoryDrawerOpen(true);
+              void refreshMemory();
+            }}
+            title="记忆与上下文"
+            className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-[#373C47] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] md:inline-flex"
+          >
+            <Brain className="h-3.5 w-3.5 text-[#525866]" />
+            <span>记忆</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsModalOpen(true);
+              void refreshHealth();
+            }}
+            title={`模型设置（当前：${topModelLabel}）`}
+            className="inline-flex max-w-[112px] items-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2 py-1 text-[11.5px] font-medium text-[#272B33] transition-colors hover:border-black/[0.16] sm:max-w-[175px]"
+          >
+            <Cpu className={`h-3 w-3 shrink-0 ${isDemoProvider ? 'text-[#C2410C]' : 'text-[#047857]'}`} />
+            <span className="truncate font-mono text-[11px]">{topModelLabel}</span>
+          </button>
+
+          {isWorkspaceMode && (
+            <button
+              type="button"
+              onClick={() => {
+                setWorkbenchOpen((v) => {
+                  const next = !v;
+                  if (next && activeSessionId) {
+                    void refreshWorkspace(activeSessionId);
+                    void refreshVersions(activeSessionId);
+                  }
+                  return next;
+                });
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-black/[0.08] bg-white px-2 py-1 text-[11.5px] font-medium text-[#373C47] hover:bg-black/[0.04] lg:hidden"
+            >
+              <PanelRight className="h-3.5 w-3.5" />
+              <span>画布</span>
+            </button>
+          )}
+
+          {isWorkspaceMode && activeArtifact?.download_url && (
+            <a
+              href={activeArtifact.download_url}
+              download={activeArtifact.filename}
+              className="press-tactile ml-0.5 inline-flex items-center gap-1.5 rounded-md bg-[#0F1115] px-2.5 py-1 text-[12px] font-medium text-white hover:bg-[#23262E]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">导出</span>
+            </a>
+          )}
+        </div>
+      </header>
+
+      {/* Slide-Over Projects Drawer (Available at any viewport) */}
       {mobileSidebarOpen && (
         <div
-          onClick={() => setMobileSidebarOpen(false)}
-          className="fixed inset-0 z-40 flex bg-black/40 backdrop-blur-xs lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="文档项目列表"
+          className="fixed inset-0 z-40 flex"
         >
-          <div onClick={(e) => e.stopPropagation()} className="h-full">
+          <button
+            type="button"
+            aria-label="关闭项目列表"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="fixed inset-0 bg-black/30 backdrop-blur-[1px]"
+          />
+          <div className="relative z-10 h-full animate-drawer-left-in motion-reduce:animate-none">
             <Sidebar
               sessions={sessions}
               activeSessionId={activeSessionId}
@@ -1280,96 +1480,115 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Center Live Chatroom */}
-      <ChatPanel
-        sessionTitle={sessionTitle}
-        messages={messages}
-        files={files}
-        uploadingFiles={uploadingFiles}
-        templates={templates}
-        artifactType={artifactType}
-        selectedTemplate={selectedTemplate}
-        useReasoner={useReasoner}
-        enableVisualCritic={enableVisualCritic}
-        requireOutlineApproval={requireOutlineApproval}
-        hasVlmConfigured={hasVlmConfigured}
-        isStreaming={isStreaming}
-        contextStats={contextStats}
-        workbenchOpen={workbenchOpen}
-        hasArtifact={Boolean(activeArtifact)}
-        onArtifactTypeChange={setArtifactType}
-        onClearTemplate={() => setSelectedTemplateId(null)}
-        onSelectTemplateQuick={handleSelectTemplate}
-        onOpenTemplates={() => {
-          setTemplateModalMode('browse');
-          setTemplateModalOpen(true);
-        }}
-        onToggleReasoner={() => setUseReasoner((v) => !v)}
-        onToggleVisualCritic={() => setEnableVisualCritic((v) => !v)}
-        onToggleOutlineApproval={() => setRequireOutlineApproval((v) => !v)}
-        onResumeApproval={(msgId, runId, approved, editedOutline, feedback) =>
-          void handleResumeApproval(msgId, runId, approved, editedOutline, feedback)
-        }
-        onSendMessage={(text, ov) => void handleSendMessage(text, ov)}
-        onStopStreaming={handleStopStreaming}
-        onUploadFiles={(fl) => void handleUploadFiles(fl)}
-        onOpenWorkbench={handleOpenWorkbench}
-        onToggleWorkbench={() => {
-          setWorkbenchOpen((v) => {
-            const next = !v;
-            if (next && activeSessionId) {
-              void refreshWorkspace(activeSessionId);
-              void refreshVersions(activeSessionId);
-            }
-            return next;
-          });
-        }}
-        onSaveAsTemplate={() => {
-          setTemplateModalMode('save');
-          setTemplateModalOpen(true);
-        }}
-        pinnedTarget={pinnedTarget}
-        onPinTarget={handlePinTarget}
-        onClearPinnedTarget={() => setPinnedTarget(null)}
-        onExtractTemplateFromFile={handleExtractTemplateFromFile}
-        onAcceptMemory={handleAcceptMemorySuggestion}
-        onDismissMemory={handleDismissMemorySuggestion}
-        onOpenContextDrawer={() => {
-          setMemoryDrawerTab('context');
-          setMemoryDrawerOpen(true);
-        }}
-        onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-      />
-
-      {/* Right Toggleable Workbench Inspector */}
-      {workbenchOpen && (
-        <div className="fixed inset-y-0 right-0 z-30 w-full max-w-[640px] shadow-2xl xl:static xl:z-auto xl:w-[45%] xl:min-w-[440px] xl:max-w-[680px] xl:shadow-none">
-          <WorkbenchPane
-            sessionId={activeSessionId}
-            artifact={activeArtifact}
-            workspace={workspace}
-            loadingWorkspace={loadingWorkspace}
-            versions={versions}
-            loadingVersions={loadingVersions}
-            activeTab={workbenchTab}
-            onTabChange={setWorkbenchTab}
-            onRefreshWorkspace={() => {
-              if (activeSessionId) {
-                void refreshWorkspace(activeSessionId);
-                void refreshVersions(activeSessionId);
-              }
+      {/* Main Studio Body: Launchpad (Full Canvas) OR Split Pro Workspace (Left Copilot + Right Hero Stage) */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div
+          className={
+            isWorkspaceMode
+              ? 'flex h-full min-w-0 flex-1 flex-col lg:w-[416px] lg:flex-none xl:w-[448px] lg:border-r lg:border-black/[0.08]'
+              : 'flex h-full min-w-0 flex-1 flex-col'
+          }
+        >
+          <ChatPanel
+            sessionTitle={sessionTitle}
+            messages={messages}
+            files={files}
+            uploadingFiles={uploadingFiles}
+            templates={templates}
+            recentSessions={recentWithContent}
+            onSelectRecentSession={(id) => void loadSessionDetail(id)}
+            artifactType={artifactType}
+            selectedTemplate={selectedTemplate}
+            useReasoner={useReasoner}
+            enableVisualCritic={enableVisualCritic}
+            requireOutlineApproval={requireOutlineApproval}
+            hasVlmConfigured={hasVlmConfigured}
+            isStreaming={isStreaming}
+            contextStats={contextStats}
+            workbenchOpen={workbenchOpen}
+            hasArtifact={Boolean(activeArtifact)}
+            onArtifactTypeChange={setArtifactType}
+            onClearTemplate={() => setSelectedTemplateId(null)}
+            onSelectTemplateQuick={handleSelectTemplate}
+            onOpenTemplates={() => {
+              setTemplateModalMode('browse');
+              setTemplateModalOpen(true);
             }}
-            onRefreshVersions={handleRefreshVersions}
-            onVersionRollback={handleVersionRollback}
+            onToggleReasoner={() => setUseReasoner((v) => !v)}
+            onToggleVisualCritic={() => setEnableVisualCritic((v) => !v)}
+            onToggleOutlineApproval={() => setRequireOutlineApproval((v) => !v)}
+            onResumeApproval={(msgId, runId, approved, editedOutline, feedback) =>
+              void handleResumeApproval(msgId, runId, approved, editedOutline, feedback)
+            }
+            onSendMessage={(text, ov) => void handleSendMessage(text, ov)}
+            onStopStreaming={handleStopStreaming}
+            onUploadFiles={(fl) => void handleUploadFiles(fl)}
+            onOpenWorkbench={handleOpenWorkbench}
+            onToggleWorkbench={() => {
+              setWorkbenchOpen((v) => {
+                const next = !v;
+                if (next && activeSessionId) {
+                  void refreshWorkspace(activeSessionId);
+                  void refreshVersions(activeSessionId);
+                }
+                return next;
+              });
+            }}
             onSaveAsTemplate={() => {
               setTemplateModalMode('save');
               setTemplateModalOpen(true);
             }}
+            pinnedTarget={pinnedTarget}
             onPinTarget={handlePinTarget}
-            onClose={() => setWorkbenchOpen(false)}
+            onClearPinnedTarget={() => setPinnedTarget(null)}
+            onExtractTemplateFromFile={handleExtractTemplateFromFile}
+            onAcceptMemory={handleAcceptMemorySuggestion}
+            onDismissMemory={handleDismissMemorySuggestion}
+            onOpenContextDrawer={() => {
+              setMemoryDrawerTab('context');
+              setMemoryDrawerOpen(true);
+            }}
+            onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           />
         </div>
-      )}
+
+        {/* Hero Document Stage — Always Present in Active Workspace on Desktop (>=lg), Drawer on Mobile */}
+        {isWorkspaceMode && (
+          <div
+            className={`${
+              workbenchOpen
+                ? 'fixed inset-0 top-12 z-30 flex bg-white lg:static lg:z-auto lg:flex-1'
+                : 'hidden lg:flex lg:flex-1'
+            } min-w-0`}
+          >
+            <WorkbenchPane
+              sessionId={activeSessionId}
+              artifact={activeArtifact}
+              workspace={workspace}
+              loadingWorkspace={loadingWorkspace}
+              isStreaming={isStreaming}
+              versions={versions}
+              loadingVersions={loadingVersions}
+              activeTab={workbenchTab}
+              onTabChange={setWorkbenchTab}
+              onRefreshWorkspace={() => {
+                if (activeSessionId) {
+                  void refreshWorkspace(activeSessionId);
+                  void refreshVersions(activeSessionId);
+                }
+              }}
+              onRefreshVersions={handleRefreshVersions}
+              onVersionRollback={handleVersionRollback}
+              onSaveAsTemplate={() => {
+                setTemplateModalMode('save');
+                setTemplateModalOpen(true);
+              }}
+              onPinTarget={handlePinTarget}
+              onClose={() => setWorkbenchOpen(false)}
+            />
+          </div>
+        )}
+      </div>
 
       {/* Template Gallery & Save Modal */}
       <TemplateModal
@@ -1415,14 +1634,14 @@ export const App: React.FC = () => {
 
       {/* Subtle Floating Toast */}
       {toast && (
-        <div className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 animate-studio-in">
+        <div className="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 animate-toast-in motion-reduce:animate-none">
           <div
-            className={`rounded-xl border px-4 py-2 text-xs font-medium shadow-lg ${
+            className={`rounded-full px-4 py-2 text-xs font-medium shadow-[0_8px_24px_-6px_rgba(20,19,17,0.28)] ${
               toast.tone === 'success'
-                ? 'border-[#C7DDD8] bg-[#255E57] text-white'
+                ? 'bg-[#1F5C52] text-white'
                 : toast.tone === 'error'
-                  ? 'border-red-300 bg-red-600 text-white'
-                  : 'border-[#E7E5E0] bg-[#18181B] text-white'
+                  ? 'bg-[#B91C1C] text-white'
+                  : 'bg-[#141413] text-[#FCFBFA]'
             }`}
           >
             {toast.text}

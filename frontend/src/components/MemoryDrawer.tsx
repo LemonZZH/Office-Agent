@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
-  Brain,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -15,7 +14,7 @@ import {
   Pin,
   Plus,
   RotateCcw,
-  Sparkles,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import type {
@@ -103,6 +102,15 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
   const [retractingId, setRetractingId] = useState<string | null>(null);
   const [compacting, setCompacting] = useState(false);
   const [showRawSummary, setShowRawSummary] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -237,41 +245,44 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
 
   return (
     <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="记忆与上下文管理"
+      className="fixed inset-0 z-50 flex justify-end"
     >
+      <button
+        type="button"
+        aria-label="关闭记忆与上下文抽屉"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+      />
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-lg flex-col border-l border-[#E7E5E0] bg-[#FAF9F6] shadow-2xl animate-studio-in"
+        className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-black/[0.08] bg-white shadow-2xl animate-drawer-in motion-reduce:animate-none"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-white px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBF1EB] text-[#C26B3F]">
-              <Brain className="h-4.5 w-4.5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#18181B]">记忆与上下文管理</h2>
-              <p className="text-[11.5px] text-[#6B7280]">
-                透明审计长期偏好（`memory/events.jsonl`）与会话上下文窗口
-              </p>
-            </div>
+        <div className="flex items-center justify-between border-b border-black/[0.07] bg-white px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#141413]">记忆与上下文</h2>
+            <p className="mt-0.5 text-[11.5px] text-[#66635E]">
+              审计长期偏好与当前会话 Token 窗口
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F4F2EC] hover:text-[#18181B]"
+            aria-label="关闭记忆与上下文"
+            className="rounded-md p-1.5 text-[#66635E] transition-colors hover:bg-black/[0.05] hover:text-[#141413]"
           >
-            <X className="h-4.5 w-4.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-[#E7E5E0] bg-white px-4">
+        <div className="flex border-b border-black/[0.07] bg-white px-4">
           {(
             [
-              { id: 'preferences', label: `长期偏好 (${preferences.length})`, icon: Sparkles },
-              { id: 'context', label: '当前会话上下文', icon: Layers },
+              { id: 'preferences', label: `长期偏好 (${preferences.length})`, icon: SlidersHorizontal },
+              { id: 'context', label: '会话上下文', icon: Layers },
               { id: 'deliveries', label: `历史交付 (${deliveries.length})`, icon: History },
             ] as const
           ).map((t) => {
@@ -283,13 +294,13 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                 type="button"
                 onClick={() => onTabChange(t.id)}
                 className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
-                  active ? 'text-[#255E57]' : 'text-[#6B7280] hover:text-[#18181B]'
+                  active ? 'text-[#141413]' : 'text-[#848079] hover:text-[#141413]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {t.label}
                 {active && (
-                  <span className="absolute right-0 bottom-0 left-0 h-0.5 rounded-t bg-[#255E57]" />
+                  <span className="absolute right-2 bottom-0 left-2 h-[1.5px] bg-[#141413]" />
                 )}
               </button>
             );
@@ -377,25 +388,28 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                    <label htmlFor="memory-pref-value" className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
                       具体内容 Value
                     </label>
                     <input
+                      id="memory-pref-value"
+                      aria-label="具体偏好内容"
                       type="text"
                       required
                       value={prefValue}
                       onChange={(e) => setPrefValue(e.target.value)}
                       placeholder="例如：极简留白暖象牙色调，每页不超过3个核心观点"
-                      className="w-full rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#255E57]"
+                      className="w-full rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                      <label htmlFor="memory-pref-artifact" className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
                         适用产物（可选）
                       </label>
                       <select
+                        id="memory-pref-artifact"
                         value={prefArtifactType}
                         onChange={(e) => setPrefArtifactType(e.target.value)}
                         className="w-full rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-[#18181B]"
@@ -407,15 +421,17 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
+                      <label htmlFor="memory-pref-note" className="mb-1 block text-[11px] font-semibold text-[#3F3F46]">
                         备注说明（可选）
                       </label>
                       <input
+                        id="memory-pref-note"
+                        aria-label="偏好备注说明"
                         type="text"
                         value={prefNote}
                         onChange={(e) => setPrefNote(e.target.value)}
                         placeholder="高管汇报场景优先"
-                        className="w-full rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs text-[#18181B]"
+                        className="w-full rounded-lg border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs text-[#18181B] focus:border-[#255E57] focus-visible:outline-2 focus-visible:outline-[#255E57]"
                       />
                     </div>
                   </div>
@@ -629,8 +645,8 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                       {/* Bar with 65% & 82% threshold markers */}
                       <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#F4F2EC]">
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${zoneMeta.barClass}`}
-                          style={{ width: `${usagePct === 0 ? 0 : Math.max(4, usagePct)}%` }}
+                          className={`h-full w-full origin-left rounded-full transition-transform duration-300 motion-reduce:transition-none ${zoneMeta.barClass}`}
+                          style={{ transform: `scaleX(${usagePct === 0 ? 0 : Math.max(0.04, usagePct / 100)})` }}
                         />
                         <div
                           title={`软裁剪阈值 (${softTrimPct}%)`}
@@ -644,17 +660,14 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         />
                       </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#6B7280]">
-                        <span className="inline-flex items-center gap-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#255E57]" />
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#6B7280]">
+                        <span className="font-medium text-[#255E57]">
                           0–{softTrimPct}% 全量
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[#B45309]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                        <span className="font-medium text-[#B45309]">
                           {softTrimPct}% 软裁剪
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[#B25429]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#C26B3F]" />
+                        <span className="font-medium text-[#B25429]">
                           {autoCompactPct}% 自动结构化压缩
                         </span>
                       </div>
@@ -736,7 +749,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                                   key={seg.key}
                                   title={`${seg.label}: ${seg.tokens.toLocaleString()} tokens (${Math.round(pct)}%)`}
                                   style={{ width: `${pct}%`, backgroundColor: seg.color }}
-                                  className="h-full transition-all duration-300"
+                                  className="h-full transition-opacity duration-300 motion-reduce:transition-none"
                                 />
                               );
                             })}
@@ -868,7 +881,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                       <div className="space-y-2.5 text-xs">
                         {structuredAnchor.goal_and_audience && (
                           <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-2.5">
-                            <div className="text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                            <div className="text-[11px] font-semibold text-[#6B7280]">
                               目标受众
                             </div>
                             <p className="mt-1 leading-relaxed text-[#27272A]">
@@ -879,7 +892,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
 
                         {structuredAnchor.artifact_state && (
                           <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-2.5">
-                            <div className="text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                            <div className="text-[11px] font-semibold text-[#6B7280]">
                               产物状态
                             </div>
                             <p className="mt-1 leading-relaxed text-[#27272A]">
@@ -891,7 +904,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.locked_constraints &&
                           structuredAnchor.locked_constraints.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#255E57]">
+                              <div className="mb-1 text-[11px] font-semibold text-[#255E57]">
                                 锁定约束
                               </div>
                               <div className="flex flex-wrap gap-1.5">
@@ -910,7 +923,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.verified_facts &&
                           structuredAnchor.verified_facts.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                              <div className="mb-1 text-[11px] font-semibold text-[#6B7280]">
                                 已核验事实
                               </div>
                               <ul className="space-y-0.5 text-[11.5px] text-[#3F3F46]">
@@ -926,7 +939,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.pending_decisions &&
                           structuredAnchor.pending_decisions.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#B45309]">
+                              <div className="mb-1 text-[11px] font-semibold text-[#B45309]">
                                 待决项
                               </div>
                               <div className="flex flex-wrap gap-1.5">
@@ -945,7 +958,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                         {structuredAnchor.rejected_directions &&
                           structuredAnchor.rejected_directions.length > 0 && (
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#B25429]">
+                              <div className="mb-1 text-[11px] font-semibold text-[#B25429]">
                                 已否决方向
                               </div>
                               <div className="flex flex-wrap gap-1.5">
@@ -980,7 +993,7 @@ export const MemoryDrawer: React.FC<MemoryDrawerProps> = ({
                     {/* Recent Compaction Audit Log */}
                     {compactionHistory.length > 0 && (
                       <div className="mt-3.5 border-t border-[#E7E5E0] pt-3">
-                        <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        <div className="mb-2 text-[11px] font-semibold text-[#6B7280]">
                           最近压缩审计日志 ({compactionHistory.length})
                         </div>
                         <div className="space-y-1.5">

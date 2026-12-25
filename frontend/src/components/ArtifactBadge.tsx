@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileSpreadsheet, FileText, Presentation, Sparkles } from 'lucide-react';
+import { FileSpreadsheet, FileText, Presentation, SlidersHorizontal } from 'lucide-react';
 import type { ArtifactType, ConcreteArtifactType, StudioTemplate, TemplatePalette } from '../types/studio';
 
 export function getArtifactMeta(type?: string | null): {
@@ -9,45 +9,50 @@ export function getArtifactMeta(type?: string | null): {
   text: string;
   border: string;
   dot: string;
+  hex: string;
 } {
   const norm = (type ?? 'auto').toLowerCase();
   if (norm === 'pptx') {
     return {
-      label: '演示文稿 PPTX',
+      label: '演示文稿',
       short: 'PPTX',
-      bg: 'bg-[#FBF1EB]',
-      text: 'text-[#B25429]',
-      border: 'border-[#EBD2C3]',
-      dot: 'bg-[#C26B3F]',
+      bg: 'bg-[#FFF3ED]',
+      text: 'text-[#C2410C]',
+      border: 'border-[#C2410C]/20',
+      dot: 'bg-[#C2410C]',
+      hex: '#C2410C',
     };
   }
   if (norm === 'docx') {
     return {
-      label: '专业文档 DOCX',
+      label: '文档方案',
       short: 'DOCX',
-      bg: 'bg-[#EDF3F8]',
-      text: 'text-[#244E75]',
-      border: 'border-[#CEDEEA]',
-      dot: 'bg-[#2B5B84]',
+      bg: 'bg-[#EFF4FF]',
+      text: 'text-[#1D4ED8]',
+      border: 'border-[#1D4ED8]/20',
+      dot: 'bg-[#1D4ED8]',
+      hex: '#1D4ED8',
     };
   }
   if (norm === 'xlsx') {
     return {
-      label: '数据表格 XLSX',
+      label: '电子表格',
       short: 'XLSX',
-      bg: 'bg-[#EBF3F1]',
-      text: 'text-[#255E57]',
-      border: 'border-[#C7DDD8]',
-      dot: 'bg-[#255E57]',
+      bg: 'bg-[#ECFDF5]',
+      text: 'text-[#047857]',
+      border: 'border-[#047857]/20',
+      dot: 'bg-[#047857]',
+      hex: '#047857',
     };
   }
   return {
-    label: '智能路由',
-    short: '智能',
-    bg: 'bg-[#F4F2EC]',
-    text: 'text-[#52525B]',
-    border: 'border-[#E7E5E0]',
-    dot: 'bg-[#71717A]',
+    label: '自动判断',
+    short: 'AUTO',
+    bg: 'bg-[#F3F4F6]',
+    text: 'text-[#525866]',
+    border: 'border-black/10',
+    dot: 'bg-[#525866]',
+    hex: '#525866',
   };
 }
 
@@ -59,7 +64,7 @@ export const ArtifactIcon: React.FC<{ type?: string | null; className?: string }
   if (norm === 'pptx') return <Presentation className={className} />;
   if (norm === 'docx') return <FileText className={className} />;
   if (norm === 'xlsx') return <FileSpreadsheet className={className} />;
-  return <Sparkles className={className} />;
+  return <SlidersHorizontal className={className} />;
 };
 
 export const ArtifactBadge: React.FC<{
@@ -70,11 +75,11 @@ export const ArtifactBadge: React.FC<{
   const meta = getArtifactMeta(type);
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border font-mono font-medium tracking-tight ${meta.bg} ${meta.text} ${meta.border} ${
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded font-mono font-medium tracking-tight ${meta.bg} ${meta.text} ${
         size === 'xs' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'
       }`}
     >
-      {showIcon && <ArtifactIcon type={type} className="h-3 w-3" />}
+      {showIcon && <ArtifactIcon type={type} className="h-3 w-3 shrink-0" />}
       {meta.short}
     </span>
   );
@@ -90,13 +95,13 @@ export function extractTemplateColors(tpl: StudioTemplate): {
   isDark: boolean;
 } {
   const p: TemplatePalette = tpl.palette ?? tpl.theme ?? {};
-  const bg = p.bg || (tpl.artifact_type === 'pptx' ? '#FBF9F5' : '#FFFFFF');
-  const primary = p.primary || p.table_header_bg || p.header_bg || '#255E57';
-  const accent = p.accent || p.callout_border || p.accent_bg || '#C26B3F';
-  const surface = p.surface || p.table_stripe_bg || p.zebra_bg || '#F4F2EC';
+  const bg = p.bg || (tpl.artifact_type === 'pptx' ? '#F8FAFC' : '#FFFFFF');
+  const primary = p.primary || p.table_header_bg || p.header_bg || '#1D4ED8';
+  const accent = p.accent || p.callout_border || p.accent_bg || '#C2410C';
+  const surface = p.surface || p.table_stripe_bg || p.zebra_bg || '#F3F4F6';
   const isDark = isHexDark(bg);
-  const text = p.text || (isDark ? '#F8FAFC' : '#18181B');
-  const muted = p.muted || (isDark ? '#94A3B8' : '#6B7280');
+  const text = p.text || (isDark ? '#F8FAFC' : '#0F1115');
+  const muted = p.muted || (isDark ? '#94A3B8' : '#525866');
   return { bg, surface, primary, accent, text, muted, isDark };
 }
 

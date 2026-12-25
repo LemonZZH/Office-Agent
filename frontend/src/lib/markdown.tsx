@@ -24,7 +24,7 @@ function renderInline(text: string): React.ReactNode[] {
       nodes.push(
         <code
           key={`c-${keyIdx++}`}
-          className="rounded bg-[#F1EFEA] px-1.5 py-0.5 font-mono text-[0.84em] text-[#255E57]"
+          className="rounded bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[0.84em] text-[#0F1115]"
         >
           {full.slice(1, -1)}
         </code>,
@@ -34,13 +34,13 @@ function renderInline(text: string): React.ReactNode[] {
       (full.startsWith('__') && full.endsWith('__'))
     ) {
       nodes.push(
-        <strong key={`b-${keyIdx++}`} className="font-semibold text-[#18181B]">
+        <strong key={`b-${keyIdx++}`} className="font-semibold text-[#0F1115]">
           {full.slice(2, -2)}
         </strong>,
       );
     } else if (full.startsWith('*') && full.endsWith('*')) {
       nodes.push(
-        <em key={`i-${keyIdx++}`} className="italic text-[#3F3F46]">
+        <em key={`i-${keyIdx++}`} className="italic text-[#373C47]">
           {full.slice(1, -1)}
         </em>,
       );
@@ -53,7 +53,7 @@ function renderInline(text: string): React.ReactNode[] {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-[#255E57] underline decoration-[#255E57]/35 underline-offset-2 hover:decoration-[#255E57]"
+          className="font-medium text-[#1D4ED8] underline decoration-[#1D4ED8]/35 underline-offset-3 hover:decoration-[#1D4ED8]"
         >
           {label}
         </a>,
@@ -106,7 +106,7 @@ export const MarkdownContent: React.FC<{ content: string; className?: string }> 
           className="my-3 overflow-hidden rounded-lg border border-[#E7E5E0] bg-[#18181B]"
         >
           {lang && (
-            <div className="border-b border-white/10 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            <div className="border-b border-white/10 px-3 py-1 font-mono text-[11px] text-zinc-400">
               {lang}
             </div>
           )}
