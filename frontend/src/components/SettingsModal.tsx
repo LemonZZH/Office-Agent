@@ -269,45 +269,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
       />
       <div className="relative z-10 flex max-h-[88vh] w-full max-w-[580px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_-16px_rgba(15,17,21,0.3),0_0_0_1px_rgba(15,17,21,0.08)] animate-modal-in motion-reduce:animate-none">
-        {/* Clean Header + Inline Segmented Tabs */}
-        <div className="flex items-center justify-between border-b border-black/[0.08] px-5 py-3.5">
-          <div className="flex items-center gap-4">
-            <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#0F1115]">
-              偏好设置
-            </h2>
-            <div className="inline-flex rounded-lg bg-[#F3F4F6] p-0.5 text-[12px]">
-              <button
-                type="button"
-                onClick={() => setActiveTab('model')}
-                className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                  activeTab === 'model'
-                    ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
-                    : 'text-[#525866] hover:text-[#0F1115]'
-                }`}
-              >
-                模型接口
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('vision_env')}
-                className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                  activeTab === 'vision_env'
-                    ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
-                    : 'text-[#525866] hover:text-[#0F1115]'
-                }`}
-              >
-                视觉审片与环境
-              </button>
+        {/* Clean Header + Inline Segmented Tabs (Stacks gracefully on 390px mobile) */}
+        <div className="border-b border-black/[0.08] px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+              <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#0F1115]">
+                偏好设置
+              </h2>
+              <div className="inline-flex rounded-lg bg-[#F3F4F6] p-0.5 text-[12px]">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('model')}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    activeTab === 'model'
+                      ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
+                      : 'text-[#525866] hover:text-[#0F1115]'
+                  }`}
+                >
+                  模型接口
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('vision_env')}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    activeTab === 'vision_env'
+                      ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
+                      : 'text-[#525866] hover:text-[#0F1115]'
+                  }`}
+                >
+                  视觉审片与环境
+                </button>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭设置"
+              className="shrink-0 rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="关闭设置"
-            className="rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
         <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">

@@ -278,25 +278,60 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
 
   return (
     <section className="flex h-full w-full flex-col bg-[#ECECEF]">
-      {/* Subtle Stage Action Sub-bar (Mobile Tabs + Document Actions) */}
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-black/[0.08] bg-white px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          {effectiveArtifact && <ArtifactBadge type={effectiveArtifact.artifact_type} size="xs" />}
-          <span
-            title={effectiveArtifact?.filename || workspace?.workspace_name || '文档画布'}
-            className="truncate font-mono text-[11.5px] font-medium text-[#373C47]"
-          >
-            {effectiveArtifact?.filename || workspace?.workspace_name || '等待构建文档'}
-          </span>
-          {effectiveArtifact && (
-            <span className="hidden text-[11px] text-[#047857] sm:inline">
-              · {effectiveArtifact.qa_status}
+      {/* Subtle Stage Action Sub-bar (Mobile Dedicated 2-Row Bar for Zero Crowding) */}
+      <div className="shrink-0 border-b border-black/[0.08] bg-white">
+        <div className="flex h-10 items-center justify-between gap-2 px-3.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            {effectiveArtifact && <ArtifactBadge type={effectiveArtifact.artifact_type} size="xs" />}
+            <span
+              title={effectiveArtifact?.filename || workspace?.workspace_name || '文档画布'}
+              className="truncate font-mono text-[11.5px] font-medium text-[#373C47]"
+            >
+              {effectiveArtifact?.filename || workspace?.workspace_name || '等待构建文档'}
             </span>
-          )}
+            {effectiveArtifact && (
+              <span className="hidden text-[11px] text-[#047857] sm:inline">
+                · {effectiveArtifact.qa_status}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {effectiveArtifact && (
+              <button
+                type="button"
+                onClick={onSaveAsTemplate}
+                title="将当前样式保存为自定义模板"
+                aria-label="保存为自定义模板"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+              >
+                <BookmarkPlus className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">存为模板</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onRefreshWorkspace}
+              title="刷新画布"
+              aria-label="刷新工作区"
+              className="rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingWorkspace ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              title="关闭画布"
+              aria-label="关闭工作区面板"
+              className="rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] lg:hidden"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Tab Switcher (Desktop uses Top App Bar switcher) */}
-        <div className="flex items-center gap-1 lg:hidden">
+        {/* Dedicated Full-Width Mobile Tab Row (<lg) */}
+        <div className="grid grid-cols-4 gap-1 border-t border-black/[0.06] bg-[#F7F7F8] px-3 py-1.5 lg:hidden">
           {(
             [
               { id: 'preview', label: '预览' },
@@ -309,45 +344,15 @@ export const WorkbenchPane: React.FC<WorkbenchPaneProps> = ({
               key={t.id}
               type="button"
               onClick={() => onTabChange(t.id)}
-              className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                activeTab === t.id ? 'bg-[#0F1115] text-white' : 'text-[#525866]'
+              className={`rounded-md py-1 text-[12px] font-medium transition-colors ${
+                activeTab === t.id
+                  ? 'bg-white text-[#0F1115] shadow-[0_1px_2px_rgba(15,17,21,0.08)]'
+                  : 'text-[#525866]'
               }`}
             >
               {t.label}
             </button>
           ))}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          {effectiveArtifact && (
-            <button
-              type="button"
-              onClick={onSaveAsTemplate}
-              title="将当前样式保存为自定义模板"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
-            >
-              <BookmarkPlus className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">存为模板</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onRefreshWorkspace}
-            title="刷新画布"
-            aria-label="刷新工作区"
-            className="rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loadingWorkspace ? 'animate-spin' : ''}`} />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            title="关闭画布"
-            aria-label="关闭工作区面板"
-            className="rounded-md p-1.5 text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] lg:hidden"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
       </div>
 

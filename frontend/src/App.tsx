@@ -1239,16 +1239,16 @@ export const App: React.FC = () => {
   }, [mobileSidebarOpen]);
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-white text-[#0F1115]">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white text-[#0F1115]">
       {/* Unified Pro Desktop Top Toolbar (macOS Keynote / Figma / Linear Chrome) */}
-      <header className="studio-translucent flex h-12 shrink-0 items-center justify-between gap-3 border-b border-black/[0.08] bg-[#F7F7F8]/95 px-3.5 backdrop-blur-md">
+      <header className="studio-translucent flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-black/[0.08] bg-[#F7F7F8]/95 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:gap-3 sm:px-3.5">
         {/* Left: Brand + Projects Drawer + Breadcrumb */}
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-initial sm:gap-1.5">
           <button
             type="button"
             onClick={() => void handleNewSession()}
             title="回到工作室首页 / 新建文档"
-            className="flex shrink-0 items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-black/[0.05]"
+            className="flex shrink-0 items-center gap-2 rounded-md p-1 text-left transition-colors hover:bg-black/[0.05] sm:px-1.5"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F1115] text-white">
               <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -1257,19 +1257,23 @@ export const App: React.FC = () => {
                 <path d="M7.5 16.5h5" strokeLinecap="round" />
               </svg>
             </span>
-            <span className="hidden text-[13px] font-semibold tracking-[-0.02em] text-[#0F1115] sm:inline">
+            <span
+              className={`text-[13px] font-semibold tracking-[-0.02em] text-[#0F1115] ${
+                isWorkspaceMode ? 'hidden sm:inline' : 'inline'
+              }`}
+            >
               Office-Agent
             </span>
           </button>
 
-          <span aria-hidden="true" className="h-3.5 w-px bg-black/[0.1]" />
+          <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-black/[0.1]" />
 
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
             aria-label="打开项目列表"
             title="打开历史文档项目"
-            className="press-tactile inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-[#373C47] hover:bg-black/[0.055] hover:text-[#0F1115]"
+            className="press-tactile inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-medium text-[#373C47] hover:bg-black/[0.055] hover:text-[#0F1115] sm:gap-1.5 sm:px-2"
           >
             <FolderOpen className="h-3.5 w-3.5 text-[#525866]" />
             <span className="hidden sm:inline">项目</span>
@@ -1280,10 +1284,10 @@ export const App: React.FC = () => {
 
           {isWorkspaceMode && (
             <>
-              <span aria-hidden="true" className="hidden text-[#C5C9D1] md:inline">/</span>
+              <span aria-hidden="true" className="hidden text-[#C5C9D1] sm:inline">/</span>
               <h1
                 title={sessionTitle || '未命名文档'}
-                className="hidden max-w-[220px] truncate text-[12.5px] font-medium text-[#0F1115] md:block lg:max-w-[260px]"
+                className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-[#0F1115] sm:max-w-[200px] sm:flex-initial lg:max-w-[260px]"
               >
                 {sessionTitle || '未命名文档'}
               </h1>
@@ -1394,11 +1398,12 @@ export const App: React.FC = () => {
               setSettingsModalOpen(true);
               void refreshHealth();
             }}
+            aria-label={`模型设置（当前：${topModelLabel}）`}
             title={`模型设置（当前：${topModelLabel}）`}
-            className="inline-flex max-w-[112px] items-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2 py-1 text-[11.5px] font-medium text-[#272B33] transition-colors hover:border-black/[0.16] sm:max-w-[175px]"
+            className="inline-flex h-7 items-center justify-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2 text-[11.5px] font-medium text-[#272B33] transition-colors hover:border-black/[0.16] sm:max-w-[175px]"
           >
-            <Cpu className={`h-3 w-3 shrink-0 ${isDemoProvider ? 'text-[#C2410C]' : 'text-[#047857]'}`} />
-            <span className="truncate font-mono text-[11px]">{topModelLabel}</span>
+            <Cpu className={`h-3.5 w-3.5 shrink-0 ${isDemoProvider ? 'text-[#C2410C]' : 'text-[#047857]'}`} />
+            <span className="hidden truncate font-mono text-[11px] sm:inline">{topModelLabel}</span>
           </button>
 
           {isWorkspaceMode && (
@@ -1414,7 +1419,7 @@ export const App: React.FC = () => {
                   return next;
                 });
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-black/[0.08] bg-white px-2 py-1 text-[11.5px] font-medium text-[#373C47] hover:bg-black/[0.04] lg:hidden"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-black/[0.08] bg-white px-2 text-[11.5px] font-medium text-[#373C47] hover:bg-black/[0.04] lg:hidden"
             >
               <PanelRight className="h-3.5 w-3.5" />
               <span>画布</span>
@@ -1425,7 +1430,8 @@ export const App: React.FC = () => {
             <a
               href={activeArtifact.download_url}
               download={activeArtifact.filename}
-              className="press-tactile ml-0.5 inline-flex items-center gap-1.5 rounded-md bg-[#0F1115] px-2.5 py-1 text-[12px] font-medium text-white hover:bg-[#23262E]"
+              aria-label="导出交付文件"
+              className="press-tactile inline-flex h-7 items-center gap-1.5 rounded-md bg-[#0F1115] px-2 text-[12px] font-medium text-white hover:bg-[#23262E] sm:px-2.5"
             >
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">导出</span>

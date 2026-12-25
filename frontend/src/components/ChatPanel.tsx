@@ -383,47 +383,71 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             : 'shadow-[0_0_0_1px_rgba(15,17,21,0.11)] focus-within:shadow-[0_0_0_1.5px_#0F1115]'
         }`}
       >
-        {pinnedTarget && (
-          <div className="flex items-center justify-between gap-2 border-b border-black/[0.07] bg-[#EFF4FF] px-3 py-1.5">
-            <div className="flex min-w-0 items-center gap-1.5 text-[11.5px]">
-              <span className="inline-flex shrink-0 items-center gap-1 font-mono font-semibold text-[#1D4ED8]">
-                <Target className="h-3 w-3" />@{pinnedTarget.label}
+        {(pinnedTarget || selectedTemplate) && (
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-black/[0.06] bg-[#FAFAFB] px-3 py-1.5">
+            {pinnedTarget && (
+              <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-[#EFF4FF] pl-2 pr-1 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
+                <Target className="h-3 w-3 shrink-0" />
+                <span className="truncate font-mono">@{pinnedTarget.label}</span>
+                <button
+                  type="button"
+                  onClick={onClearPinnedTarget}
+                  title="取消锚定"
+                  aria-label="取消锚定目标"
+                  className="rounded p-0.5 hover:bg-black/[0.08]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </span>
-              <span className="truncate text-[#3B5998]">仅修改当前锚定目标</span>
-            </div>
-            <button
-              type="button"
-              onClick={onClearPinnedTarget}
-              title="取消锚定"
-              aria-label="取消锚定目标"
-              className="shrink-0 rounded p-0.5 text-[#1D4ED8]/70 hover:bg-black/[0.06] hover:text-[#0F1115]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            )}
+            {selectedTemplate && (
+              <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-black/[0.05] pl-2 pr-1 py-0.5 text-[11px] font-medium text-[#373C47]">
+                <button
+                  type="button"
+                  onClick={onOpenTemplates}
+                  className="inline-flex min-w-0 items-center gap-1 hover:underline"
+                >
+                  <LayoutGrid className="h-3 w-3 shrink-0 text-[#525866]" />
+                  <span className="max-w-[160px] truncate">{selectedTemplate.name}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onClearTemplate}
+                  aria-label="清除模板"
+                  className="rounded p-0.5 text-[#525866] hover:bg-black/[0.08] hover:text-[#0F1115]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
           </div>
         )}
 
-        <div className={variant === 'launchpad' ? 'px-4 pt-3.5 pb-2' : 'px-3 pt-2.5 pb-1.5'}>
+        <div className={variant === 'launchpad' ? 'px-3.5 pt-3 pb-2 sm:px-4 sm:pt-3.5' : 'px-3 pt-2.5 pb-1.5'}>
           <textarea
             ref={textareaRef}
             aria-label="输入文档制作或修改需求"
+            enterKeyHint="send"
             rows={variant === 'launchpad' ? 2 : 1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={
               pinnedTarget
-                ? `针对 ${pinnedTarget.label} 输入修改指令...`
+                ? `针对 ${pinnedTarget.label} 输入修改要求...`
                 : variant === 'launchpad'
-                  ? '输入文档主题、粘贴会议纪要或拖拽参考资料，直接生成可交付 PPT / Word / Excel...'
-                  : '输入修改要求（如：把第 2 页改成对比柱状图、精简文字）...'
+                  ? '输入主题、粘贴大纲或拖入资料，直接生成 PPT / Word / Excel...'
+                  : '输入修改要求，或拖入参考资料...'
             }
-            className="max-h-38 min-h-[38px] w-full resize-none rounded bg-transparent text-[13.5px] leading-relaxed text-[#0F1115] placeholder:text-[#868C98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]"
+            className={`max-h-36 min-h-[36px] w-full resize-none rounded bg-transparent text-[15px] leading-snug text-[#0F1115] placeholder:text-[#868C98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8] sm:text-[13.5px] sm:leading-relaxed ${
+              input ? 'overflow-y-auto' : 'overflow-y-hidden'
+            }`}
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-black/[0.05] bg-[#FAFAFB] px-2.5 py-2">
-          <div className="flex flex-wrap items-center gap-1">
+        {/* Single-Row Non-Wrapping Footer: Left Scrollable Controls + Right Pinned Modes & Send CTA */}
+        <div className="flex items-center justify-between gap-1.5 border-t border-black/[0.05] bg-[#FAFAFB] px-2 py-1.5 sm:px-2.5 sm:py-2">
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
             <input
               ref={fileInputRef}
               type="file"
@@ -447,7 +471,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               <Paperclip className="h-3.5 w-3.5" />
             </button>
 
-            <div className="inline-flex items-center gap-0.5 text-[11px]">
+            <div className="inline-flex shrink-0 items-center gap-0.5 text-[11px]">
               {(
                 [
                   { id: 'auto', label: '智能' },
@@ -462,7 +486,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => onArtifactTypeChange(m.id)}
-                    className={`rounded-md px-2 py-1 font-medium transition-colors ${
+                    className={`rounded-md px-1.5 py-1 font-medium transition-colors sm:px-2 ${
                       active
                         ? 'bg-[#0F1115] text-white'
                         : 'text-[#525866] hover:bg-black/[0.05] hover:text-[#0F1115]'
@@ -474,49 +498,34 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               })}
             </div>
 
-            {selectedTemplate ? (
-              <div className="inline-flex items-center gap-1 rounded-md bg-[#EFF4FF] pl-2 pr-1 py-1 text-[11px] font-medium text-[#1D4ED8]">
-                <button
-                  type="button"
-                  onClick={onOpenTemplates}
-                  className="max-w-[104px] truncate hover:underline"
-                >
-                  {selectedTemplate.name}
-                </button>
-                <button
-                  type="button"
-                  onClick={onClearTemplate}
-                  aria-label="清除模板"
-                  className="rounded p-0.5 hover:bg-black/[0.08]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ) : (
+            {!selectedTemplate && (
               <button
                 type="button"
                 onClick={onOpenTemplates}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115]"
+                title="选择设计模板"
+                aria-label="选择设计模板"
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-[#525866] transition-colors hover:bg-black/[0.05] hover:text-[#0F1115] sm:px-2"
               >
-                <LayoutGrid className="h-3 w-3" />
-                模板
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">模板</span>
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <button
               type="button"
               onClick={onToggleReasoner}
               aria-pressed={useReasoner}
+              aria-label="切换 R1 深度规划"
               title="启用 DeepSeek-R1 深度规划与推理链展示"
-              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors ${
                 useReasoner
                   ? 'bg-[#FFF3ED] text-[#C2410C]'
                   : 'text-[#666D7C] hover:bg-black/[0.05] hover:text-[#0F1115]'
               }`}
             >
-              <Brain className="h-3 w-3" />
+              <Brain className="h-3.5 w-3.5" />
               <span className={variant === 'copilot' ? 'hidden xl:inline' : 'hidden sm:inline'}>R1</span>
             </button>
 
@@ -524,18 +533,19 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               type="button"
               onClick={onToggleVisualCritic}
               aria-pressed={enableVisualCritic}
+              aria-label="切换视觉审片"
               title={
                 hasVlmConfigured
                   ? '渲染后启用多模态视觉审查官（VLM）巡检排版与配色'
                   : '渲染后启用本地启发式视觉审片'
               }
-              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors ${
                 enableVisualCritic
                   ? 'bg-[#ECFDF5] text-[#047857]'
                   : 'text-[#666D7C] hover:bg-black/[0.05] hover:text-[#0F1115]'
               }`}
             >
-              <ScanEye className="h-3 w-3" />
+              <ScanEye className="h-3.5 w-3.5" />
               <span className={variant === 'copilot' ? 'hidden xl:inline' : 'hidden sm:inline'}>审片</span>
             </button>
 
@@ -543,14 +553,15 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               type="button"
               onClick={onToggleOutlineApproval}
               aria-pressed={requireOutlineApproval}
+              aria-label="切换大纲先审"
               title="大纲先审：生成大纲后暂停确认再编译"
-              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`inline-flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium transition-colors ${
                 requireOutlineApproval
                   ? 'bg-[#FEF3C7] text-[#92400E]'
                   : 'text-[#666D7C] hover:bg-black/[0.05] hover:text-[#0F1115]'
               }`}
             >
-              <ListChecks className="h-3 w-3" />
+              <ListChecks className="h-3.5 w-3.5" />
               <span className={variant === 'copilot' ? 'hidden xl:inline' : 'hidden sm:inline'}>先审</span>
             </button>
 
@@ -572,9 +583,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 onClick={handleSubmit}
                 title="发送 (Enter)"
                 aria-label="发送消息"
-                className="press-tactile ml-1 inline-flex h-7 items-center gap-1 rounded-md bg-[#0F1115] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#23262E] disabled:bg-black/[0.12] disabled:text-white/80"
+                className="press-tactile ml-1 inline-flex h-7 items-center justify-center gap-1 rounded-md bg-[#0F1115] px-2 text-[11.5px] font-medium text-white hover:bg-[#23262E] disabled:bg-black/[0.12] disabled:text-white/80 sm:px-2.5"
               >
-                {variant === 'launchpad' ? <span>开始生成</span> : null}
+                {variant === 'launchpad' ? <span className="hidden sm:inline">开始生成</span> : null}
                 <ArrowUp className="h-3.5 w-3.5" />
               </button>
             )}
@@ -762,7 +773,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                                 templateId: tpl.id,
                               })
                             }
-                            className="press-tactile rounded-md bg-black/[0.055] px-2 py-1 text-[11px] font-medium text-[#0F1115] opacity-0 transition-opacity hover:bg-[#0F1115] hover:text-white focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-40"
+                            className="press-tactile rounded-md bg-black/[0.055] px-2 py-1 text-[11px] font-medium text-[#0F1115] opacity-100 transition-opacity hover:bg-[#0F1115] hover:text-white focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-40"
                           >
                             示例起草
                           </button>
@@ -780,7 +791,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
            MODE 2: COMPACT LEFT COPILOT RAIL (Pairs with 65% Right Hero Stage)
            ============================================================== */
         <>
-          <div className="flex-1 overflow-y-auto px-4 py-4">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             <div className="space-y-6 pb-4">
               {messages.map((msg) => {
                 if (msg.role === 'user') {
@@ -892,7 +903,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           </div>
 
           {/* Docked Compact Revision Composer */}
-          <div className="shrink-0 border-t border-black/[0.07] bg-white p-3">
+          <div className="shrink-0 border-t border-black/[0.07] bg-white px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {renderComposer('copilot')}
           </div>
         </>
